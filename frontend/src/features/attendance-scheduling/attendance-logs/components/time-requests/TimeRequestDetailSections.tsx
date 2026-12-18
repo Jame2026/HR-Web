@@ -16,9 +16,10 @@ const statusColors = {
   approved: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
   record: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
   rejected: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  voided: "bg-muted text-muted-foreground",
   cancelled: "bg-muted text-muted-foreground",
 };
-const statusLabels = { pending: "Pending", approved: "Approved", record: "Record", rejected: "Rejected", cancelled: "Cancelled" };
+const statusLabels = { pending: "Pending", approved: "Approved", record: "Recorded", rejected: "Rejected", voided: "Voided", cancelled: "Cancelled" };
 
 /** Coloured status label for the request. */
 function DetailStatus({ status }: { status: TimeRequest["status"] }) {

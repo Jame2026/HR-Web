@@ -675,7 +675,7 @@ export default {
   "ui.Delete this time request": "លុបសំណើពេលវេលានេះ",
   "ui.Do you want to approve the request for {{name}}?": "តើអ្នកចង់អនុម័តសំណើសម្រាប់ {{name}} មែនទេ?",
   "ui.Reject the request for {{name}} and record why it was denied.": "បដិសេធសំណើសម្រាប់ {{name}} ហើយកត់ត្រាហេតុផលនៃការបដិសេធ។",
-  "ui.Cancel the pending request for {{name}}. It will remain in the list as Cancelled.": "បោះបង់សំណើដែលកំពុងរង់ចាំសម្រាប់ {{name}}។ សំណើនេះនឹងនៅក្នុងបញ្ជីជា «បានលុបចោល»។",
+  "ui.Void the pending request for {{name}}? It will appear as Voided in the list.": "ចាត់ទុកសំណើដែលកំពុងរង់ចាំសម្រាប់ {{name}} ជាមោឃៈឬ? សំណើនេះនឹងបង្ហាញក្នុងបញ្ជីជា «ចាត់ទុកជាមោឃៈ»។",
   "ui.Unable to update the time request.": "មិនអាចធ្វើបច្ចុប្បន្នភាពសំណើពេលវេលាបានទេ។",
   "ui.Reason for Voiding": "ហេតុផលសម្រាប់ការចាត់ទុកជាមោឃៈ",
   "ui.Cancel the pending leave request for {{value0}}. It will remain in the list as Cancelled, and the requested days return to the balance.": "បោះបង់សំណើឈប់សម្រាកដែលកំពុងរង់ចាំសម្រាប់ {{value0}}។ សំណើនេះនឹងនៅក្នុងបញ្ជីជា «បានលុបចោល» ហើយថ្ងៃដែលបានស្នើនឹងត្រឡប់ទៅសមតុល្យវិញ។",

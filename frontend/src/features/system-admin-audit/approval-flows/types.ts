@@ -21,7 +21,7 @@ export type ApprovalPreviewData = Pick<ApprovalReview, "name" | "stages"> & {
   reviewerRows?: { number: number; mode: ApprovalStep["mode"]; type: ReviewerType; title?: string; people: { name: string; position?: string | null }[] }[];
 };
 export type DisplayApprovalStep = { step: number; stageNumber: number; mode: ApprovalStep["mode"]; reviewers: string[] };
-export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "voided" | "cancelled";
 export type ApprovalReview = {
   id: string; module: ApprovalModule; requestId: string; status: ApprovalStatus; name: string;
   summary: { title: string; employeeName?: string; fields: { label: string; value: string }[]; attachments?: { name: string; url: string }[] };

@@ -16,7 +16,8 @@ const tones = {
 const decisionLabels: Record<string, [string, string]> = {
   approve: ["Approved", tones.approved],
   reject: ["Rejected", tones.rejected],
-  cancel: ["Voided", tones.cancelled],
+  cancel: ["Cancelled", tones.cancelled],
+  void: ["Voided", tones.cancelled],
 };
 
 /** Text style for the condition cell: a CC chip, amber for OR, violet for AND. */

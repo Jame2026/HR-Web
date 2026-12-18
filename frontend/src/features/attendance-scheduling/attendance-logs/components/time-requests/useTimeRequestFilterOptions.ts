@@ -106,15 +106,18 @@ export function useTimeRequestFilterOptions(
   }, [employeeTypes, requests]);
 
   /**
-   * Offer standard statuses, adding Cancelled only when present in the data.
+   * Offer standard statuses, adding Voided and Cancelled only when present in the data.
    */
   const statusOptions = useMemo(() => {
     const options: { value: TimeRequestStatus; label: string }[] = [
       { value: "pending", label: "Pending" },
       { value: "approved", label: "Approved" },
-      { value: "record", label: "Record" },
+      { value: "record", label: "Recorded" },
       { value: "rejected", label: "Rejected" },
     ];
+    if (requests.some((request) => request.status === "voided")) {
+      options.push({ value: "voided", label: "Voided" });
+    }
     if (requests.some((request) => request.status === "cancelled")) {
       options.push({ value: "cancelled", label: "Cancelled" });
     }

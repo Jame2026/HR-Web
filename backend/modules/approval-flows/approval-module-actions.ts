@@ -32,7 +32,8 @@ export async function applyApprovalDecisionToModule(
     return result;
   }
   const id = instance.request_id;
-  const { status, at } = result;
+  const { at } = result;
+  const status = action === 'cancel' && cancelMode === 'reviewerVoid' ? 'voided' : result.status;
   // A deleted request keeps its approval so a restore brings it back pending; until then nobody may decide it.
   const current = await tx.time_requests.findUnique({ where: { id }, select: { deleted_at: true } });
   if (current?.deleted_at) throw new ConflictError('This time request was deleted. Restore it from the Recycle Bin to decide it.');
@@ -41,7 +42,7 @@ export async function applyApprovalDecisionToModule(
   if (status !== 'pending') {
     const saved = await tx.time_requests.updateMany({ where: { id, status: 'pending', deleted_at: null }, data: {
       status, updated_at: at,
-      ...(status !== 'cancelled' && { approved_by: actor.employeeId, approved_at: at }),
+      ...(action !== 'cancel' && { approved_by: actor.employeeId, approved_at: at }),
       ...(status === 'rejected' && { rejection_reason: remark }),
     } });
     if (!saved.count) throw new ConflictError('Time Request changed. Refresh and try again.');
@@ -49,7 +50,7 @@ export async function applyApprovalDecisionToModule(
   }
   await tx.audit_logs.create({ data: {
     module: 'attendance', action: 'updated', entity_type: 'time_request', entity_id: id,
-    actor_name: actorName, description: `Approval flow: ${action}${result.byCc ? ' by CC (final decision)' : ''} (step ${result.step}, status ${status})`,
+    actor_name: actorName, description: `Approval flow: ${status === 'voided' ? 'void' : action}${result.byCc ? ' by CC (final decision)' : ''} (step ${result.step}, status ${status})`,
     branch_id: instance.branch_id,
   } });
   return result;

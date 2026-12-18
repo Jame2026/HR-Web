@@ -4,8 +4,8 @@ import { useUiText } from "@/hooks/useUiText";
 import { approvalApi, approvalRequestPath, expandApprovalDisplaySteps, type ApprovalReview } from "./api";
 import { inputClass, primaryClass, secondaryClass } from "./styles";
 
-const statusLabels: Record<string, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled" };
-const actionLabels = { approve: "Approve", reject: "Reject", cancel: "Cancel Request" };
+const statusLabels: Record<string, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected", voided: "Voided", cancelled: "Cancelled" };
+const actionLabels = { approve: "Approve", reject: "Reject", cancel: "Cancel Request", void: "Voided" };
 const confirmLabels = { approve: "Confirm Approval", reject: "Confirm Rejection", cancel: "Confirm Cancellation" };
 
 /** Safe link for an attachment: an absolute http(s) URL, or null for anything else. */
@@ -27,7 +27,7 @@ export function ApprovalReviewContent({ id, embedded = false }: { id?: string; e
   const $ui = useUiText();
   const [review, setReview] = useState<ApprovalReview>();
   const [error, setError] = useState("");
-  const [action, setAction] = useState<keyof typeof actionLabels>();
+  const [action, setAction] = useState<keyof typeof confirmLabels>();
   const [remark, setRemark] = useState("");
   const [busy, setBusy] = useState(false);
 

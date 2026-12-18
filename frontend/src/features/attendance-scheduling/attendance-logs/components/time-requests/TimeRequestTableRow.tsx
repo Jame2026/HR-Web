@@ -41,10 +41,11 @@ function PunchRemarks({ value }: { value?: string | null }) {
   </div>;
 }
 const statuses = {
-  record: { label: "Record", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
+  record: { label: "Recorded", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
   pending: { label: "Pending", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
   approved: { label: "Approved", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400" },
   rejected: { label: "Rejected", dot: "bg-rose-500", text: "text-rose-700 dark:text-rose-400" },
+  voided: { label: "Voided", dot: "bg-slate-400", text: "text-muted-foreground" },
   cancelled: { label: "Cancelled", dot: "bg-slate-400", text: "text-muted-foreground" },
 };
 

@@ -5,6 +5,7 @@ import { readApprovalState, getApprovalDecisionRole } from '../../../approval-fl
 import { loadAttendanceDay } from '../../services/self-attendance-context.js';
 import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
 import { adjustmentSchedule } from '../../services/time-request-calculation.js';
+import { legacyTimeRequestVoids } from '../../services/time-request-voids.js';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
@@ -26,9 +27,13 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const scope = await listScope(access, req.user!.id);
       const where: any = { deleted_at: null, ...scope };
       if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
-      if (input.data.status && input.data.status !== 'all') where.status = input.data.status;
+      const status = input.data.status;
+      if (status && status !== 'all') where.status = status === 'voided' ? { in: ['voided', 'cancelled'] } : status;
       if (input.data.startDate || input.data.endDate) where.date = dateRangeWhere(input.data.startDate, input.data.endDate);
-      const requests = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
+      const rows = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
+      const voids = await legacyTimeRequestVoids(rows.filter(row => row.status === 'cancelled').map(row => row.id));
+      const requests = rows.map(row => voids.has(row.id) ? { ...row, status: 'voided' } : row)
+        .filter(row => !status || status === 'all' || row.status === status);
       const approvals = await prisma.approval_instances.findMany({
         where: { module: 'time_request', request_id: { in: requests.map(request => request.id) } },
         select: {

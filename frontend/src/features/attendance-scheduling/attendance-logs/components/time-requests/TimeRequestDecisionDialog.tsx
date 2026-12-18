@@ -18,7 +18,7 @@ const actions = {
   },
   void: {
     label: "Void",
-    prompt: "Cancel the pending request for {{name}}. It will remain in the list as Cancelled.",
+    prompt: "Void the pending request for {{name}}? It will appear as Voided in the list.",
     fieldLabel: "Reason for Voiding",
   },
 } as const;

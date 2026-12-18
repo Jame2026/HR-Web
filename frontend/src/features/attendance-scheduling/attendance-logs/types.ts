@@ -165,7 +165,7 @@ export interface TimeRequest {
   remark?: string | null;
   attachment_url?: string | null;
   attachment_name?: string | null;
-  status: "pending" | "approved" | "rejected" | "cancelled" | "record";
+  status: "pending" | "approved" | "rejected" | "voided" | "cancelled" | "record";
   approved_by?: string | null;
   creator_name?: string | null;
   approved_by_name?: string | null;

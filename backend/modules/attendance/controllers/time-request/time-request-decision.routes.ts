@@ -96,7 +96,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const updated = await prisma.$transaction(async (tx) => {
         const claimed = await tx.time_requests.updateMany({
           where: { id: request.id, status: 'pending', deleted_at: null },
-          data: { status: 'cancelled', updated_at: new Date() },
+          data: { status: 'voided', updated_at: new Date() },
         });
         if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });

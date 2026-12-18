@@ -61,7 +61,7 @@ export async function recordApprovalDecision(
     const closedByOther = byCc || (action === 'cancel' && !instance.requester_user_ids.includes(actor.userId));
     const waitingApprovers = closedByOther ? stage.userIds.filter(id => id !== actor.userId) : [];
     const recipients = [...instance.requester_user_ids, ...finalCc, ...waitingApprovers];
-    await notifyApprovalUsers(tx, instance, recipients, message, status[0].toUpperCase() + status.slice(1));
+    await notifyApprovalUsers(tx, instance, recipients, message, reviewerVoid ? 'Voided' : status[0].toUpperCase() + status.slice(1));
   }
   return { status, step, nextStep: next?.number ?? null, at: now, decisions: nextDecisions, byCc } as const;
 }

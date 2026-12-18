@@ -64,8 +64,9 @@ export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<b
 
         let statusText = "Pending";
         if (r.status === "approved") statusText = "Approved";
-        else if (r.status === "record") statusText = "Record";
+        else if (r.status === "record") statusText = "Recorded";
         else if (r.status === "rejected") statusText = "Rejected";
+        else if (r.status === "voided") statusText = "Voided";
         else if (r.status === "cancelled") statusText = "Cancelled";
 
         let requestTypeLabel = "Both (In & Out)";

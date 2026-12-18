@@ -672,7 +672,7 @@ export default {
   "ui.Reject this time request": "Reject this time request",
   "ui.Do you want to approve the request for {{name}}?": "Do you want to approve the request for {{name}}?",
   "ui.Reject the request for {{name}} and record why it was denied.": "Reject the request for {{name}} and record why it was denied.",
-  "ui.Cancel the pending request for {{name}}. It will remain in the list as Cancelled.": "Cancel the pending request for {{name}}. It will remain in the list as Cancelled.",
+  "ui.Void the pending request for {{name}}? It will appear as Voided in the list.": "Void the pending request for {{name}}? It will appear as Voided in the list.",
   "ui.Unable to update the time request.": "Unable to update the time request.",
   "ui.Reason for Voiding": "Reason for Voiding",
   "ui.Cancel the pending leave request for {{value0}}. It will remain in the list as Cancelled, and the requested days return to the balance.": "Cancel the pending leave request for {{value0}}. It will remain in the list as Cancelled, and the requested days return to the balance.",
