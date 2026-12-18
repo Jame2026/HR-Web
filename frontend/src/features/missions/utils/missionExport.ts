@@ -1,14 +1,12 @@
-import { approverCells } from "@/shared/lib/approvalExport";
+import { approvalColumns, approvalHeaders, formatApprovalSheet } from "@/shared/lib/approvalExport";
 import { utils } from "@/lib/xlsx";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import type { MissionRecord } from "../types";
 
-const reviewHeaders = ["Status", "Date Requested", "Action Date", "Reason"];
 const headers = [
   "No.", "Employee Code", "Employee Name", "Division", "Department", "Position", "Branch / Location",
   "From Date", "To Date", "Duration", "Mission Subject",
-  "Supervisor (Approver)", ...reviewHeaders,
-  "Head of Department (Approver)", ...reviewHeaders,
+  ...approvalHeaders,
 ];
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -42,14 +40,11 @@ export function buildMissionExport(missions: readonly MissionRecord[], approvalR
       missionDate(mission.to_date || from),
       mission.mission_for || "daily",
       mission.title || mission.description || "-",
-      ...approverCells(approval?.supervisor),
-      ...approverCells(approval?.department_head),
+      ...approvalColumns(approval),
     ];
   });
   const sheet = utils.aoa_to_sheet([headers, ...rows]);
-  sheet["!cols"] = [8, 15, 23, 18, 22, 36, 30, 12, 12, 11, 32, 23, 14, 16, 14, 20, 31, 14, 16, 14, 20]
-    .map(wch => ({ wch }));
-  sheet["!wrapText"] = true;
+  formatApprovalSheet(sheet, [8, 19, 26, 22, 36, 28, 36, 16, 16, 15, 38]);
   const book = utils.book_new();
   utils.book_append_sheet(book, sheet, "Missions");
   return book;

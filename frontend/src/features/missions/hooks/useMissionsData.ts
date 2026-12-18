@@ -1,9 +1,6 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { usePermissions } from "@/features/auth";
-import { useMyEmployee } from "@/hooks/useMyEmployee";
-import { getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
 import { toast } from "@/components/Toast";
 import type { MissionRecord, MissionDateRange } from "../types";
 import { fetchAllMissions } from "../services/missionService";
@@ -18,8 +15,6 @@ const ALL_DATES: MissionDateRange = { start: "", end: "", label: "All Dates" };
 
 export function useMissionsData() {
   const [searchParams] = useSearchParams();
-  const { isAdmin, isSuperAdmin, isLineManager } = usePermissions();
-  const { employee: myEmployee } = useMyEmployee();
 
   const [missions, setMissions] = useState<MissionRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,8 +30,6 @@ export function useMissionsData() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createMode, setCreateMode] = useState<"self" | "for_employee">("for_employee");
   const [selectedMission, setSelectedMission] = useState<MissionRecord | null>(null);
-
-  const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -65,31 +58,12 @@ export function useMissionsData() {
     }
   }, [searchParams]);
 
-  // Scope to branch & line-manager subordinates; exclude outside work
-  const scopedMissions = useMemo(() => {
-    let list = missions.filter((m) => {
-      const type = (m.mission_type || "").trim().toLowerCase();
-      return (
-        !m.is_outside_work &&
-        type !== "outside work / mission" &&
-        type !== "outside work" &&
-        type !== "working outside"
-      );
-    });
-
-    if (isSupervisorOnly && myEmployee) {
-      const allEmps = list.map((m) => m.employees).filter(Boolean) as any[];
-      const subIds = getSubordinateEmployeeIds(allEmps, myEmployee, true);
-      // Keep a whole mission when one of its employees is a subordinate: its team may report to others.
-      const saveKey = (m: MissionRecord) => m.mission_group_id ?? `legacy:${m.assigned_by ?? ""}|${m.created_at ?? ""}|${m.title ?? ""}`;
-      const visible = new Set(list.filter((m) => m.assigned_to && subIds.has(m.assigned_to)).map(saveKey));
-      list = list.filter((m) => visible.has(saveKey(m)));
-    }
-
-    // No branch filter here, as on Time Request: the server already limits rows to what the user may see,
-    // missions can span BUs, and the Filters menu narrows by BU.
-    return list;
-  }, [missions, isSupervisorOnly, myEmployee]);
+  // The API scopes missions to reporting lines and approval participants across branches.
+  const scopedMissions = useMemo(() => missions.filter(mission => {
+    const type = mission.mission_type?.trim().toLowerCase();
+    return !mission.is_outside_work && type !== "outside work / mission" &&
+      type !== "outside work" && type !== "working outside";
+  }), [missions]);
 
   // Unique mission types
   const missionTypes = useMemo(() => {

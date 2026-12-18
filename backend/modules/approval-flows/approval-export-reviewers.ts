@@ -25,7 +25,6 @@ export function exportApprovalReviewers(
     ? stage?.number ?? lastStep ?? 0
     : Infinity;
   for (const step of snapshot.stages) {
-    if (step.mode === 'CC' && approval.module !== 'time_request') continue;
     for (const person of step.groups.flat()) {
       const decision = decisionByReviewer.get(`${step.number}:${person.employeeId}`);
       const decisionStatus = decision && { approve: 'Approved', reject: 'Rejected', cancel: 'Voided' }[decision.action];
@@ -42,8 +41,7 @@ export function exportApprovalReviewers(
         continue;
       }
       // Older snapshots saved the person without the rule that selected them.
-      const useReportingLine = !person.reviewerType || (approval.module === 'time_request' &&
-        (person.reviewerType === 'employee' || person.reviewerType === 'role'));
+      const useReportingLine = !person.reviewerType || person.reviewerType === 'employee' || person.reviewerType === 'role';
       const role = useReportingLine ? (
         (subject?.reports_to ? subject.reports_to === person.employeeId : subject?.line_manager === person.name) ? 'supervisor'
           : (subject?.head_of_department_id ? subject.head_of_department_id === person.employeeId : subject?.head_of_department === person.name)

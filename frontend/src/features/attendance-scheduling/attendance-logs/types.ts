@@ -1,4 +1,4 @@
-import type { ExportReviewer } from "@/shared/lib/approvalExport";
+import type { ExportApprovals } from "@/shared/lib/approvalExport";
 export interface Employee {
   id: string;
   first_name: string;
@@ -153,7 +153,7 @@ export interface TimeRequest {
   original_punches?: { in: string | null; out: string | null } | null;
   direct_approver_role?: "supervisor" | "department_head" | null;
   decision_remark?: string | null;
-  export_approvals?: { supervisor: ExportReviewer[]; department_head: ExportReviewer[]; cc?: ExportReviewer[] };
+  export_approvals?: ExportApprovals;
   approval_instance_id?: string | null;
   approval_decision_version?: number;
   can_view_approval?: boolean;

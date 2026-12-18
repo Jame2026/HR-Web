@@ -1,7 +1,7 @@
 import type { TimeRequest } from "../types";
 import { formatDMY } from "./attendanceExportRowData";
 import { fetchTimeRequestSchedule } from "../services/timeRequestService";
-import { approverCells, type ExportReviewer } from "@/shared/lib/approvalExport";
+import { approvalColumns, approvalHeaders, formatApprovalSheet, roleCells } from "@/shared/lib/approvalExport";
 import { getShiftDetailsForDate, originalPunchLabel } from "../components/time-requests/timeRequestViewUtils";
 
 /**
@@ -35,23 +35,11 @@ async function loadScheduleLabels(requests: TimeRequest[]) {
   return dates.map(({ key }) => labels.get(key) ?? "Schedule unavailable");
 }
 
-const reviewHeaders = ["Status", "Date Requested", "Action Date", "Reason"];
 const headers = [
   "No.", "Employee Code", "Employee Name", "Division", "Department", "Position", "Branch / Location",
   "Adjustment Date", "Day", "Request Type", "Schedules", "Original Clock In-Out", "New Clock In-Out", "Remark",
-  "Supervisor (Approver)", ...reviewHeaders, "Head of Department (Approver)", ...reviewHeaders,
-  "CC", ...reviewHeaders,
+  ...approvalHeaders,
 ];
-
-function roleCells(name: string | null | undefined, reviews: ExportReviewer[] = []) {
-  if (!reviews.length) {
-    return name?.trim() ? [name.trim(), "Not requested", "-", "-", ""] : ["", "", "", "", ""];
-  }
-  const cells = approverCells(reviews);
-  const reasons = reviews.map(review => ["Approved", "Rejected", "Voided"].includes(review.status) ? review.reason || "" : "");
-  cells[4] = reasons.some(Boolean) ? reasons.join("\n") : "";
-  return cells;
-}
 
 // Older direct approvals have no flow snapshot. A CC remark alone cannot override an assigned reviewer.
 function legacyCcApproval(request: TimeRequest) {
@@ -64,18 +52,7 @@ function legacyCcApproval(request: TimeRequest) {
 
 function reviewerColumns(request: TimeRequest) {
   const reviews = request.export_approvals;
-  if (request.approval_instance_id || reviews) {
-    const decidedByCc = reviews?.cc?.some(review => review.status === "Approved" || review.status === "Rejected");
-    function approverColumns(steps?: ExportReviewer[]) {
-      if (decidedByCc && !steps?.length) return ["", "Skipped", "", "", ""];
-      return roleCells(null, steps);
-    }
-    return [
-      ...approverColumns(reviews?.supervisor),
-      ...approverColumns(reviews?.department_head),
-      ...roleCells(null, reviews?.cc),
-    ];
-  }
+  if (request.approval_instance_id || reviews) return approvalColumns(reviews);
   const supervisor = request.supervisor_name || request.employees?.line_manager;
   const departmentHead = request.department_head_name || request.employees?.head_of_department;
   if (legacyCcApproval(request)) {
@@ -124,18 +101,7 @@ export function timeRequestReportRows(requests: TimeRequest[], schedules: string
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
   const [XLSX, schedules] = await Promise.all([getXLSX(), loadScheduleLabels(requests)]);
   const ws = XLSX.utils.aoa_to_sheet(timeRequestReportRows(requests, schedules));
-  const widths = [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38, 28, 18, 19, 17, 32, 36, 18, 19, 17, 32, 28, 22, 19, 17, 32];
-  for (const row of ws.data) {
-    row.forEach((value, column) => {
-      for (const line of String(value ?? "").split("\n")) {
-        const width = Math.ceil(line.length * 1.2) + 3;
-        widths[column] = Math.max(widths[column], Math.min(width, 55));
-      }
-    });
-  }
-  ws["!cols"] = widths.map(wch => ({ wch }));
-  ws["!wrapText"] = true;
-  ws["!autoRowHeight"] = true;
+  formatApprovalSheet(ws, [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Time Requests");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(new Date());

@@ -1,5 +1,5 @@
-import type { ExportReviewer } from "@/shared/lib/approvalExport";
-export type MissionExportReviewer = ExportReviewer;
+import type { ExportApprovals } from "@/shared/lib/approvalExport";
+export type { ExportReviewer as MissionExportReviewer } from "@/shared/lib/approvalExport";
 import type { Task, Employee } from "./types/record";
 import type { MissionStatus } from "./constants";
 import type { ApprovalProgress } from "@/features/system-admin-audit/approval-flows/types";
@@ -33,7 +33,7 @@ export interface MissionRecord extends Omit<Task, "status"> {
   /** Approval instance id, sent only to users allowed to view the approval. */
   approval_instance_id?: string | null;
   approval_progress?: ApprovalProgress;
-  export_approvals?: { supervisor: ExportReviewer[]; department_head: ExportReviewer[] };
+  export_approvals?: ExportApprovals;
   /** Who the mission is waiting on, or who approved or rejected it. */
   approval_approver_names?: string[];
   /** Sent only to users who can approve, reject or void the waiting step now. */
