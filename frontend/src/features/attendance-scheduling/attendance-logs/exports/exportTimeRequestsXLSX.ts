@@ -1,7 +1,7 @@
 import type { TimeRequest } from "../types";
 import { formatDMY } from "./attendanceExportRowData";
 import { fetchTimeRequestSchedule } from "../services/timeRequestService";
-import { approverCells } from "@/shared/lib/approvalExport";
+import { approverCells, type ExportReviewer } from "@/shared/lib/approvalExport";
 import { getShiftDetailsForDate, originalPunchLabel } from "../components/time-requests/timeRequestViewUtils";
 
 /**
@@ -39,26 +39,43 @@ const reviewHeaders = ["Status", "Date Requested", "Action Date", "Reason"];
 const headers = [
   "No.", "Employee Code", "Employee Name", "Division", "Department", "Position", "Branch / Location",
   "Adjustment Date", "Day", "Request Type", "Schedules", "Original Clock In-Out", "New Clock In-Out", "Remark",
-  "Supervisor (Approver)", ...reviewHeaders, "Head of Department (Approver)", ...reviewHeaders, "Approval Reason",
+  "Supervisor (Approver)", ...reviewHeaders, "Head of Department (Approver)", ...reviewHeaders,
 ];
 
-function reviewerColumns(request: TimeRequest) {
-  if (request.approval_instance_id) {
-    return [...approverCells(request.export_approvals?.supervisor), ...approverCells(request.export_approvals?.department_head)];
+function roleCells(name: string | null | undefined, reviews: ExportReviewer[] = []) {
+  if (!reviews.length) {
+    return [name?.trim() || "-", name?.trim() ? "Not requested" : "-", "-", "-", ""];
   }
-  const approver = request.approvers;
-  const name = request.approved_by_name || approver?.display_name || approver?.full_name ||
-    [approver?.first_name, approver?.last_name].filter(Boolean).join(" ") || "—";
-  const status = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", voided: "Voided", record: "Recorded" }[request.status];
-  const directName = request.status === "record" ? "Recorded directly" : name;
-  const cells = approverCells([{
-    name: directName, status, requestedAt: request.created_at, actionAt: request.approved_at ?? undefined,
-    reason: request.decision_remark || request.rejection_reason || undefined,
-  }]);
+  const cells = approverCells(reviews);
+  const reasons = reviews.map(review => ["Approved", "Rejected", "Voided"].includes(review.status) ? review.reason || "" : "");
+  cells[4] = reasons.some(Boolean) ? reasons.join("\n") : "";
+  return cells;
+}
+
+function reviewerColumns(request: TimeRequest) {
+  const supervisor = request.supervisor_name || request.employees?.line_manager;
+  const departmentHead = request.department_head_name || request.employees?.head_of_department;
+  if (request.approval_instance_id) {
+    // Missing flow data can mean the viewer lacks access to the review.
+    if (!request.export_approvals) return [...roleCells(null), ...roleCells(null)];
+    return [
+      ...roleCells(supervisor, request.export_approvals.supervisor),
+      ...roleCells(departmentHead, request.export_approvals.department_head),
+    ];
+  }
   const head = request.direct_approver_role === "department_head" || (!request.direct_approver_role &&
     request.approver_id && request.approver_id !== request.employees?.reports_to &&
     request.approver_id === request.employees?.head_of_department_id);
-  return head ? [...approverCells(), ...cells] : [...cells, ...approverCells()];
+  const approver = request.approvers;
+  const name = request.approved_by_name || approver?.display_name || approver?.full_name ||
+    [approver?.first_name, approver?.last_name].filter(Boolean).join(" ") || (head ? departmentHead : supervisor) || "—";
+  const status = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", voided: "Voided", record: "Recorded" }[request.status];
+  const directName = request.status === "record" ? "Recorded directly" : name;
+  const cells = roleCells(directName, [{
+    name: directName, status, requestedAt: request.created_at, actionAt: request.approved_at ?? undefined,
+    reason: request.decision_remark || request.rejection_reason || undefined,
+  }]);
+  return head ? [...roleCells(supervisor), ...cells] : [...cells, ...roleCells(departmentHead)];
 }
 
 export function timeRequestReportRows(requests: TimeRequest[], schedules: string[]) {
@@ -74,7 +91,6 @@ export function timeRequestReportRows(requests: TimeRequest[], schedules: string
       dmy, day, { in: "Clock In", out: "Clock Out", both: "Both (In & Out)" }[request.request_type], schedules[index],
       originalPunchLabel(request), `${punch(request.requested_time_in)} - ${punch(request.requested_time_out)}`,
       request.remark || request.reason || "—", ...reviewerColumns(request),
-      request.status === "approved" ? request.decision_remark?.trim() || "—" : "—",
     ];
   })];
 }
@@ -82,9 +98,18 @@ export function timeRequestReportRows(requests: TimeRequest[], schedules: string
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
   const [XLSX, schedules] = await Promise.all([getXLSX(), loadScheduleLabels(requests)]);
   const ws = XLSX.utils.aoa_to_sheet(timeRequestReportRows(requests, schedules));
-  ws["!cols"] = [6, 15, 24, 20, 24, 24, 30, 16, 8, 16, 32, 24, 22, 32, 24, 14, 16, 16, 26, 32, 14, 16, 16, 26, 32]
-    .map(wch => ({ wch }));
+  const widths = [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38, 28, 18, 19, 17, 32, 36, 18, 19, 17, 32];
+  for (const row of ws.data) {
+    row.forEach((value, column) => {
+      for (const line of String(value ?? "").split("\n")) {
+        const width = Math.ceil(line.length * 1.2) + 3;
+        widths[column] = Math.max(widths[column], Math.min(width, 55));
+      }
+    });
+  }
+  ws["!cols"] = widths.map(wch => ({ wch }));
   ws["!wrapText"] = true;
+  ws["!autoRowHeight"] = true;
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Time Requests");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(new Date());
