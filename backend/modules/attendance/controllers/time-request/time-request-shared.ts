@@ -162,3 +162,18 @@ export async function listScope(access: RequestAccess, userId: string, db: Prism
   if (approvals.length) OR.push({ id: { in: approvals.map(row => row.request_id) } });
   return { OR };
 }
+
+/** Older requests may overlap. Use the most recent pending value for each punch. */
+export async function pendingPunches(db: Prisma.TransactionClient, employeeId: string, date: Date) {
+  const requests = await db.time_requests.findMany({
+    where: { employee_id: employeeId, date, status: 'pending', deleted_at: null },
+    select: { request_type: true, requested_time_in: true, requested_time_out: true },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+  });
+  const clockIn = requests.find(row => row.request_type !== 'out' && row.requested_time_in)?.requested_time_in;
+  const clockOut = requests.find(row => row.request_type !== 'in' && row.requested_time_out)?.requested_time_out;
+  return {
+    in: clockIn?.toISOString().slice(11, 16) ?? null,
+    out: clockOut?.toISOString().slice(11, 16) ?? null,
+  };
+}

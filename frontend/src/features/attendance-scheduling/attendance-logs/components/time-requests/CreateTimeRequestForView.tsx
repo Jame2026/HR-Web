@@ -94,7 +94,12 @@ export function CreateTimeRequestForView({
     setBrowseModalOpen(false);
   }, [selectedEmployeeId, setBrowseSelectedIds, setBrowseModalOpen]);
 
-  const { employeeAttendanceLogs, loading: browseLoading, loadError: browseLoadError } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
+  const { employeeAttendanceLogs: logs, loading: browseLoading, loadError: browseLoadError } = useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate, browseEndDate, browseModalOpen, browseFilters, hasActiveBrowseFilters, isSelfRequest, currentEmployee, selectedEmployee, employees, allRecords, browseSearchQuery });
+
+  const employeeAttendanceLogs = logs.map(log => {
+    const pending = log.browse_schedule?.pending;
+    return { ...log, disabled: Boolean(pending?.in && pending.out) || rows.some(row => row.date === log.date) };
+  });
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 

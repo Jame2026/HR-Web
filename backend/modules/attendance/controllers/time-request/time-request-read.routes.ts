@@ -9,7 +9,7 @@ import { legacyTimeRequestVoids } from '../../services/time-request-voids.js';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
+import { pendingPunches, approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
 
 function dateRangeWhere(startDate?: string, endDate?: string) {
   return {
@@ -70,12 +70,13 @@ export function registerTimeRequestReadRoutes(router: Router) {
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Schedule access denied');
       const attendance = await prisma.attendance_records.findFirst({ where: { employee_id: employeeId, date: new Date(`${date}T00:00:00Z`), deleted_at: null }, select: { work_location_id: true } });
       const { ctx, assignmentRules } = await loadAttendanceDay(employeeId, date, prisma, attendance?.work_location_id);
-      const [{ rows: [day] }, holidays] = await Promise.all([
+      const [{ rows: [day] }, holidays, pending] = await Promise.all([
         attachLeaveToRecords([{ employee_id: employeeId, date }], { employeeIds: [employeeId], from: date, to: date, branchId: employee.branch_id }),
         loadHolidayDates(date, date, employee.branch_id),
+        pendingPunches(prisma, employeeId, new Date(`${date}T00:00:00Z`)),
       ]);
       return res.json({ success: true, data: {
-        ...adjustmentSchedule(ctx, assignmentRules), leave: day?.leave ?? null, isHoliday: holidays.has(date),
+        ...adjustmentSchedule(ctx, assignmentRules), leave: day?.leave ?? null, isHoliday: holidays.has(date), pending,
       } });
     } catch (error) { next(error); }
   });
