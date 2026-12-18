@@ -103,14 +103,28 @@ function RequestActions(props: Readonly<TimeRequestTableRowProps>) {
   return <TimeRequestRowActionMenu request={props.request} canApprove={props.canApprove} isActioning={props.isActioning} onDecision={props.onDecision} onViewDetails={props.onViewDetails} onDelete={props.onDelete} />;
 }
 
+function RequestReviewer({ request: r }: { request: TimeRequest }) {
+  const $ui = useUiText();
+  const names = r.approval_approver_names?.join(", ");
+  if (r.status === "pending" && names) {
+    const waiting = $ui("Waiting for {{name}}", { name: names });
+    return <p className="mt-0.5 max-w-[320px] break-words text-[11px] font-medium leading-4 text-primary" title={waiting}>{waiting}</p>;
+  }
+  const label = r.status === "record" ? r.creator_name
+    : names || r.approved_by_name || (r.approvers && getAttendanceEmployeeName(r.approvers));
+  return (
+    <p className="mt-0.5 max-w-[320px] break-words text-[11px] leading-4 text-muted-foreground">
+      {label && label !== "—" ? <span className="font-medium text-blue-600 dark:text-blue-400" title={label}>{label}</span> : "—"}
+    </p>
+  );
+}
+
 /**
  * Render one desktop request row using its paginated row number.
  */
 export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: TimeRequestTableRowProps) {
   const $ui = useUiText();
   const { request: r, index, onViewDetails } = props;
-  const flowApprovers = r.approval_approver_names?.join(", ");
-  const approver = flowApprovers || r.approved_by_name || (r.approvers ? getAttendanceEmployeeName(r.approvers) : "—");
   return (
     <tr className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
       <td className={`${cell} text-xs tabular-nums text-muted-foreground`}>{index + 1}</td>
@@ -124,12 +138,7 @@ export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: Time
       </td>
       <td className={cell}>
         <div className="max-w-[220px] text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}><PunchRemarks value={r.remark} /></div>
-        <p className="mt-0.5 max-w-[320px] break-words text-[11px] leading-4 text-muted-foreground">
-          <span className={(r.status === "record" ? r.creator_name : approver !== "—") ? "font-medium text-blue-600 dark:text-blue-400" : undefined}
-            title={r.status === "record" ? r.creator_name || undefined : approver}>
-            {r.status === "record" ? r.creator_name || "—" : approver}
-          </span>
-        </p>
+        <RequestReviewer request={r} />
       </td>
       <td className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
       <td className="px-2 py-1 text-right"><RequestActions {...props} /></td>
@@ -155,6 +164,7 @@ export const TimeRequestCard = memo(function TimeRequestCard(props: TimeRequestT
       </button>
       <p className="mt-3 break-words whitespace-pre-line text-[13px] text-foreground">{punchText(r.reason)}</p>
       {r.remark && r.remark !== r.reason && <p className="mt-1 break-words whitespace-pre-line text-xs text-muted-foreground">{$ui("Remark")}: {punchText(r.remark)}</p>}
+      {r.status === "pending" && !!r.approval_approver_names?.length && <RequestReviewer request={r} />}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground">{$ui("Requested")} {requestedAt(r.created_at)}</span><RequestStatus status={r.status} /></div>
     </article>
   );
