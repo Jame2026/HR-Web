@@ -4,7 +4,7 @@ import type { MissionRecord } from "../types";
 export interface MissionGroup {
   /** Stable UUID for new groups, or the first record ID for legacy groups. */
   id: string;
-  /** The record the row's shared fields come from (subject, dates, type, creator). */
+  /** The selected main employee’s record when available. */
   lead: MissionRecord;
   /** Every employee's record in this mission, oldest first. */
   members: MissionRecord[];
@@ -54,6 +54,7 @@ export function groupMissions(missions: readonly MissionRecord[]): MissionGroup[
       && !candidate.members.some((member) => member.assigned_to === mission.assigned_to));
     if (group) {
       group.members.push(mission);
+      if (mission.assigned_to === mission.team_employee_ids?.[0]) group.lead = mission;
       continue;
     }
     const created: MissionGroup = { id: mission.id, lead: mission, members: [mission] };

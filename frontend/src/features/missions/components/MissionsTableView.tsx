@@ -66,7 +66,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-white">
               <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
-              <th className={`${headerCell} min-w-[200px]`}>{$ui("Created by")}</th>
+              <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
               <th className={`${headerCell} min-w-[170px]`}>{$ui("Mission Type")}</th>
               <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
               <th className={`${headerCell} min-w-[200px]`}>{$ui("Subject")}</th>
@@ -89,9 +89,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
               </tr>
             ) : (
               groups.map(({ id: groupId, lead: mission, members }, index) => {
-                // assigned_by is the employee of whoever created the mission; the row shows them, the detail page lists the employees.
-                const creator = mission.assigned_by_employee ?? null;
-                const creatorName = creator ? formatKhmerFullName(creator as never) : "—";
+                const mainEmployee = mission.employees;
                 const employeeCount = mission.mission_employee_count ?? new Set(
                   members.flatMap(member => [member.assigned_to, ...(member.team_employee_ids ?? [])]).filter(Boolean)
                 ).size;
@@ -112,9 +110,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
 
                     <td className={cell}>
                       <div className="flex items-center gap-2.5">
-                        <EmployeeAvatar employee={creator as never} size={34} />
+                        <EmployeeAvatar employee={mainEmployee} size={34} />
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] font-semibold text-[#0F172A]">{creatorName}</div>
+                          <div className="truncate text-[13px] font-semibold text-[#0F172A]">{formatKhmerFullName(mainEmployee)}</div>
                           <button
                             type="button"
                             onClick={() => onSelectMission(mission)}
