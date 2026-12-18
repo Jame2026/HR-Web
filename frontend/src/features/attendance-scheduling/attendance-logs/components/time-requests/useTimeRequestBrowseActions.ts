@@ -1,11 +1,23 @@
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
+import { fetchTimeRequestDay } from "../../services/timeRequestService";
 import { useMemo, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
 import { toast } from "@/components/Toast";
-import { api } from "@/shared/lib/apiClient";
 import { formatClockTimeString, getShiftDetailsForDate, type TimeRequestRowItem } from "./timeRequestViewUtils";
+
+function draftPunches(record: AttendanceRecord | null) {
+  const originalClockIn = formatClockTimeString(record?.clock_in);
+  const originalClockOut = formatClockTimeString(record?.clock_out);
+  const location = record?.work_location_id || record?.work_location?.id;
+  return {
+    originalClockIn, originalClockOut,
+    newClockIn: record?.clock_in ? originalClockIn : "",
+    newClockOut: record?.clock_out ? originalClockOut : "",
+    workLocationId: location || "",
+    originalWorkLocationId: location || undefined,
+  };
+}
 
 interface Props {
   employeeAttendanceLogs: AttendanceRecord[]; browseSelectedIds: Record<string, boolean>;
@@ -66,22 +78,14 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
       const date = rec.date.split("T")[0];
       if (rows.some((existing) => existing.date.split("T")[0] === date)) return;
 
-      const origIn = formatClockTimeString(rec.clock_in);
-      const origOut = formatClockTimeString(rec.clock_out);
-
       const shiftInfo = (rec as any).shift_info || getShiftDetailsForDate(rec.date);
 
       newItems.push({
         id: `row-${rec.id}`,
         date,
         schedule: rec.shift_name || shiftInfo.title,
-        originalClockIn: origIn,
-        originalClockOut: origOut,
-        newClockIn: origIn !== "N/A" ? origIn : "",
-        newClockOut: origOut !== "N/A" ? origOut : "",
+        ...draftPunches(rec),
         remark: "",
-        workLocationId: rec.work_location_id || rec.work_location?.id || "",
-        originalWorkLocationId: rec.work_location_id || rec.work_location?.id || undefined,
         resolvedSchedule: shiftInfo.resolvedSchedule,
       });
     });
@@ -111,18 +115,19 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     }
 
     if (!selectedEmployeeId) return;
-    let shiftInfo: ReturnType<typeof getShiftDetailsForDate>;
+    let day: Awaited<ReturnType<typeof fetchTimeRequestDay>>;
     addingCustomDate.current = true;
     try {
-      shiftInfo = getShiftDetailsForDate(customDateInput, await fetchTimeRequestSchedule(selectedEmployeeId, customDateInput));
+      day = await fetchTimeRequestDay(selectedEmployeeId, customDateInput);
     } catch {
-      toast(appUiText("Validation Error"), appUiText("Unable to load the employee schedule. Please try again."), "error");
+      toast(appUiText("Validation Error"), appUiText("Unable to load attendance logs. Please try again."), "error");
       return;
     } finally {
       addingCustomDate.current = false;
     }
     if (currentSelection.current.employeeId !== selectedEmployeeId || currentSelection.current.date !== customDateInput) return;
 
+    const shiftInfo = getShiftDetailsForDate(customDateInput, day.schedule);
     setRows((prev) => [
       ...prev.filter((row) => row.date !== customDateInput),
       {
@@ -130,10 +135,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
         date: customDateInput,
         schedule: shiftInfo.title,
         resolvedSchedule: shiftInfo.resolvedSchedule,
-        originalClockIn: "N/A",
-        originalClockOut: "N/A",
-        newClockIn: "",
-        newClockOut: "",
+        ...draftPunches(day.record),
         remark: "",
       },
     ]);
@@ -163,10 +165,7 @@ export function useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSele
     if (!existing) return;
     let next = updated;
     if (existing.date !== updated.date) {
-      const [schedule, record] = await Promise.all([
-        fetchTimeRequestSchedule(selectedEmployeeId, updated.date),
-        api.get<AttendanceRecord | null>(`/attendance/time-log?employeeId=${selectedEmployeeId}&date=${updated.date}`),
-      ]);
+      const { schedule, record } = await fetchTimeRequestDay(selectedEmployeeId, updated.date);
       if (currentSelection.current.employeeId !== selectedEmployeeId) return;
       next = { ...updated, schedule: getShiftDetailsForDate(updated.date, schedule).title, resolvedSchedule: schedule,
         originalWorkLocationId: record?.work_location_id || record?.work_location?.id || undefined,

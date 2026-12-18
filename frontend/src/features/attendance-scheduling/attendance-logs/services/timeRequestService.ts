@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import type { TimeRequest, CreateTimeRequestPayload } from "../types";
+import type { AttendanceRecord, TimeRequest, CreateTimeRequestPayload } from "../types";
 
 export * from "./timeRequestApprovalService";
 
@@ -43,6 +43,16 @@ export async function createTimeRequest(
 export async function fetchTimeRequestSchedule(employeeId: string, date: string) {
   const query = new URLSearchParams({ employeeId, date });
   return api.get<import("../components/time-requests/timeRequestViewUtils").TimeRequestSchedule>(`/attendance/time-requests/schedule?${query}`);
+}
+
+/** Always use the saved punches for this employee and day, including approved corrections. */
+export async function fetchTimeRequestDay(employeeId: string, date: string) {
+  const query = new URLSearchParams({ employeeId, date });
+  const [schedule, record] = await Promise.all([
+    fetchTimeRequestSchedule(employeeId, date),
+    api.get<AttendanceRecord | null>(`/attendance/time-log?${query}`),
+  ]);
+  return { date, schedule, record };
 }
 
 export async function saveTimeRequestAttachment(id: string, attachmentUrl: string, attachmentName: string | null, previousUrl?: string | null): Promise<TimeRequest> {
