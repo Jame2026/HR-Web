@@ -1,4 +1,6 @@
 import { EmployeeAvatar } from "@/features/leave-holidays/leave/components/requests/EmployeeAvatar";
+import { useStorageImage } from "@/hooks/useStorageImage";
+import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { ApprovalReviewLink } from "./ApprovalReviewLink";
@@ -70,6 +72,15 @@ export function ApprovalFlowSummary({ id, refreshKey }: { id: string; refreshKey
   return <ApprovalProgressTable review={result.review} reviewId={id} />;
 }
 
+function ReviewerAvatar({ name, url }: { name: string; url?: string | null }) {
+  const src = useStorageImage(url);
+  return (
+    <AvatarImageWithFallback src={src} className="size-[65px] shrink-0 rounded-full border border-border object-cover">
+      <EmployeeAvatar employee={{ display_name: name }} size={65} />
+    </AvatarImageWithFallback>
+  );
+}
+
 function ReviewerNames({ profiles, step, names }: {
   profiles: ApprovalProgress["reviewerProfiles"]; step: number; names: string[];
 }) {
@@ -79,10 +90,13 @@ function ReviewerNames({ profiles, step, names }: {
       const matches = profiles.filter(profile => profile.step === step && profile.name === name);
       return (matches.length ? matches : [undefined]).map((profile, index) => (
         <div key={`${name}-${index}`} className="flex items-center gap-2.5">
-          <EmployeeAvatar employee={{ display_name: name, avatar_url: profile?.avatar_url }} size={40} />
-          <div className="leading-tight">
+          <ReviewerAvatar name={name} url={profile?.avatar_url} />
+          <div className="space-y-1 leading-tight">
             <div>{name}</div>
-            <div className="mt-px text-[11px] font-normal text-muted-foreground">{profile?.position?.trim() || "—"}</div>
+            <div className="text-[11px] font-normal text-muted-foreground">{profile?.position?.trim() || "—"}</div>
+            <div className="text-[11px] font-normal text-muted-foreground">
+              {profile?.division?.trim() || profile?.department?.trim() || "—"}
+            </div>
           </div>
         </div>
       ));
@@ -93,6 +107,7 @@ function ReviewerNames({ profiles, step, names }: {
 export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalProgress; reviewId?: string }) {
   const $ui = useUiText();
   const rows = expandApprovalDisplaySteps(review.stages);
+  const missionLayout = Boolean(review.reviewerProfiles && reviewId);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,14 +115,14 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
       {reviewId && <ApprovalReviewLink id={reviewId} />}
     </div>
     <div className="overflow-x-auto border border-border">
-      <table className="w-full border-collapse text-left text-xs">
+      <table className={`w-full border-collapse text-left text-xs ${missionLayout ? "min-w-[1380px] table-fixed [overflow-wrap:anywhere]" : ""}`}>
         <thead className="border-b border-border bg-muted font-semibold text-foreground">
           <tr>
             <th scope="col" className="w-12 px-3 py-2.5 text-center">{$ui("No.", { context: "row_number" })}</th>
-            <th scope="col" className="w-44 min-w-44 whitespace-nowrap px-3 py-2.5">{$ui("Approval condition")}</th>
-            <th scope="col" className="px-3 py-2.5">{$ui("Approver")}</th>
-            <th scope="col" className="w-32 px-3 py-2.5">{$ui("Status")}</th>
-            <th scope="col" className="w-40 px-3 py-2.5">{$ui("Date")}</th>
+            <th scope="col" className={`whitespace-nowrap px-3 py-2.5 ${missionLayout ? "w-[200px]" : "w-44 min-w-44"}`}>{$ui("Approval condition")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[400px]" : ""}`}>{$ui("Approver")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[200px]" : "w-32"}`}>{$ui("Status")}</th>
+            <th scope="col" className={`px-3 py-2.5 ${missionLayout ? "w-[220px]" : "w-40"}`}>{$ui("Date")}</th>
             {reviewId && <th scope="col" className="px-3 py-2.5">{$ui("Remark")}</th>}
           </tr>
         </thead>

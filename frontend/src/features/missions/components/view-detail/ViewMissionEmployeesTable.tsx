@@ -76,7 +76,7 @@ export function ViewMissionEmployeesTable({ members, roster = [], onDecision, hi
                   <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{index + 1}</td>
                   <td className={cell}>
                     <div className="flex items-center gap-2.5">
-                      <EmployeeAvatar employee={employee as never} size={32} />
+                      <EmployeeAvatar employee={employee as never} size={65} />
                       <div className="min-w-0">
                         <div className="truncate text-[13px] font-semibold text-[#0F172A]">{name}</div>
                         {code && <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("ID")} {code}</div>}

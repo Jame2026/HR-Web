@@ -16,14 +16,17 @@ export async function loadMissionReviewerProfiles(db: Tx, instance: approval_ins
   const ids = [...new Set(people.map(person => person.employeeId))];
   const employees = await db.employees.findMany({
     where: { id: { in: ids }, deleted_at: null },
-    select: { id: true, avatar_url: true, position: true },
+    select: { id: true, avatar_url: true, position: true, division: true, department: true },
   });
   const profiles = new Map(employees.map(employee => [employee.id, employee]));
   return snapshot.stages.flatMap(stage => {
     const reviewers = new Map(stage.groups.flat().map(person => [person.employeeId, person]));
     return [...reviewers.values()].map(person => {
       const profile = profiles.get(person.employeeId);
-      return { step: stage.number, name: person.name, avatar_url: profile?.avatar_url, position: profile?.position };
+      return {
+        step: stage.number, name: person.name, avatar_url: profile?.avatar_url, position: profile?.position,
+        division: profile?.division, department: profile?.department,
+      };
     });
   });
 }
