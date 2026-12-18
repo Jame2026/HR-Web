@@ -497,6 +497,8 @@ export default {
   "ui.Search employee, reason...": "Search employee, reason...",
   "ui.All Types": "All Types",
   "ui.Pending": "Pending",
+  "ui.View team ({{value0}})": "View team ({{value0}})",
+  "ui.Employees on this Mission": "Employees on this Mission",
   "ui.Waiting for {{name}}": "Waiting for {{name}}",
   "ui.Export to CSV": "Export to CSV",
   "ui.Overtime Type": "Overtime Type",

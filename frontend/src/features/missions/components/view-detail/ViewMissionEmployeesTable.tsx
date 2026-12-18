@@ -87,7 +87,9 @@ export function ViewMissionEmployeesTable({ members, roster = [], onDecision, hi
                   <td className={`${cell} text-xs text-[#334155]`}>{employee?.division || "—"}</td>
                   <td className={`${cell} text-xs text-[#334155]`}>{employee?.department || "—"}</td>
                   <td className={`${cell} text-center`}>
-                    <MissionStatusBadge status={member.status} managedByGlobalApproval={member.managed_by_global_approval} />
+                    {member.status
+                      ? <MissionStatusBadge status={member.status} managedByGlobalApproval={member.managed_by_global_approval} />
+                      : "—"}
                   </td>
                   <td className="px-2 py-1 text-right">
                     {record && <MissionActionMenu

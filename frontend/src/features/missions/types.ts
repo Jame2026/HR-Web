@@ -55,8 +55,9 @@ export interface MissionRecord extends Omit<Task, "status"> {
   };
 }
 
-export type MissionRosterMember = Pick<MissionRecord, "employees" | "status" | "managed_by_global_approval"> & {
+export type MissionRosterMember = Pick<MissionRecord, "employees" | "managed_by_global_approval"> & {
   employee_id: string;
+  status?: MissionStatus;
 };
 
 export interface MissionComment {

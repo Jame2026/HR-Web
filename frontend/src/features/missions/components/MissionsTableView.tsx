@@ -125,7 +125,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                             className="mt-0.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                           >
                             <i className="ri-group-line" aria-hidden="true" />
-                            {employeeCount === 1 ? $ui("1 employee") : $ui("{{value0}} employees", { value0: employeeCount })}
+                            {$ui("View team ({{value0}})", { value0: employeeCount })}
                           </button>
                         </div>
                       </div>

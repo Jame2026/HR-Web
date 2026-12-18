@@ -4,7 +4,7 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
-import type { MissionRecord } from "../types";
+import type { MissionRecord, MissionRosterMember } from "../types";
 import { fetchAllMissions, fetchMissionById } from "../services/missionService";
 import { runMissionDecision } from "../services/missionDecisions";
 import { findMissionGroup } from "../utils/missionGroups";
@@ -144,7 +144,15 @@ export default function ViewMissionDetailPage({
 
   // Approve and Reject once for the whole mission, shown to whoever the waiting step is on.
   const decisionMembers = members.length > 0 ? members : [mission];
-  const roster = mission.team_roster ?? [];
+  // Approvers may receive team names without access to individual records or statuses.
+  const team = new Map<string, MissionRosterMember>();
+  for (const employee of mission.team_employees ?? []) {
+    team.set(employee.id, { employee_id: employee.id, employees: employee });
+  }
+  for (const member of mission.team_roster ?? []) {
+    team.set(member.employee_id, member);
+  }
+  const roster = [...team.values()];
   const rosterCount = new Set([...decisionMembers.map(member => member.assigned_to), ...roster.map(member => member.employee_id)]).size;
   const canDecideGroup = missionsForAction(decisionMembers, "approve").length > 0;
 

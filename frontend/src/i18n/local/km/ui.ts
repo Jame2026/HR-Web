@@ -499,6 +499,8 @@ export default {
   "ui.Search employee, reason...": "ស្វែងរកបុគ្គលិក ហេតុផល...",
   "ui.All Types": "គ្រប់ប្រភេទ",
   "ui.Pending": "រង់ចាំ",
+  "ui.View team ({{value0}})": "មើលក្រុម ({{value0}})",
+  "ui.Employees on this Mission": "បុគ្គលិកក្នុងបេសកកម្មនេះ",
   "ui.Waiting for {{name}}": "កំពុងរង់ចាំ {{name}}",
   "ui.Export to CSV": "នាំចេញទៅ CSV",
   "ui.Overtime Type": "ប្រភេទម៉ោងបន្ថែម",
