@@ -1,4 +1,4 @@
-import type { AttendanceRecord, Employee, WorkLocation } from "../../types";
+import type { Employee, TimeRequest, WorkLocation } from "../../types";
 
 export interface TimeRequestRowItem {
   id: string;
@@ -31,7 +31,6 @@ export function getDefaultLogSiteId(employee: Employee | null, sites: WorkLocati
 
 /** Schedule defaults are suggestions; only existing punches or saved choices enable a section. */
 export function isRequestedPunchEnabled(row: TimeRequestRowItem, direction: "in" | "out"): boolean {
-  if (row.resolvedSchedule?.pending?.[direction]) return false;
   const enabled = direction === "in" ? row.clockInEnabled : row.clockOutEnabled;
   const original = direction === "in" ? row.originalClockIn : row.originalClockOut;
   return enabled ?? Boolean(original && original !== "N/A");
@@ -76,14 +75,7 @@ export const formatClockTimeString = (raw: string | null | undefined): string =>
     return s.slice(0, 5);
   };
 
-export type BrowseLog = AttendanceRecord & {
-  browse_schedule?: TimeRequestSchedule;
-  shift_info?: ReturnType<typeof getShiftDetailsForDate>;
-  disabled?: boolean;
-};
-
 export interface TimeRequestSchedule {
-  pending?: { in: string | null; out: string | null };
   startTime: string; endTime: string; breakStart: string; breakEnd: string;
   isOff: boolean; overnight: boolean;
   lateGrace?: number;
@@ -151,3 +143,8 @@ export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestS
     ] : [],
   };
 };
+
+export function originalPunchLabel(request: TimeRequest) {
+  const punches = request.original_punches;
+  return punches ? `${punches.in ?? "N/A"} - ${punches.out ?? "N/A"}` : "—";
+}

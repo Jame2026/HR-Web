@@ -459,6 +459,7 @@ export default {
   "ui.Approved By": "អនុម័តដោយ",
   "ui.— Select Approver —": "- ជ្រើសរើសអ្នកអនុម័ត -",
   "ui.Approval Date": "កាលបរិច្ឆេទអនុម័ត",
+  "ui.Approval Reason": "ហេតុផលអនុម័ត",
   "ui.Rejection Reason": "ហេតុផលបដិសេធ",
   "ui.Remark": "ចំណាំ",
   "ui.View Time Log Detail": "មើលព័ត៌មានលម្អិតអំពីកំណត់ហេតុពេលវេលា",

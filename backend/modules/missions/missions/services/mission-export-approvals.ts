@@ -1,16 +1,7 @@
 import type { Tx } from '../../../approval-flows/approval-flow.types.js';
-import { readApprovalState } from '../../../approval-flows/approval-decision.js';
+import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
 import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
 
-type ExportReviewer = {
-  name: string;
-  status: string;
-  requestedAt: Date;
-  actionAt?: string;
-  reason?: string;
-};
-
-type ExportApprovals = { supervisor: ExportReviewer[]; department_head: ExportReviewer[] };
 type ExportMission = { id: string; employee_id: string };
 
 export async function loadMissionExportApprovals(
@@ -19,7 +10,7 @@ export async function loadMissionExportApprovals(
   leads: Map<string, string>,
   user: { userId: string; employeeId: string | null; isSuperAdmin: boolean },
 ) {
-  const result = new Map<string, ExportApprovals>();
+  const result = new Map<string, ReturnType<typeof exportApprovalReviewers>>();
   if (!missions.length) return result;
 
   const requestIds = [...new Set(missions.map(mission => leads.get(mission.id) ?? mission.id))];
@@ -39,36 +30,7 @@ export async function loadMissionExportApprovals(
     if (!canReadReasons && user.employeeId !== mission.employee_id) continue;
 
     const subject = approval.employee_id ? bySubject.get(approval.employee_id) : undefined;
-    const { snapshot, decisions, stage } = readApprovalState(approval);
-    const decisionByReviewer = new Map(decisions.map(decision => [`${decision.step}:${decision.employeeId}`, decision]));
-    const reviewers: ExportApprovals = { supervisor: [], department_head: [] };
-    for (const step of snapshot.stages) {
-      if (step.mode === 'CC') continue;
-      for (const person of step.groups.flat()) {
-        // Older snapshots saved the person without the rule that selected them.
-        const role = person.reviewerType ?? (
-          (subject?.reports_to ? subject.reports_to === person.employeeId : subject?.line_manager === person.name) ? 'supervisor'
-            : (subject?.head_of_department_id ? subject.head_of_department_id === person.employeeId : subject?.head_of_department === person.name)
-              ? 'department_head' : undefined
-        );
-        if (role !== 'supervisor' && role !== 'department_head') continue;
-
-        const decision = decisionByReviewer.get(`${step.number}:${person.employeeId}`);
-        const status = decision
-          ? { approve: 'Approved', reject: 'Rejected', cancel: 'Voided' }[decision.action]
-          : stage?.number === step.number
-            ? 'Pending'
-            : stage && stage.number < step.number ? 'Not started' : 'Skipped';
-        reviewers[role].push({
-          name: person.name,
-          status,
-          requestedAt: approval.created_at,
-          actionAt: decision?.at,
-          reason: canReadReasons ? decision?.remark : undefined,
-        });
-      }
-    }
-    result.set(mission.id, reviewers);
+    result.set(mission.id, exportApprovalReviewers(approval, subject, canReadReasons));
   }
   return result;
 }

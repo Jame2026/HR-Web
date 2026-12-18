@@ -8,7 +8,7 @@ import { parseTimeToMinutes } from "../../constants";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
 import { TimeRequestDetailAttachment } from "./TimeRequestDetailAttachment";
-import { getShiftDetailsForDate, type TimeRequestSchedule } from "./timeRequestViewUtils";
+import { getShiftDetailsForDate, originalPunchLabel, type TimeRequestSchedule } from "./timeRequestViewUtils";
 
 const headingClass = "border-b border-border pb-3 text-xs font-bold uppercase tracking-wide text-[#0077b6] dark:text-sky-400";
 const statusColors = {
@@ -84,7 +84,7 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
             <td className="px-3 py-4 text-muted-foreground">1</td>
             <td className="px-3 py-4"><span className="font-semibold">{dmy}</span><span className="ml-1.5 bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">{day}</span></td>
             <td className="space-y-2 px-3 py-4">{loading ? <span role="status" className="text-muted-foreground">{$ui("Loading schedule...")}</span> : schedule ? <><p>{schedule.isOff ? $ui("Day Off") : `${schedule.startTime} – ${schedule.endTime}`}</p>{!schedule.isOff && <span className="inline-flex border border-border bg-white px-1.5 py-0.5 text-[10px] text-slate-600">{shift.hours.toFixed(2)} {$ui("Hours")}</span>}</> : <span className="text-muted-foreground">{$ui("Schedule unavailable")}</span>}</td>
-            <td className="px-3 py-4 text-muted-foreground">N/A - N/A</td>
+            <td className="px-3 py-4 text-muted-foreground">{originalPunchLabel(r)}</td>
             <td className="space-y-1 px-3 py-4"><p className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">{clock(r.requested_time_in)} – {clock(r.requested_time_out)}</p>{r.work_locations?.name && <p className="text-[11px] text-muted-foreground">{r.work_locations.name}</p>}</td>
             <td className="px-3 py-4"><DetailRemarks value={r.reason} /></td>
           </tr></tbody>
@@ -96,6 +96,10 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
         <dt className="text-muted-foreground">{$ui("Remark")}</dt><dd><DetailRemarks value={r.remark} /></dd>
         <dt className="text-muted-foreground">{$ui("Status")}</dt><dd><DetailStatus status={r.status} /></dd>
         {r.status !== "record" && approvedName && <><dt className="text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</dt><dd>{approvedName}{r.approved_at && <span className="ml-2 text-muted-foreground">· {timestamp(r.approved_at)}</span>}</dd></>}
+        {r.status === "approved" && r.decision_remark?.trim() && <>
+          <dt className="text-muted-foreground">{$ui("Approval Reason")}</dt>
+          <dd className="whitespace-pre-wrap break-words">{r.decision_remark}</dd>
+        </>}
         {r.rejection_reason && <><dt className="text-rose-600">{$ui("Rejection Reason")}</dt><dd className="whitespace-pre-wrap text-rose-600">{r.rejection_reason}</dd></>}
       </dl>
     </section>

@@ -1,6 +1,7 @@
+import { approverCells } from "@/shared/lib/approvalExport";
 import { utils } from "@/lib/xlsx";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import type { MissionExportReviewer, MissionRecord } from "../types";
+import type { MissionRecord } from "../types";
 
 const reviewHeaders = ["Status", "Date Requested", "Action Date", "Reason"];
 const headers = [
@@ -18,24 +19,9 @@ export function missionExportFilename(now = new Date()) {
   return `missions_${dateFormatter.format(now).replaceAll("/", "-")}.xlsx`;
 }
 
-function reportDate(value?: string) {
-  const date = value && new Date(value);
-  return date && Number.isFinite(date.getTime()) ? dateFormatter.format(date) : "-";
-}
-
 function missionDate(value?: string | null) {
   const date = value && new Date(`${value.slice(0, 10)}T00:00:00Z`);
   return date && Number.isFinite(date.getTime()) ? date : "-";
-}
-
-function approverCells(reviewers: MissionExportReviewer[] = []) {
-  return [
-    reviewers.map(reviewer => reviewer.name),
-    reviewers.map(reviewer => reviewer.status),
-    reviewers.map(reviewer => reportDate(reviewer.requestedAt)),
-    reviewers.map(reviewer => reportDate(reviewer.actionAt)),
-    reviewers.map(reviewer => reviewer.reason || "-"),
-  ].map(values => values.join("\n") || "-");
 }
 
 export function buildMissionExport(missions: readonly MissionRecord[], approvalRows: readonly MissionRecord[]) {

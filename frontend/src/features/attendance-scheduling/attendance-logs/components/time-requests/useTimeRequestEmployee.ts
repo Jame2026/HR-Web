@@ -4,7 +4,7 @@ import { api } from "@/shared/lib/apiClient";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 
 /**
- * Manage employee selection and supervisor/HR lookup, ignoring stale responses.
+ * Manage employee selection and reporting-line lookup, ignoring stale responses.
  */
 export function useTimeRequestEmployee(employees: Employee[], currentEmployee: Employee | null, isSelfRequest: boolean) {
   const [chosenEmployeeId, setChosenEmployeeId] = useState<string>("");
@@ -12,11 +12,11 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState<string>("");
   const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const [employeeFullDetails, setEmployeeFullDetails] = useState<any>(null);
+  const [employeeFullDetails, setEmployeeFullDetails] = useState<Employee | null>(null);
 
   // Approver states
-  const [directSupervisor, setDirectSupervisor] = useState<Employee | null>(null);
-  const [hrApprover, setHrApprover] = useState<Employee | null>(null);
+  const [assignedApprover, setAssignedApprover] = useState<Employee | null>(null);
+  const [departmentHead, setDepartmentHead] = useState<Employee | null>(null);
   const [loadingApprovers, setLoadingApprovers] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -68,8 +68,8 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
    */
   useEffect(() => {
     let cancelled = false;
-    setDirectSupervisor(null);
-    setHrApprover(null);
+    setAssignedApprover(null);
+    setDepartmentHead(null);
     setEmployeeFullDetails(null);
     if (!selectedEmployeeId) {
       setLoadingApprovers(false);
@@ -78,32 +78,27 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
 
     setLoadingApprovers(true);
     /**
-     * Find a non-self supervisor or HR fallback, ignoring cancelled lookups.
+     * Find the direct approver from the employee reporting line, ignoring cancelled lookups.
      */
     const loadApprovers = async () => {
       try {
-        let empData: Employee | null = employees.find((e) => e.id === selectedEmployeeId) || null;
-        if (!empData) {
-          empData = await api.get<Employee>(`/employees/${selectedEmployeeId}`).catch(() => null);
-        }
-        if (!cancelled && empData) {
-          setEmployeeFullDetails(empData);
-        }
-        const supervisorId = empData?.reports_to;
-        let supervisor: Employee | null = null;
-        if (supervisorId && supervisorId !== selectedEmployeeId) {
-          supervisor = employees.find((employee) => employee.id === supervisorId) || null;
-          if (!supervisor) {
-            supervisor = await api.get<Employee>(`/employees/${supervisorId}`).catch(() => null);
-          }
-        }
-        const hrMember = employees.find(
-          (employee) => employee.id !== selectedEmployeeId &&
-            (/hr|human resource/i.test(employee.department || "") || /hr|director|executive/i.test(employee.role || "")),
-        ) || null;
+        const empData = await api.get<Employee>(`/employees/${selectedEmployeeId}`).catch(() => selectedEmployee);
         if (cancelled) return;
-        setDirectSupervisor(supervisor);
-        setHrApprover(hrMember);
+        setEmployeeFullDetails(empData);
+        const lookup = async (id?: string | null) => {
+          if (!id) return null;
+          if (id === selectedEmployeeId) return empData;
+          return employees.find(person => person.id === id) ??
+            await api.get<Employee>(`/employees/${id}`).catch(() => null);
+        };
+        const supervisor = lookup(empData?.reports_to);
+        const head = empData?.head_of_department_id === empData?.reports_to
+          ? supervisor : lookup(empData?.head_of_department_id);
+        const [supervisorProfile, headProfile] = await Promise.all([supervisor, head]);
+        if (cancelled) return;
+        const approver = empData?.reports_to ? supervisorProfile : headProfile;
+        setAssignedApprover(approver?.id === selectedEmployeeId ? null : approver);
+        setDepartmentHead(headProfile);
       } catch (error) {
         if (!cancelled) console.error("Failed to load approvers:", error);
       } finally {
@@ -112,19 +107,20 @@ export function useTimeRequestEmployee(employees: Employee[], currentEmployee: E
     };
     void loadApprovers();
     return () => { cancelled = true; };
-  }, [selectedEmployeeId, employees]);
+  }, [selectedEmployeeId, selectedEmployee, employees]);
 
-  const assignedApprover = directSupervisor || hrApprover;
 
   const activeEmployee = (employeeFullDetails && employeeFullDetails.id === selectedEmployeeId)
     ? employeeFullDetails
     : selectedEmployee;
 
-  const supervisorDisplayName = directSupervisor
-    ? (directSupervisor.display_name || `${directSupervisor.first_name} ${directSupervisor.last_name}`)
+  const supervisorDisplayName = assignedApprover && assignedApprover.id === activeEmployee?.reports_to
+    ? formatKhmerFullName(assignedApprover)
     : (activeEmployee?.line_manager || undefined);
 
-  const headOfDepartmentDisplayName = (activeEmployee as any)?.head_of_department || undefined;
+  const headOfDepartmentDisplayName = departmentHead && departmentHead.id === activeEmployee?.head_of_department_id
+    ? formatKhmerFullName(departmentHead)
+    : activeEmployee?.head_of_department || undefined;
 
   return { selectedEmployeeId, selectedEmployee, setChosenEmployeeId, employeeSearchQuery, setEmployeeSearchQuery, isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, highlightedIndex, setHighlightedIndex, dropdownRef, filteredEmployees, loadingApprovers, assignedApprover, activeEmployee, supervisorDisplayName, headOfDepartmentDisplayName };
 }

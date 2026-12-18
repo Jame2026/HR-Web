@@ -9,7 +9,7 @@ import { syncTimeRequestAttendance } from '../../services/time-request-attendanc
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { pendingPunches, canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
+import { canManageTimeRequest, approvalApproverNames, audit, timeRequestAuditData, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.string().trim().min(1).max(50000),
@@ -43,16 +43,10 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('You cannot file a time request for this employee');
       const attachments = validateAttachments(req, fields);
       const date = new Date(`${fields.date}T00:00:00.000Z`);
-      const { request, approvalId } = await prisma.$transaction(async tx => {
+      const { request, approvalId, metadata } = await prisma.$transaction(async tx => {
         if (fields.work_location_id && !await isTimeRequestWorkLocationAllowed(tx, employee, fields.work_location_id, date)) {
           throw new ValidationError('Invalid work location for this employee');
         }
-        // Serialize submissions even when there is no attendance record for this day.
-        const lock = `time-request:${fields.employee_id}:${fields.date}`;
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lock}))`;
-        const pending = await pendingPunches(tx, fields.employee_id, date);
-        if (fields.requested_time_in && pending.in) throw new ConflictError('Clock In is already pending for this date.');
-        if (fields.requested_time_out && pending.out) throw new ConflictError('Clock Out is already pending for this date.');
         const prepared = autoApprove ? null : await prepareRequestApproval(tx, {
           module: 'time_request', employeeId: fields.employee_id, branchId: employee.branch_id, creator: req.user!.id,
         });
@@ -63,6 +57,10 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         if (!autoApprove && !prepared && (!approverId || approverId === fields.employee_id)) {
           throw new ValidationError('No supervisor or approver found for this employee');
         }
+        const original = await tx.attendance_records.findFirst({
+          where: { employee_id: fields.employee_id, date, deleted_at: null },
+          select: { clock_in: true, clock_out: true },
+        });
         const created = await tx.time_requests.create({ data: {
           ...fields, approver_id: autoApprove || prepared ? null : approverId,
           branch_id: employee.branch_id, date,
@@ -76,10 +74,18 @@ export function registerTimeRequestWriteRoutes(router: Router) {
           fields: [{ label: 'Clock In', value: fields.requested_time_in || 'N/A' }, { label: 'Clock Out', value: fields.requested_time_out || 'N/A' }, { label: 'Reason', value: fields.reason }],
           ...(attachments.length && { attachments }),
         }) : null;
-        return { request: created, approvalId: approval?.id ?? null };
+        const metadata = {
+          direct_approver_role: autoApprove || prepared ? null : employee.reports_to ? 'supervisor' : 'department_head',
+          original_punches: {
+            in: original?.clock_in?.toISOString().slice(11, 16) ?? null,
+            out: original?.clock_out?.toISOString().slice(11, 16) ?? null,
+          },
+        };
+        const description = `${autoApprove ? 'Created, automatically approved and synced' : 'Created'} Time Request for employee on ${fields.date} (${fields.request_type})`;
+        await tx.audit_logs.create({ data: { ...timeRequestAuditData(req, 'created', created, description), metadata } });
+        return { request: created, approvalId: approval?.id ?? null, metadata };
       });
-      await audit(req, 'created', request, `${autoApprove ? 'Created, automatically approved and synced' : 'Created'} Time Request for employee on ${input.data.date} (${input.data.request_type})`);
-      return res.status(201).json({ success: true, data: { ...serialize(request), approval_instance_id: approvalId, can_view_approval: Boolean(approvalId) } });
+      return res.status(201).json({ success: true, data: { ...serialize(request), ...metadata, approval_instance_id: approvalId, can_view_approval: Boolean(approvalId) } });
     } catch (error) { next(error); }
   });
 

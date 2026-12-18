@@ -1,6 +1,7 @@
 import type { RequestAccess } from '../../../../services/request-access-policy.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { employeeDisplayName } from '../../../approval-flows/approval-account-lookup.js';
 import { readApprovalState } from '../../../approval-flows/approval-flow.service.js';
 import { prisma } from '../../../../config/database.js';
 import type { ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
@@ -69,7 +70,7 @@ export const requestInput = z.object({
 }).refine(requestedTimesMatchType, { message: 'Requested times must match the request type' });
 
 export const include = {
-  employees_time_requests_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true, department: true, division: true, role: true, position: true, site: true, employment_type: true, branch_id: true, reports_to: true } },
+  employees_time_requests_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true, department: true, division: true, role: true, position: true, site: true, employment_type: true, branch_id: true, reports_to: true, head_of_department_id: true, line_manager: true, head_of_department: true, employees: { select: { first_name: true, last_name: true, display_name: true } } } },
   employees_time_requests_approver_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true, avatar_url: true } },
   employees_time_requests_approved_byToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true } },
   users: { select: { email: true, raw_user_meta_data: true } },
@@ -98,17 +99,22 @@ export function serialize(request: any) {
     requested_time_in: request.requested_time_in?.toISOString().slice(11, 19) ?? null,
     requested_time_out: request.requested_time_out?.toISOString().slice(11, 19) ?? null,
     employees: employee,
+    supervisor_name: employee?.employees ? employeeDisplayName(employee.employees) : null,
     approvers: request.employees_time_requests_approver_idToemployees,
     requester_name: employee?.display_name || `${employee?.first_name || ''} ${employee?.last_name || ''}`.trim() || 'Staff',
   };
 }
 
-export async function audit(req: any, action: 'created' | 'updated' | 'deleted', request: any, description: string) {
-  await prisma.audit_logs.create({ data: {
+export function timeRequestAuditData(req: any, action: 'created' | 'updated' | 'deleted', request: any, description: string) {
+  return {
     module: 'attendance', action, entity_type: 'time_request', entity_id: request.id,
     actor_name: req.user?.email || 'Unknown', actor_role: req.user?.role || 'Staff',
     description, branch_id: request.branch_id,
-  } }).catch(() => undefined);
+  };
+}
+
+export async function audit(req: any, action: 'created' | 'updated' | 'deleted', request: any, description: string) {
+  await prisma.audit_logs.create({ data: timeRequestAuditData(req, action, request, description) }).catch(() => undefined);
 }
 
 export async function getRequest(id: string) {
@@ -161,19 +167,4 @@ export async function listScope(access: RequestAccess, userId: string, db: Prism
   });
   if (approvals.length) OR.push({ id: { in: approvals.map(row => row.request_id) } });
   return { OR };
-}
-
-/** Older requests may overlap. Use the most recent pending value for each punch. */
-export async function pendingPunches(db: Prisma.TransactionClient, employeeId: string, date: Date) {
-  const requests = await db.time_requests.findMany({
-    where: { employee_id: employeeId, date, status: 'pending', deleted_at: null },
-    select: { request_type: true, requested_time_in: true, requested_time_out: true },
-    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-  });
-  const clockIn = requests.find(row => row.request_type !== 'out' && row.requested_time_in)?.requested_time_in;
-  const clockOut = requests.find(row => row.request_type !== 'in' && row.requested_time_out)?.requested_time_out;
-  return {
-    in: clockIn?.toISOString().slice(11, 16) ?? null,
-    out: clockOut?.toISOString().slice(11, 16) ?? null,
-  };
 }

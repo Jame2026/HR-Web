@@ -53,7 +53,7 @@ export function TimeRequestDetailAttachment({ request, onSaved }: { request: Tim
       const updated = await saveTimeRequestAttachment(request.id, attachmentUrl, attachmentName, attachment.attachment_url ?? null);
       setSaved(updated);
       setProgress(100);
-      onSaved?.(updated);
+      onSaved?.({ ...request, ...updated });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : $ui("Unable to upload attachment. Please try again."));
     } finally {

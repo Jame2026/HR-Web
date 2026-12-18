@@ -457,6 +457,7 @@ export default {
   "ui.Approved By": "Approved By",
   "ui.— Select Approver —": "— Select Approver —",
   "ui.Approval Date": "Approval Date",
+  "ui.Approval Reason": "Approval Reason",
   "ui.Rejection Reason": "Rejection Reason",
   "ui.Remark": "Remark",
   "ui.View Time Log Detail": "View Time Log Detail",
