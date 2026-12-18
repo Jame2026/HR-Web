@@ -96,10 +96,6 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
         <dt className="text-muted-foreground">{$ui("Remark")}</dt><dd><DetailRemarks value={r.remark} /></dd>
         <dt className="text-muted-foreground">{$ui("Status")}</dt><dd><DetailStatus status={r.status} /></dd>
         {r.status !== "record" && approvedName && <><dt className="text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</dt><dd>{approvedName}{r.approved_at && <span className="ml-2 text-muted-foreground">· {timestamp(r.approved_at)}</span>}</dd></>}
-        {r.status === "approved" && r.decision_remark?.trim() && <>
-          <dt className="text-muted-foreground">{$ui("Approval Reason")}</dt>
-          <dd className="whitespace-pre-wrap break-words">{r.decision_remark}</dd>
-        </>}
         {r.rejection_reason && <><dt className="text-rose-600">{$ui("Rejection Reason")}</dt><dd className="whitespace-pre-wrap text-rose-600">{r.rejection_reason}</dd></>}
       </dl>
     </section>
