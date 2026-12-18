@@ -67,7 +67,7 @@ export function CreateTimeRequestForView({
   const [rows, setRows] = useState<TimeRequestRowItem[]>([]);
   const hasTimeRequestInfo = rows.length > 0 && rows.every(row => row.newClockIn || row.newClockOut);
   const [generalRemark, setGeneralRemark] = useState<string>("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const { browseModalOpen, setBrowseModalOpen, browseSearchQuery, setBrowseSearchQuery, browseCurrentDate, setBrowseCurrentDate, browseFilters, setBrowseFilters, browseSelectedIds, setBrowseSelectedIds, customDateInput, setCustomDateInput, hasActiveBrowseFilters, browseEndDate, setBrowseEndDate, browseDateLabel, handlePrevDay, handleNextDay, handleOpenBrowse } = useTimeRequestBrowseState(selectedEmployeeId);
 
@@ -98,7 +98,7 @@ export function CreateTimeRequestForView({
 
   const { isAllBrowseSelected, handleToggleSelectAllBrowse, handleConfirmBrowseSelection, handleAddCustomDate, handleRemoveRow, handleUpdateRowTime, handleSaveRow } = useTimeRequestBrowseActions({ employeeAttendanceLogs, browseSelectedIds, setBrowseSelectedIds, rows, setRows, selectedEmployeeId, setChosenEmployeeId, isSelfRequest, setBrowseModalOpen, customDateInput });
 
-  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, selectedFile, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
+  const handleSubmit = createTimeRequestSubmit({ autoApprove, canCreateTimeRequest, selectedEmployeeId, selectedEmployee, isSelfRequest, rows, selectedFiles, generalRemark, currentUserId, actorName, actorRole, setSubmitting, onSuccess });
 
   if (!canCreateTimeRequest) return null;
 
@@ -148,7 +148,7 @@ export function CreateTimeRequestForView({
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
 
-          <TimeRequestAttachmentSection formId={formId} selectedFile={selectedFile} setSelectedFile={setSelectedFile} />
+          <TimeRequestAttachmentSection formId={formId} selectedFiles={selectedFiles} setSelectedFiles={setSelectedFiles} disabled={submitting} />
 
           {/* Horizontal Section Divider */}
           <hr className="border-t border-border" />
@@ -157,7 +157,7 @@ export function CreateTimeRequestForView({
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
-              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFile || !hasTimeRequestInfo}
+              disabled={submitting || (!autoApprove && loadingApprovers) || !selectedEmployee || !selectedFiles.length || !hasTimeRequestInfo}
               aria-busy={submitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0077b6] enabled:hover:bg-[#005a8c] text-white rounded text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >

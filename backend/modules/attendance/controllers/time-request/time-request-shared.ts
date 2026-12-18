@@ -64,7 +64,7 @@ export const requestInput = z.object({
   work_location_id: z.uuid().nullable().optional(),
   reason: z.string().trim().min(1).max(4000),
   remark: z.string().trim().max(4000).nullable().optional(),
-  attachment_url: z.string().max(4000).nullable().optional(),
+  attachment_url: z.string().max(50000).nullable().optional(),
   attachment_name: z.string().max(1000).nullable().optional(),
 }).refine(requestedTimesMatchType, { message: 'Requested times must match the request type' });
 

@@ -1,3 +1,5 @@
+import type { Request } from 'express';
+import { requestAttachments } from '../../../../shared/request-attachments.js';
 import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
@@ -10,9 +12,19 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { canManageTimeRequest, approvalApproverNames, audit, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
 
 const attachmentInput = z.object({
-  attachment_url: z.url().max(4000).refine(value => /^https?:\/\//i.test(value)),
-  attachment_name: z.string().trim().min(1).max(1000),
+  attachment_url: z.string().trim().min(1).max(50000),
+  attachment_name: z.string().trim().min(1).max(1000).nullable(),
+  previous_url: z.string().max(50000).nullable().optional(),
 }).strict();
+
+function validateAttachments(req: Request, fields: { attachment_url?: string | null; attachment_name?: string | null }, current?: string | null) {
+  const files = requestAttachments(fields.attachment_url, fields.attachment_name);
+  const retained = new Set(requestAttachments(current).map(file => file.url));
+  for (const { url } of files) {
+    if (!retained.has(url)) assertStorageUrl(req, 'attachment_url', url);
+  }
+  return files;
+}
 
 export function registerTimeRequestWriteRoutes(router: Router) {
   router.post('/', async (req, res, next) => {
@@ -29,7 +41,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       });
       if (!employee) throw new NotFoundError('Employee not found');
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('You cannot file a time request for this employee');
-      assertStorageUrl(req, 'attachment_url', fields.attachment_url);
+      const attachments = validateAttachments(req, fields);
       const date = new Date(`${fields.date}T00:00:00.000Z`);
       const { request, approvalId } = await prisma.$transaction(async tx => {
         if (fields.work_location_id && !await isTimeRequestWorkLocationAllowed(tx, employee, fields.work_location_id, date)) {
@@ -56,7 +68,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         const approval = prepared ? await startRequestApproval(tx, prepared, created.id, {
           title: `Time adjustment for ${fields.date}`,
           fields: [{ label: 'Clock In', value: fields.requested_time_in || 'N/A' }, { label: 'Clock Out', value: fields.requested_time_out || 'N/A' }, { label: 'Reason', value: fields.reason }],
-          ...(fields.attachment_url && { attachments: [{ name: fields.attachment_name || 'Attachment', url: fields.attachment_url }] }),
+          ...(attachments.length && { attachments }),
         }) : null;
         return { request: created, approvalId: approval?.id ?? null };
       });
@@ -76,10 +88,24 @@ export function registerTimeRequestWriteRoutes(router: Router) {
           (request.status !== 'pending' || (request.employee_id !== access.employeeId && request.created_by !== req.user!.id))) {
         throw new ForbiddenError('Attachment update denied');
       }
-      assertStorageUrl(req, 'attachment_url', body.data.attachment_url, request.attachment_url);
+      const { previous_url, ...fields } = body.data;
+      if (previous_url !== undefined && previous_url !== request.attachment_url) {
+        throw new ConflictError('Attachments changed. Refresh and try again.');
+      }
+      const attachments = validateAttachments(req, fields, request.attachment_url);
       const updated = await prisma.$transaction(async (tx) => {
-        const saved = await tx.time_requests.updateMany({ where: { id: request.id, deleted_at: null, status: request.status }, data: { ...body.data, updated_at: new Date() } });
-        if (!saved.count) throw new ConflictError('Time request was deleted');
+        const saved = await tx.time_requests.updateMany({
+          where: { id: request.id, deleted_at: null, status: request.status, attachment_url: request.attachment_url },
+          data: { ...fields, updated_at: new Date() },
+        });
+        if (!saved.count) throw new ConflictError('Time request changed. Refresh and try again.');
+        const approval = await findRequestApproval(tx, 'time_request', request.id);
+        if (approval) {
+          const summary = z.record(z.string(), z.json()).parse(approval.request_summary);
+          await tx.approval_instances.update({
+            where: { id: approval.id }, data: { request_summary: { ...summary, attachments } },
+          });
+        }
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
       });
       await audit(req, 'updated', updated, 'Updated Time Request attachment');

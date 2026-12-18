@@ -45,6 +45,6 @@ export async function fetchTimeRequestSchedule(employeeId: string, date: string)
   return api.get<import("../components/time-requests/timeRequestViewUtils").TimeRequestSchedule>(`/attendance/time-requests/schedule?${query}`);
 }
 
-export async function saveTimeRequestAttachment(id: string, attachmentUrl: string, attachmentName: string): Promise<TimeRequest> {
-  return api.post<TimeRequest>(`/attendance/time-requests/${id}/attachment`, { attachment_url: attachmentUrl, attachment_name: attachmentName });
+export async function saveTimeRequestAttachment(id: string, attachmentUrl: string, attachmentName: string | null, previousUrl?: string | null): Promise<TimeRequest> {
+  return api.post<TimeRequest>(`/attendance/time-requests/${id}/attachment`, { attachment_url: attachmentUrl, attachment_name: attachmentName, previous_url: previousUrl });
 }

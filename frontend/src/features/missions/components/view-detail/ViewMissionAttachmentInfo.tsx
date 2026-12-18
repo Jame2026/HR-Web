@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import { updateMissionAttachment } from "../../services/missionService";
-import { MissionFilePicker } from "../create-mission/CreateMissionAttachmentSection";
+import { AttachmentPicker } from "@/shared/components/ui/AttachmentPicker";
 import { missionFileFields, readMissionFiles, uploadMissionFiles, type MissionAttachment } from "../../services/missionAttachments";
 import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 
@@ -57,7 +57,7 @@ export const ViewMissionAttachmentInfo: React.FC<ViewMissionAttachmentInfoProps>
         <div className="text-foreground font-normal pt-2">{$ui("Attachment")}</div>
 
         <div className="space-y-2 min-w-0">
-          {canEdit && <MissionFilePicker disabled={busy} existingNames={files.map(file => file.name)}
+          {canEdit && <AttachmentPicker disabled={busy} existingNames={files.map(file => file.name)}
             onSelect={added => void save(files, added)} />}
           {error && <p className="text-rose-600" role="alert">{error}</p>}
           {!canEdit && !files.length && "—"}
