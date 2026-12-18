@@ -23,6 +23,15 @@ export type ExportApprovals = {
   cc?: ExportReviewer[];
 };
 
+/** Decisions shown under request status, excluding waiting, skipped and notification rows. */
+export function approvalDecisionRows(reviews?: ExportApprovals) {
+  return [
+    ...(reviews?.supervisor ?? []).map(review => ({ ...review, role: "Supervisor" })),
+    ...(reviews?.department_head ?? []).map(review => ({ ...review, role: "Head of Department" })),
+    ...(reviews?.cc ?? []).map(review => ({ ...review, role: "CC" })),
+  ].filter(review => review.status === "Approved" || review.status === "Rejected");
+}
+
 const reviewHeaders = ["Status", "Date Requested", "Action Date", "Reason"];
 export const approvalHeaders = [
   "Supervisor (Approver)", ...reviewHeaders,

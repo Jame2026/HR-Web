@@ -7,6 +7,7 @@ import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../vali
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
 import { findMissionApproval, findMissionTeam } from './mission-global-approval.js';
 import { buildApprovalProgress, canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
+import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
 
 export async function getMission(req: Request, id: string) {
     const access = await getRequestAccess(req, 'missions');
@@ -19,6 +20,15 @@ export async function getMission(req: Request, id: string) {
       },
     }), findMissionApproval(prisma, mission)]);
     const serialized = serializeMission(full ?? mission);
+    const canReview = Boolean(approval && (access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)));
+    const canSeeProgress = canReview || access.employeeId === owner.employeeId;
+    // A teammate's record can share the main employee's approval and reporting line.
+    const subject = approval && canSeeProgress && approval.employee_id && approval.employee_id !== mission.employee_id
+      ? await prisma.employees.findUnique({
+          where: { id: approval.employee_id },
+          select: { reports_to: true, head_of_department_id: true, line_manager: true, head_of_department: true },
+        })
+      : full?.employees_missions_employee_idToemployees;
 
     // Return roster summaries after authorizing the opened record. Teammates
     // don't need access to the other members' individual mission records.
@@ -114,7 +124,8 @@ export async function getMission(req: Request, id: string) {
       comments,
       ...(approval && {
         managed_by_global_approval: true,
-        ...(access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)
+        ...(canSeeProgress && { export_approvals: exportApprovalReviewers(approval, subject ?? undefined, false) }),
+        ...(canReview
           ? { approval_instance_id: approval.id }
           : access.employeeId === owner.employeeId
             ? { approval_progress: buildApprovalProgress(approval) }

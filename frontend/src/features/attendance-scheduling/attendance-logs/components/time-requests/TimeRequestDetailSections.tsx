@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { approvalDecisionRows } from "@/shared/lib/approvalExport";
+import { Fragment, useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
 import { getUiLocale } from "@/i18n/locale";
@@ -70,8 +71,13 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
   const shift = getShiftDetailsForDate(r.date, schedule);
   const approver = r.approvers;
   const approverName = approver ? getAttendanceEmployeeName(approver) : "";
-  const flowDeciders = r.status === "approved" || r.status === "rejected" ? r.approval_approver_names?.join(", ") : "";
-  const approvedName = flowDeciders || r.approved_by_name || (r.status === "approved" || r.status === "rejected" ? approverName : "");
+  const decisions = approvalDecisionRows(r.export_approvals);
+  // Older requests may only have a final actor. Never assign the final action to a list of names.
+  if (!decisions.length && (r.status === "approved" || r.status === "rejected")) {
+    const names = r.approval_approver_names;
+    const name = r.approved_by_name || (names?.length === 1 ? names[0] : approverName);
+    if (name) decisions.push({ role: "", name, status: statusLabels[r.status], actionAt: r.approved_at ?? undefined, requestedAt: r.created_at });
+  }
 
   return <div className="space-y-7 rounded-xl border border-border bg-card p-4 text-xs text-foreground sm:p-6">
     <section aria-labelledby="detail-time-heading" className="space-y-4">
@@ -95,8 +101,15 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
         <dt className="text-muted-foreground">{$ui("Requested by")}</dt><dd className="font-medium">{r.creator_name || r.requester_name || "—"}</dd>
         <dt className="text-muted-foreground">{$ui("Remark")}</dt><dd><DetailRemarks value={r.remark} /></dd>
         <dt className="text-muted-foreground">{$ui("Status")}</dt><dd><DetailStatus status={r.status} /></dd>
-        {r.status !== "record" && approvedName && <><dt className="text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</dt><dd>{approvedName}{r.approved_at && <span className="ml-2 text-muted-foreground">· {timestamp(r.approved_at)}</span>}</dd></>}
-        {r.rejection_reason && <><dt className="text-rose-600">{$ui("Rejection Reason")}</dt><dd className="whitespace-pre-wrap text-rose-600">{r.rejection_reason}</dd></>}
+        {r.status !== "record" && decisions.map(({ role, name, status, actionAt }, index) => (
+          <Fragment key={`${role}-${index}`}>
+            <dt className="text-muted-foreground">{$ui(status === "Rejected" ? "Rejected by" : "Approved by")}</dt>
+            <dd>
+              {name}{role && <span className="ml-1 text-muted-foreground">({$ui(role)})</span>}
+              {actionAt && <span className="ml-2 text-muted-foreground">· {timestamp(actionAt)}</span>}
+            </dd>
+          </Fragment>
+        ))}
       </dl>
     </section>
 
