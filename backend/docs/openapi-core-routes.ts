@@ -69,6 +69,7 @@ export const routes: Route[] = [
     ['get', '/attendance/schedule-templates', 'List legacy schedule templates'], ['get', '/attendance/schedule-template-assignments', 'List schedule template assignments'],
     ['put', '/attendance/schedule-templates/{id}/assignments', 'Replace schedule template assignments'], ['delete', '/attendance/schedule-templates/{id}', 'Delete a schedule template'],
     ['get', '/attendance/schedule-matrix', 'Get schedule matrix data for a month'],
+    ['put', '/attendance/schedule-matrix/override', 'Set an employee schedule override for one day'],
     ['get', '/attendance/my-records', 'List own attendance records'], ['get', '/attendance/my-shifts', 'List own shift assignments'],
     ['get', '/attendance/overtime', 'List visible overtime records'], ['post', '/attendance/overtime', 'Create an overtime request'],
     ['post', '/attendance/overtime/{id}/status', 'Approve or reject an overtime request'], ['delete', '/attendance/overtime/{id}', 'Delete an overtime request'],

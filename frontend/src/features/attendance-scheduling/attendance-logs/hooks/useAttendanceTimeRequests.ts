@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { toast } from "@/components/Toast";
 import { approvalApi } from "@/features/system-admin-audit/approval-flows/api";
@@ -69,7 +69,7 @@ export function useAttendanceTimeRequests({
    * Reload requests when the fetcher's branch scope changes.
    */
   useEffect(() => {
-    loadTimeRequests();
+    void loadTimeRequests();
   }, [loadTimeRequests]);
 
   /**
@@ -85,11 +85,6 @@ export function useAttendanceTimeRequests({
       toast(appUiText("Sync Failed"), error.message || appUiText("Failed to sync device records."), "error");
     }
   }, [fetchData, loadTimeRequests]);
-
-  /**
-   * Count pending requests visible to the current user.
-   */
-  const pendingTimeRequestsCount = useMemo(() => timeRequests.filter((request) => request.status === "pending").length, [timeRequests]);
 
   const decideGlobalTimeRequest = useCallback(async (request: TimeRequest, action: "approve" | "reject", remark: string) => {
     try {
@@ -153,7 +148,6 @@ export function useAttendanceTimeRequests({
     filteredTimeRequests,
     setFilteredTimeRequests,
     timeRequestsLoading,
-    pendingTimeRequestsCount,
     loadTimeRequests,
     handleSyncFromDevice,
     handleApproveTimeRequest,

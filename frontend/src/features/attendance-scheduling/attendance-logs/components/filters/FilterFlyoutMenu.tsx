@@ -1,3 +1,5 @@
+import { useStatusPreferences } from "../attendanceStatusPreferences";
+import { filterCategories } from "../recordVisibility";
 import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import type {
   ActiveCategory,
@@ -43,6 +45,26 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   employeeLevels = [],
   onOpenChange,
 }: FilterFlyoutMenuProps) {
+  const { hiddenFilters } = useStatusPreferences();
+  useEffect(() => {
+    if (!hiddenFilters) return;
+    const controls: Record<ActiveCategory, [string, (value: string) => void, string]> = {
+      bu: [filterBranch, setFilterBranch, ""],
+      site: [filterWorkLocation, setFilterWorkLocation, "all"],
+      division: [filterDivision, setFilterDivision, "all"],
+      department: [filterDepartment, setFilterDepartment, "all"],
+      position: [filterRole, setFilterRole, "all"],
+      employee_type: [filterEmploymentType, setFilterEmploymentType, "all"],
+      employee_level: [filterEmployeeLevel, setFilterEmployeeLevel, ""],
+    };
+    for (const id of hiddenFilters) {
+      const [value, setValue, fallback] = controls[id];
+      if (value !== fallback) setValue(fallback);
+    }
+  }, [hiddenFilters, filterBranch, filterWorkLocation, filterDivision, filterDepartment, filterRole,
+    filterEmploymentType, filterEmployeeLevel, setFilterBranch, setFilterWorkLocation, setFilterDivision,
+    setFilterDepartment, setFilterRole, setFilterEmploymentType, setFilterEmployeeLevel]);
+
   const optionsMap = useAllFilterFlyoutOptions({
     branches,
     workLocations,
@@ -173,17 +195,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   ]);
 
   const categories = useMemo<FilterCategoryItem[]>(() => {
-    const list: { id: ActiveCategory; label: string }[] = [
-      { id: "bu", label: "BU" },
-      { id: "site", label: "Site" },
-      { id: "division", label: "Division" },
-      { id: "department", label: "Department" },
-      { id: "position", label: "Position" },
-      { id: "employee_type", label: "Employee Type" },
-      { id: "employee_level", label: "Employee Level" },
-    ];
-
-    return list.map((cat) => {
+    return filterCategories.filter(item => !hiddenFilters?.includes(item.id)).map((cat) => {
       const items = optionsMap[cat.id] || [];
       return {
         id: cat.id,
@@ -196,8 +208,9 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
         onReset: () => handleResetCategory(cat.id),
       };
     });
-  }, [optionsMap, draftFilters, handleToggleItem, handleToggleAll, handleResetCategory]);
+  }, [hiddenFilters, optionsMap, draftFilters, handleToggleItem, handleToggleAll, handleResetCategory]);
 
+  if (!categories.length) return null;
   return (
     <HierarchicalFilterDropdown
       buttonLabel={buttonLabel}

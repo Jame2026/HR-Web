@@ -7,6 +7,7 @@ import type { useAttendancePageNavigation } from "../hooks/useAttendancePageNavi
 import type { useAttendanceLogNavigation } from "../hooks/useAttendanceLogNavigation";
 import type { useScheduleTemplates } from "@/features/attendance-scheduling/schedule-templates/useScheduleTemplates";
 import type { useShiftsManager } from "./shifts-manager/useShiftsManager";
+import { useAttendanceScheduleOverrides } from "../hooks/useAttendanceScheduleOverrides";
 
 interface AttendancePageContentProps {
   attendance: ReturnType<typeof useAttendance>;
@@ -17,6 +18,7 @@ interface AttendancePageContentProps {
   currentUserId?: string;
   isSuperAdmin: boolean;
   isAdmin: boolean;
+  canEditSchedule: boolean;
   canCreateTimeRequest: boolean;
   onOpenTimeLog: (employeeId?: string) => void;
   onViewAttendanceLog: ReturnType<typeof useAttendanceLogNavigation>;
@@ -24,11 +26,16 @@ interface AttendancePageContentProps {
 
 export function AttendancePageContent({
   attendance, navigation, requests, scheduleTemplates, shiftsManager,
-  currentUserId, isSuperAdmin, isAdmin, canCreateTimeRequest, onOpenTimeLog, onViewAttendanceLog,
-}: AttendancePageContentProps) {
+  currentUserId, isSuperAdmin, isAdmin, canEditSchedule, canCreateTimeRequest, onOpenTimeLog, onViewAttendanceLog,
+}: Readonly<AttendancePageContentProps>) {
   const { data, filters, mutations, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, onLeaveToday, setSelectedRecord, setEditingRecord } = attendance;
   const { activeMainTab, activeSubView, isTimeRequestForm, handleSelectSubView, handleTabChange, slideDirection, setIsTimeRequestDetailOpen } = navigation;
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
+  const { scheduleOverrides, availableShifts, updateScheduleOverride } = useAttendanceScheduleOverrides({
+    shifts: shiftsManager.catalogShifts,
+    overrides: data.scheduleOverrides,
+    setScheduleOverrides: data.setScheduleOverrides,
+  });
 
   if (activeMainTab === "attendance" && isTimeRequestForm) {
     const actorName = data.myEmployee ? (data.myEmployee.display_name || `${data.myEmployee.first_name} ${data.myEmployee.last_name}`) : "HR Administrator";
@@ -113,9 +120,12 @@ export function AttendancePageContent({
         isFourPunchMode,
         holidays,
         onLeaveToday,
-        shifts: shiftsManager.shifts,
+        shifts: shiftsManager.catalogShifts,
         scheduleTemplates: scheduleTemplates.templates,
-        totalRecordsCount: data.records.length,
+        scheduleOverrides,
+        availableShifts,
+        canEditSchedule,
+        onScheduleOverride: updateScheduleOverride,
         onSelectRecord: setSelectedRecord,
         onEditRecord: setEditingRecord,
         onDeleteRecord: mutations.handleDeleteRecord,

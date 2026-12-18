@@ -1,3 +1,5 @@
+import { columnStyle } from "./recordAppearance";
+import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord } from "../types";
@@ -10,11 +12,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shar
 
 import { attendanceRowCursor } from "../utils/attendanceCursor";
 
-function PunchTime({ value, reason, className }: { value: string; reason: string; className: string }) {
-  if (!reason) return <span className={className}>{value}</span>;
+function PunchTime({ value, reason, className }: Readonly<{ value: string; reason: string; className: string }>) {
+  const { columns } = useStatusPreferences();
+  const style = columnStyle(columns?.["Clock In-Out"]);
+  if (!reason) return <span style={style} className={className}>{value}</span>;
   return <Tooltip>
     <TooltipTrigger asChild>
-      <span tabIndex={0} style={{ cursor: attendanceRowCursor }} className={`${className} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</span>
+      <button type="button" style={{ ...style, cursor: attendanceRowCursor }} className={`${className} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{value}</button>
     </TooltipTrigger>
     <TooltipContent side="top" className="max-w-xs border-0 bg-foreground px-2 py-1 text-background shadow-none">
       <p className="break-words whitespace-pre-wrap leading-5">{reason}</p>
@@ -45,16 +49,19 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   const netHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in).replace(/m$/, "min");
   const reasons = attendancePunchReasons(r.notes);
   const requestedPunches = attendanceRequestedPunches(r.notes);
-  const correctedTimeClass = "font-semibold text-emerald-700 dark:text-emerald-300";
+  function punchClass(present: boolean, corrected: boolean) {
+    if (!present) return missingPunchClass;
+    return corrected ? "font-semibold text-emerald-700 dark:text-emerald-300" : "font-semibold text-foreground";
+  }
 
   return (
     <td className="hidden py-2.5 pl-2 pr-0 whitespace-nowrap sm:table-cell">
       <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
       <div className="flex items-center gap-1.5">
-        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : missingPunchText} reason={reasons.clockIn} className={hasClockIn ? requestedPunches.clockIn ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
+        <PunchTime value={hasClockIn ? formatTime(r.clock_in) : missingPunchText} reason={reasons.clockIn} className={punchClass(hasClockIn, requestedPunches.clockIn)} />
         <span className="text-muted-foreground text-[10px]">→</span>
-        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : missingPunchText} reason={reasons.clockOut} className={hasClockOut ? requestedPunches.clockOut ? correctedTimeClass : "font-semibold text-foreground" : missingPunchClass} />
+        <PunchTime value={hasClockOut ? formatTime(r.clock_out) : missingPunchText} reason={reasons.clockOut} className={punchClass(hasClockOut, requestedPunches.clockOut)} />
         {canManage && (
           <button
             type="button"

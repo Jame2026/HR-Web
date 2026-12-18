@@ -1,10 +1,12 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { AttendanceRecord } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride } from "../types";
 import { Pagination } from "../components/Pagination";
 import { AttendanceTableView } from "../components/AttendanceTableView";
 
 import type { Holiday } from "@/features/leave-holidays";
+import type { AvailableShiftItem } from "@/features/attendance-scheduling/monthly-schedule/types";
+import type { ScheduleOverrideAction } from "../services/attendanceSettingsService";
 
 interface RecordsTabProps {
   filteredRecords: AttendanceRecord[];
@@ -14,6 +16,10 @@ interface RecordsTabProps {
   holidays?: Holiday[];
   shifts?: import("@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types").ManagedShift[];
   scheduleTemplates?: import("@/features/attendance-scheduling/schedule-templates/types").ScheduleTemplate[];
+  scheduleOverrides?: AttendanceScheduleOverride[];
+  availableShifts?: AvailableShiftItem[];
+  canEditSchedule?: boolean;
+  onScheduleOverride?: (employeeId: string, date: string, action: ScheduleOverrideAction) => void | Promise<void>;
   pageSize: number;
   setPageSize: (size: number) => void;
   page: number;
@@ -23,9 +29,6 @@ interface RecordsTabProps {
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
-  totalRecordsCount?: number;
-  onResetFilters?: () => void;
-  isFiltered?: boolean;
   sortField?: string;
   sortOrder?: "asc" | "desc";
   onSort?: (field: string) => void;
@@ -39,6 +42,10 @@ export const RecordsTab = memo(function RecordsTab({
   holidays = [],
   shifts = [],
   scheduleTemplates = [],
+  scheduleOverrides = [],
+  availableShifts = [],
+  canEditSchedule = false,
+  onScheduleOverride,
   pageSize,
   setPageSize,
   page,
@@ -48,9 +55,6 @@ export const RecordsTab = memo(function RecordsTab({
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
-  totalRecordsCount,
-  onResetFilters,
-  isFiltered,
   sortField,
   sortOrder,
   onSort,
@@ -70,31 +74,6 @@ export const RecordsTab = memo(function RecordsTab({
 
   return (
     <div>
-      {isFiltered && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/80 px-4 py-2.5 text-xs text-blue-900 shadow-2xs dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
-          <div className="hidden items-center gap-2 flex-wrap sm:flex">
-            <i className="ri-filter-3-fill text-primary dark:text-sky-400 text-sm" />
-            <span>
-              {$ui("Filters are active: Showing")}{" "}
-              <strong>{filteredRecords.length}</strong>{" "}
-              {totalRecordsCount !== undefined ? $ui("of {{value0}}", { value0: (totalRecordsCount) }) : ""}{" "}
-              {$ui("records.")}
-            </span>
-          </div>
-          {onResetFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline dark:text-sky-400"
-            >
-              <i className="ri-refresh-line" />
-              <span className="sm:hidden">{$ui("Clear Filters")}</span>
-              <span className="hidden sm:inline">{$ui("Clear Filters (Show All Dates)")}</span>
-            </button>
-          )}
-        </div>
-      )}
-
       <AttendanceTableView
         records={pagedRecords}
         todayYMD={todayYMD}
@@ -102,6 +81,10 @@ export const RecordsTab = memo(function RecordsTab({
         holidays={holidays}
         shifts={shifts}
         scheduleTemplates={scheduleTemplates}
+        scheduleOverrides={scheduleOverrides}
+        availableShifts={availableShifts}
+        canEditSchedule={canEditSchedule}
+        onScheduleOverride={onScheduleOverride}
         onSelectRecord={onSelectRecord}
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}

@@ -27,6 +27,11 @@ const scheduleTemplatesSchema = z.array(scheduleTemplateSchema).max(MAX_ASSIGNED
 
 const idsSchema = z.object({ employeeIds: z.array(uuid).max(MAX_ASSIGNED_EMPLOYEES) }).strict();
 const templateSchema = z.object({ templateId: z.string().min(1).max(200).nullable() }).strict();
+const scheduleOverrideSchema = z.discriminatedUnion('kind', [
+  z.object({ employeeId: uuid, date: z.iso.date(), kind: z.literal('shift'), shiftId: uuid }).strict(),
+  z.object({ employeeId: uuid, date: z.iso.date(), kind: z.literal('off') }).strict(),
+  z.object({ employeeId: uuid, date: z.iso.date(), kind: z.literal('clear') }).strict(),
+]);
 
 function settingKey(raw: string) {
   if (!Object.hasOwn(SETTINGS, raw)) throw new NotFoundError('Unknown attendance setting');
@@ -164,6 +169,25 @@ export class ScheduleTemplateController extends BaseController {
       const access = await getModuleAccess(req, 'attendance');
       const [year, month] = query.data.month.split('-').map(Number);
       return this.ok(res, await this.service.getScheduleMatrix(access, year, month));
+    } catch (error) { next(error); }
+  };
+
+  setScheduleOverride = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = scheduleOverrideSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Invalid schedule update', z.flattenError(parsed.error));
+      const access = await requireModuleAccess(req, 'shifts');
+      const employee = await this.service.findScheduleEmployee(parsed.data.employeeId);
+      if (!employee) throw new NotFoundError('Employee not found');
+      assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
+      if (parsed.data.kind === 'shift') {
+        const shift = await this.service.findShiftForSchedule(parsed.data.shiftId);
+        if (!shift) throw new NotFoundError('Shift not found');
+        if (!access.global && access.branchId && shift.branch_id && shift.branch_id !== access.branchId) {
+          throw new ForbiddenError('Shift access to another branch is not permitted');
+        }
+      }
+      return this.ok(res, await this.service.setScheduleOverride(parsed.data, req.user?.id ?? null));
     } catch (error) { next(error); }
   };
 

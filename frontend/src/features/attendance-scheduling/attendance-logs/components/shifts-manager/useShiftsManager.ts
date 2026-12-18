@@ -1,110 +1,90 @@
+import { isShiftDefinition } from "../../../monthly-schedule/matrixShiftHelper";
 import { confirmAction } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useCallback } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import type { ManagedShift } from "./types";
 import { INITIAL_MANAGED_SHIFTS } from "./types";
 import { deriveCode, deriveTimeDisplay } from "./shiftFormatting";
 
+export const ShiftCatalog = createContext<Pick<ReturnType<typeof useShiftsManager>, "catalogShifts" | "loading" | "failed" | "reloadShifts"> | null>(null);
+
 export function useShiftsManager(enabled: boolean = true) {
   const [shifts, setShifts] = useState<ManagedShift[]>(INITIAL_MANAGED_SHIFTS);
+  const [catalogShifts, setCatalogShifts] = useState<ManagedShift[]>([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(enabled);
   const [activeFormShift, setActiveFormShift] = useState<ManagedShift | null | "new">(null);
 
   const fetchShifts = useCallback(async () => {
     try {
       setLoading(true);
-      let data: any[];
-      try {
-        ({ shifts: data } = await api.get<{ shifts: any[] }>("/reference/managed-shifts?scope=master"));
-      } catch (error: any) {
-        console.warn("Could not query shifts from DB, using fallback:", error.message);
-        return;
-      }
-
-      if (data && data.length > 0) {
-        // Master shifts have a defined shift code in notes or were created in this module.
-        // Legacy calendar shift records (e.g. 63 daily "Day Shift" rows per date) are filtered out.
-        const masterRows = data.filter((row: any) => {
-          if (row.notes) {
-            try {
-              const extra = typeof row.notes === "object" ? row.notes : JSON.parse(row.notes);
-              if (extra?.code) return true;
-            } catch {
-              // regular text
+      setFailed(false);
+      const { shifts: data } = await api.get<{ shifts: any[] }>("/reference/managed-shifts?scope=master");
+      const mapped: ManagedShift[] = data.filter(isShiftDefinition).map((row: any) => {
+        let extra: any = {};
+        if (row.notes) {
+          try {
+            if (typeof row.notes === "object") {
+              extra = row.notes;
+            } else if (typeof row.notes === "string" && row.notes.trim().startsWith("{")) {
+              extra = JSON.parse(row.notes);
             }
+          } catch {
+            // regular string
           }
-          return false;
-        });
-
-        if (masterRows.length === 0) {
-          setShifts([]);
-          return;
         }
 
-        const mapped: ManagedShift[] = masterRows.map((row: any) => {
-          let extra: any = {};
-          if (row.notes) {
-            try {
-              if (typeof row.notes === "object") {
-                extra = row.notes;
-              } else if (typeof row.notes === "string" && row.notes.trim().startsWith("{")) {
-                extra = JSON.parse(row.notes);
-              }
-            } catch {
-              // regular string
-            }
-          }
+        const code = extra.code || row.code || deriveCode(row.name, row.start_time, row.end_time);
+        const timeDisplay = extra.time_display || deriveTimeDisplay(row.start_time, row.end_time);
 
-          const code = extra.code || row.code || deriveCode(row.name, row.start_time, row.end_time);
-          const timeDisplay = extra.time_display || deriveTimeDisplay(row.start_time, row.end_time);
+        return {
+          id: row.id,
+          code,
+          name: row.name,
+          time_display: timeDisplay,
+          color: row.color || extra.color || "#2563EB",
+          total_work_hours: extra.total_work_hours || row.required_hours || 8,
+          is_overnight: extra.is_overnight ?? (row.start_time > row.end_time),
+          must_mark_check_in: extra.must_mark_check_in ?? true,
+          must_mark_check_out: extra.must_mark_check_out ?? true,
+          time_table: extra.time_table || [],
+          come_earliest: extra.come_earliest || [],
+          come_lates: extra.come_lates || [],
+          leave_earliest: extra.leave_earliest || [],
+          leave_lates: extra.leave_lates || [],
+          late_grace_minutes: extra.late_grace_minutes ?? row.late_grace_minutes ?? 15,
+          early_leave_grace_minutes: extra.early_leave_grace_minutes ?? row.early_leave_grace_minutes ?? 0,
+          late_count_mode: extra.late_count_mode || "from_start",
+          deduct_late_from_hours: extra.deduct_late_from_hours ?? false,
+          deduct_early_from_hours: extra.deduct_early_from_hours ?? false,
+          remark:
+            extra.remark ||
+            (typeof row.notes === "string" && !row.notes.startsWith("{") ? row.notes : ""),
+          status: row.deleted_at || row.status === "Disabled" ? "Disabled" : "Active",
+        };
+      });
 
-          return {
-            id: row.id,
-            code,
-            name: row.name,
-            time_display: timeDisplay,
-            color: row.color || extra.color || "#2563EB",
-            total_work_hours: extra.total_work_hours || row.required_hours || 8,
-            is_overnight: extra.is_overnight ?? (row.start_time > row.end_time),
-            must_mark_check_in: extra.must_mark_check_in ?? true,
-            must_mark_check_out: extra.must_mark_check_out ?? true,
-            time_table: extra.time_table || [],
-            come_earliest: extra.come_earliest || [],
-            come_lates: extra.come_lates || [],
-            leave_earliest: extra.leave_earliest || [],
-            leave_lates: extra.leave_lates || [],
-            late_grace_minutes: extra.late_grace_minutes ?? row.late_grace_minutes ?? 15,
-            early_leave_grace_minutes: extra.early_leave_grace_minutes ?? row.early_leave_grace_minutes ?? 0,
-            late_count_mode: extra.late_count_mode || "from_start",
-            deduct_late_from_hours: extra.deduct_late_from_hours ?? false,
-            deduct_early_from_hours: extra.deduct_early_from_hours ?? false,
-            remark:
-              extra.remark ||
-              (typeof row.notes === "string" && !row.notes.startsWith("{") ? row.notes : ""),
-            status: row.deleted_at ? "Disabled" : "Active",
-          };
-        });
+      // Preferred order from the official shifts specification
+      const PREFERRED_ORDER = [
+        "FAI3", "FAI2", "FAI1", "0812", "2005", "NMS2",
+        "RPS2", "1204", "NMS1", "TH13", "TH16", "TH07"
+      ];
 
-        // Preferred order from the official shifts specification
-        const PREFERRED_ORDER = [
-          "FAI3", "FAI2", "FAI1", "0812", "2005", "NMS2",
-          "RPS2", "1204", "NMS1", "TH13", "TH16", "TH07"
-        ];
+      mapped.sort((a, b) => {
+        const idxA = PREFERRED_ORDER.indexOf(a.code);
+        const idxB = PREFERRED_ORDER.indexOf(b.code);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.code.localeCompare(b.code);
+      });
 
-        mapped.sort((a, b) => {
-          const idxA = PREFERRED_ORDER.indexOf(a.code);
-          const idxB = PREFERRED_ORDER.indexOf(b.code);
-          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-          if (idxA !== -1) return -1;
-          if (idxB !== -1) return 1;
-          return a.code.localeCompare(b.code);
-        });
-
-        setShifts(mapped);
-      }
+      setCatalogShifts(mapped);
+      setShifts(mapped);
     } catch (err) {
+      setFailed(true);
       console.warn("Error fetching shifts:", err);
     } finally {
       setLoading(false);
@@ -263,7 +243,9 @@ export function useShiftsManager(enabled: boolean = true) {
 
   return {
     shifts,
+    catalogShifts,
     loading,
+    failed,
     activeFormShift,
     setActiveFormShift,
     handleSaveShift,

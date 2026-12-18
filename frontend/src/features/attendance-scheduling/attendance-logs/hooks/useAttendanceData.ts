@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { toast } from "@/components/Toast";
-import type { Employee, AttendanceRecord, WorkLocation, BiometricDevice } from "../types";
+import type { Employee, AttendanceRecord, AttendanceScheduleOverride, WorkLocation, BiometricDevice } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 import { fetchAttendanceFromDb } from "./attendanceDataFetcher";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
@@ -44,6 +44,7 @@ export function useAttendanceData(
   // so it cannot be attached to anything the listing returns.
   const [leaveDays, setLeaveDays] = useState<LeaveDayEntry[]>([]);
   const [missionDays, setMissionDays] = useState<MissionDayEntry[]>([]);
+  const [scheduleOverrides, setScheduleOverrides] = useState<AttendanceScheduleOverride[]>(initialCached?.scheduleOverrides || []);
 
   const isMountedRef = useRef(true);
   const isFetchingRef = useRef(false);
@@ -100,6 +101,7 @@ export function useAttendanceData(
         setRecords(cached.records);
         setEmployees(cached.employees);
         setRecordEmployees(cached.recordEmployees || cached.employees);
+        setScheduleOverrides(cached.scheduleOverrides || []);
         setLoading(false);
         isFetchingRef.current = false;
         return;
@@ -111,7 +113,7 @@ export function useAttendanceData(
         const cachedMe = user?.email ? await attendanceCache.getMyEmployee(user.email) : null;
         const currentEmp = cachedMe || fallbackEmployee || myEmployeeRef.current;
 
-        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees, leaveDays: resLeaveDays, missionDays: resMissionDays } = await fetchAttendanceFromDb({
+        const { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees, leaveDays: resLeaveDays, missionDays: resMissionDays, scheduleOverrides: resScheduleOverrides } = await fetchAttendanceFromDb({
           targetBranch,
           isLeader,
           canViewAllBranches,
@@ -133,8 +135,14 @@ export function useAttendanceData(
         // table and the records can never disagree about who is on leave.
         setLeaveDays(resLeaveDays);
         setMissionDays(resMissionDays);
+        setScheduleOverrides(resScheduleOverrides);
 
-        attendanceCache.setCachedAttendance(cacheKey, { records: resRecords, employees: resEmployees, recordEmployees: resRecordEmployees });
+        attendanceCache.setCachedAttendance(cacheKey, {
+          records: resRecords,
+          employees: resEmployees,
+          recordEmployees: resRecordEmployees,
+          scheduleOverrides: resScheduleOverrides,
+        });
       } catch (err) {
         console.error("Failed to load attendance data:", err);
         toast(appUiText("Error"), appUiText("Could not load attendance data"), "error");
@@ -168,5 +176,6 @@ export function useAttendanceData(
     workLocations, branches, divisions, depts, positions, employeeTypes, employeeLevels,
     biometricDevices, loading, targetBranch, isPartnerBranchBlocked,
     userBranchName, userBranchId, fetchData, leaveDays, missionDays,
+    scheduleOverrides, setScheduleOverrides,
   };
 }

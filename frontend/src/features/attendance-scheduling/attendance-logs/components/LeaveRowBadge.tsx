@@ -1,3 +1,5 @@
+import { columnStyle } from "./recordAppearance";
+import { badgeStyle, useStatusPreferences } from "./attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { readableTextOn, safeLeaveColor, withAlpha } from "@/features/leave-holidays/leave/utils/leaveTypeStyle";
 import { onLeaveLabel, type AttendanceLeave } from "../services/attendanceLeaveService";
@@ -5,16 +7,11 @@ import { onLeaveLabel, type AttendanceLeave } from "../services/attendanceLeaveS
 interface LeaveRowBadgeProps {
   leave: AttendanceLeave;
   hasPunchDuringLeave: boolean;
-  size?: "sm" | "md";
 }
 
-/**
- * Displays the leave type code tag using the leave type's configured colour
- * (solid when approved, dashed outline when pending) followed by the reason.
- * A punch during full-day leave is called out separately for HR review.
- */
-export function LeaveRowBadge({ leave, hasPunchDuringLeave }: LeaveRowBadgeProps) {
+export function LeaveRowBadge({ leave, hasPunchDuringLeave }: Readonly<LeaveRowBadgeProps>) {
   const $ui = useAppUiText();
+  const preferences = useStatusPreferences();
   const label = onLeaveLabel(leave);
   const approved = leave.status === "approved";
   const statusTooltip = approved
@@ -41,11 +38,11 @@ export function LeaveRowBadge({ leave, hasPunchDuringLeave }: LeaveRowBadgeProps
           className={`inline-flex h-5 min-w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] px-1.5 text-[11px] leading-none font-normal ${
             approved ? "" : "border border-dashed"
           }`}
-          style={tagStyle}
+          style={badgeStyle(preferences.Leave, !approved) ?? tagStyle}
         >
-          {code}
+          {preferences.labels?.Leave ?? code}
         </span>
-        <span className="max-w-[240px] truncate text-[13px] leading-5 font-normal tabular-nums">: {detail}</span>
+        <span style={columnStyle(preferences.columns?.Status)} className="max-w-[240px] truncate text-[13px] leading-5 font-normal tabular-nums">: {detail}</span>
       </span>
 
       {hasPunchDuringLeave && leave.portion === "FULL" && (

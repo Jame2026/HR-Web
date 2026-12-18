@@ -16,6 +16,9 @@ export const systemSettingsUpdateSchema = z.object({
     if (isCheckoutAlertSetting(entry.key) && entry.value !== null && !parseAlertDistances(entry.value)) {
       context.addIssue({ code: 'custom', path: ['value'], message: 'Alert distances must be JSON with numbers 0 < first_m < second_m <= 100000' });
     }
+    if (entry.key === 'theme_mode' && entry.value !== null && !['both', 'light', 'dark'].includes(String(entry.value))) {
+      context.addIssue({ code: 'custom', path: ['value'], message: 'Theme mode must be both, light or dark' });
+    }
   })).min(1).max(200),
 }).strict();
 

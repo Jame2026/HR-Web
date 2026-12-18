@@ -1,6 +1,11 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useRef, useEffect, useLayoutEffect, memo } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
+import { usePermissions } from "@/features/auth";
+import { AttendanceScheduleEditMenu } from "../attendance-logs/components/AttendanceScheduleEditMenu";
+import { CreateOvertimeForm } from "../attendance-logs/components/overtime/CreateOvertimeForm";
+import type { Employee } from "../attendance-logs/types";
+import { ScheduleMatrixModalsContainer } from "./ScheduleMatrixModalsContainer";
+import type { AvailableShiftItem } from "./types";
 
 export interface ContextMenuTarget {
   empId: string;
@@ -18,245 +23,45 @@ interface ScheduleMatrixContextMenuProps {
   position: { x: number; y: number } | null;
   target: ContextMenuTarget | null;
   onClose: () => void;
-  onViewAttendanceLog: () => void;
-  onCreateLeave: (mode: "self" | "for_employee") => void;
-  onCreateMission: (mode: "self" | "for_employee") => void;
+  employee?: Employee;
+  onViewAttendanceLog?: (target: ContextMenuTarget) => void;
+  showLog?: boolean;
+  canEditSchedule: boolean;
+  availableShifts: AvailableShiftItem[];
+  onSelectShift: (shiftId: string) => void;
+  onSetDayOff: () => void;
+  onClearAssignment: () => void;
 }
 
-export const ScheduleMatrixContextMenu = memo(function ScheduleMatrixContextMenu({
-  position,
-  target,
-  onClose,
-  onViewAttendanceLog,
-  onCreateLeave,
-  onCreateMission,
-}: ScheduleMatrixContextMenuProps) {
-  const $ui = useAppUiText();
-  const [activeSubmenu, setActiveSubmenu] = useState<"leave" | "mission" | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+type Request = { target: ContextMenuTarget; mode: "self" | "for_employee" };
 
-  useEffect(() => {
-    return () => {
-      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-    };
-  }, []);
+export function ScheduleMatrixContextMenu({
+  position, target, employee, onViewAttendanceLog, showLog, ...actions
+}: Readonly<ScheduleMatrixContextMenuProps>) {
+  const { can, isSuperAdmin } = usePermissions();
+  const [log, setLog] = useState<ContextMenuTarget | null>(null);
+  const [leave, setLeave] = useState<Request | null>(null);
+  const [mission, setMission] = useState<Request | null>(null);
+  const [overtime, setOvertime] = useState<{ employee: Employee; date: string } | null>(null);
+  const allowOvertime = isSuperAdmin || can("overtime");
 
-  const handleMouseEnter = (menu: "leave" | "mission") => {
-    if (leaveTimerRef.current) {
-      clearTimeout(leaveTimerRef.current);
-      leaveTimerRef.current = null;
-    }
-    setActiveSubmenu(menu);
-  };
-
-  const handleMouseLeave = () => {
-    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-    leaveTimerRef.current = setTimeout(() => {
-      setActiveSubmenu(null);
-    }, 250);
-  };
-
-  useEffect(() => {
-    setActiveSubmenu(null);
-  }, [position, target]);
-
-  useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!el || !position || !target || typeof el.showPopover !== "function") return;
-    try {
-      if (!el.matches(":popover-open")) el.showPopover();
-    } catch {
-      /* Fallback to portal fixed positioning */
-    }
-    return () => {
-      try {
-        if (el.matches(":popover-open")) el.hidePopover();
-      } catch {
-        /* ignore */
-      }
-    };
-  }, [position, target]);
-
-  useEffect(() => {
-    if (!position || !target) return;
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    const handleScroll = (e: Event) => {
-      if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
-      onClose();
-    };
-    window.addEventListener("mousedown", handleOutsideClick);
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("scroll", handleScroll, true);
-    return () => {
-      window.removeEventListener("mousedown", handleOutsideClick);
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handleScroll, true);
-    };
-  }, [position, target, onClose]);
-
-  if (!position || !target || typeof document === "undefined") return null;
-
-  // Ensure menu stays inside the viewport
-  const menuX = Math.max(8, Math.min(position.x, window.innerWidth - 236));
-  const menuY = Math.max(8, Math.min(position.y, window.innerHeight - 180));
-  const opensLeft = menuX + 224 + 215 > window.innerWidth;
-
-  return createPortal(
-    <div
-      ref={menuRef}
-      role="menu"
-      data-motion="none"
-      {...({ popover: "manual" } as Record<string, string>)}
-      style={{ left: `${menuX}px`, top: `${menuY}px` }}
-      className="fixed inset-auto m-0 z-[60] bg-white border border-border rounded-xl shadow-xl py-1 w-56 text-xs text-foreground origin-top-left animate-in fade-in-50 zoom-in-95 duration-75 select-none"
-    >
-      {/* 1. View Attendance Log */}
-      <button
-        type="button"
-        onClick={() => {
-          onClose();
-          onViewAttendanceLog();
-        }}
-        className="flex items-center gap-2.5 w-full px-3.5 py-2 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left cursor-pointer"
-      >
-        <i className="ri-eye-line text-sm text-muted-foreground" />
-        <span className="font-medium">{$ui("View Attendance Log")}</span>
-      </button>
-
-      <div className="border-t border-border my-1" />
-
-      {/* 2. Leave with Submenu */}
-      <div
-        className="relative"
-        onMouseEnter={() => handleMouseEnter("leave")}
-        onMouseLeave={handleMouseLeave}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveSubmenu(activeSubmenu === "leave" ? null : "leave")}
-          className={`flex items-center justify-between w-full px-3.5 py-2 transition-colors text-left cursor-pointer ${
-            activeSubmenu === "leave"
-              ? "bg-blue-50 text-blue-700 font-semibold"
-              : "hover:bg-blue-50 hover:text-blue-700"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <i className="ri-calendar-event-line text-sm text-muted-foreground" />
-            <span className="font-medium">{$ui("Leave")}</span>
-          </div>
-          <i
-            className={`text-sm ${
-              activeSubmenu === "leave"
-                ? "ri-arrow-down-s-line text-blue-600"
-                : "ri-arrow-right-s-line text-muted-foreground"
-            }`}
-          />
-        </button>
-
-        {activeSubmenu === "leave" && (
-          <div
-            onMouseEnter={() => handleMouseEnter("leave")}
-            onMouseLeave={handleMouseLeave}
-            className={`absolute ${
-              opensLeft ? "right-full mr-1 before:-right-3" : "left-full ml-1 before:-left-3"
-            } top-0 bg-white border border-border rounded-xl shadow-xl py-1 w-52 text-xs animate-in fade-in-50 zoom-in-95 duration-75 z-50 before:absolute before:top-0 before:bottom-0 before:w-3 before:content-['']`}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onCreateLeave("self");
-              }}
-              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-blue-50 hover:text-blue-700 text-left cursor-pointer"
-            >
-              <i className="ri-add-line text-sm text-blue-600" />
-              <span>{$ui("Create Leave")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onCreateLeave("for_employee");
-              }}
-              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-blue-50 hover:text-blue-700 text-left cursor-pointer truncate"
-            >
-              <i className="ri-user-shared-line text-sm text-indigo-600" />
-              <span className="truncate">{$ui("Create Leave Request for...")}</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Mission with Submenu */}
-      <div
-        className="relative"
-        onMouseEnter={() => handleMouseEnter("mission")}
-        onMouseLeave={handleMouseLeave}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveSubmenu(activeSubmenu === "mission" ? null : "mission")}
-          className={`flex items-center justify-between w-full px-3.5 py-2 transition-colors text-left cursor-pointer ${
-            activeSubmenu === "mission"
-              ? "bg-blue-50 text-blue-700 font-semibold"
-              : "hover:bg-blue-50 hover:text-blue-700"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <i className="ri-flight-takeoff-line text-sm text-muted-foreground" />
-            <span className="font-medium">{$ui("Mission")}</span>
-          </div>
-          <i
-            className={`text-sm ${
-              activeSubmenu === "mission"
-                ? "ri-arrow-down-s-line text-blue-600"
-                : "ri-arrow-right-s-line text-muted-foreground"
-            }`}
-          />
-        </button>
-
-        {activeSubmenu === "mission" && (
-          <div
-            onMouseEnter={() => handleMouseEnter("mission")}
-            onMouseLeave={handleMouseLeave}
-            className={`absolute ${
-              opensLeft ? "right-full mr-1 before:-right-3" : "left-full ml-1 before:-left-3"
-            } top-0 bg-white border border-border rounded-xl shadow-xl py-1 w-52 text-xs animate-in fade-in-50 zoom-in-95 duration-75 z-50 before:absolute before:top-0 before:bottom-0 before:w-3 before:content-['']`}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onCreateMission("self");
-              }}
-              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-blue-50 hover:text-blue-700 text-left cursor-pointer"
-            >
-              <i className="ri-add-line text-sm text-emerald-600" />
-              <span>{$ui("Create Mission")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onCreateMission("for_employee");
-              }}
-              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-blue-50 hover:text-blue-700 text-left cursor-pointer truncate"
-            >
-              <i className="ri-user-shared-line text-sm text-teal-600" />
-              <span className="truncate">{$ui("Create Mission Request for...")}</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </div>,
-    document.body
-  );
-});
+  return <>
+    {position && target && <AttendanceScheduleEditMenu
+      {...actions}
+      position={position}
+      onViewAttendanceLog={showLog ? () => (onViewAttendanceLog ?? setLog)(target) : undefined}
+      onCreateLeave={mode => setLeave({ target, mode })}
+      onCreateMission={mode => setMission({ target, mode })}
+      onOvertime={allowOvertime && employee ? () => setOvertime({ employee, date: target.dateString }) : undefined}
+    />}
+    {(leave || mission || log) && <ScheduleMatrixModalsContainer
+      logModalTarget={log} leaveModal={leave} missionModal={mission}
+      onCloseLog={() => setLog(null)} onCloseLeave={() => setLeave(null)} onCloseMission={() => setMission(null)}
+    />}
+    {overtime && createPortal(
+      <div className="fixed inset-0 z-[1000] overflow-y-auto bg-background md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
+        <CreateOvertimeForm employees={[overtime.employee]} initialEmployeeId={overtime.employee.id}
+          initialDate={overtime.date} isEmployeeFixed formMode="request_for" onBack={() => setOvertime(null)} />
+      </div>, document.body)}
+  </>;
+}

@@ -1,5 +1,7 @@
 import { memo } from "react";
-import type { AttendanceRecord, Employee, WorkLocation } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride, Employee, WorkLocation } from "../types";
+import type { AvailableShiftItem } from "@/features/attendance-scheduling/monthly-schedule/types";
+import type { ScheduleOverrideAction } from "../services/attendanceSettingsService";
 
 import { AttendanceControlBar } from "../components/AttendanceControlBar";
 import { AttendanceLeaveBanner } from "../components/AttendanceLeaveBanner";
@@ -23,7 +25,10 @@ interface Props {
   onLeaveToday?: LeaveDayEntry[];
   shifts: any[];
   scheduleTemplates?: any[];
-  totalRecordsCount: number;
+  scheduleOverrides?: AttendanceScheduleOverride[];
+  availableShifts?: AvailableShiftItem[];
+  canEditSchedule?: boolean;
+  onScheduleOverride?: (employeeId: string, date: string, action: ScheduleOverrideAction) => void | Promise<void>;
   onSelectRecord: (r: AttendanceRecord | null) => void;
   onEditRecord: (r: AttendanceRecord | null) => void;
   onDeleteRecord: (id: number | string) => void;
@@ -47,7 +52,10 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
   onLeaveToday = [],
   shifts,
   scheduleTemplates,
-  totalRecordsCount,
+  scheduleOverrides = [],
+  availableShifts = [],
+  canEditSchedule = false,
+  onScheduleOverride,
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
@@ -111,6 +119,10 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         holidays={holidays}
         shifts={shifts}
         scheduleTemplates={scheduleTemplates}
+        scheduleOverrides={scheduleOverrides}
+        availableShifts={availableShifts}
+        canEditSchedule={canEditSchedule}
+        onScheduleOverride={onScheduleOverride}
         pageSize={filters.pageSize}
         setPageSize={filters.setPageSize}
         page={filters.page}
@@ -120,9 +132,6 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}
         onLogTimeForEmployee={onOpenTimeLog}
-        totalRecordsCount={totalRecordsCount}
-        onResetFilters={filters.handleResetFilters}
-        isFiltered={filters.isFiltered}
         sortField={filters.sortField}
         sortOrder={filters.sortOrder}
         onSort={filters.toggleSort}

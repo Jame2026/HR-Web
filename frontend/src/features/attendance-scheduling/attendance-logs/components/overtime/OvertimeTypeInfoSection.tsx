@@ -1,8 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useId } from "react";
-import { OVERTIME_TYPES } from "../../types/overtimeTypes";
 
 interface OvertimeTypeInfoSectionProps {
+  typeNames: string[];
   overtimeType: string;
   setOvertimeType: (v: string) => void;
   fromDate: string;
@@ -31,7 +31,7 @@ interface OvertimeTypeInfoSectionProps {
 }
 
 export const OvertimeTypeInfoSection = memo(function OvertimeTypeInfoSection({
-  overtimeType, setOvertimeType, fromDate, setFromDate, toDate, setToDate,
+  typeNames, overtimeType, setOvertimeType, fromDate, setFromDate, toDate, setToDate,
   inHour, setInHour, inMinute, setInMinute, inPeriod, setInPeriod,
   outHour, setOutHour, outMinute, setOutMinute, outPeriod, setOutPeriod,
   breakMinutes, setBreakMinutes, calculatedHours, reason, setReason, remark, setRemark,
@@ -57,7 +57,7 @@ export const OvertimeTypeInfoSection = memo(function OvertimeTypeInfoSection({
             onChange={(e) => setOvertimeType(e.target.value)}
             className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer transition-all"
           >
-            {OVERTIME_TYPES.map((t) => (
+            {typeNames.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>

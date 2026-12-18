@@ -118,6 +118,57 @@ router.get('/employees-with-records', async (req, res, next) => {
     const fmtDate2 = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
     const fmtTime = (d: Date | null) => d?.toISOString().slice(11, 19) ?? null;
 
+    // Persisted per-day schedule edits are shown in the Schedules column next to
+    // attendance rows, including generated rows that have no punch record yet.
+    const overrideRange = query.data.startDate || query.data.endDate
+      ? {
+          ...(query.data.startDate ? { gte: new Date(`${query.data.startDate}T00:00:00.000Z`) } : {}),
+          ...(query.data.endDate ? { lte: new Date(`${query.data.endDate}T23:59:59.999Z`) } : {}),
+        }
+      : null;
+    const overrideRows = recordEmployeeIds.length > 0
+      ? await prisma.attendance_schedule_overrides.findMany({
+          where: {
+            employee_id: { in: recordEmployeeIds },
+            ...(overrideRange ? { date: overrideRange } : {}),
+          },
+          select: {
+            employee_id: true, date: true, state: true, shift_id: true,
+            shift: {
+              select: {
+                id: true, name: true, code: true, notes: true,
+                start_time: true, end_time: true, color: true,
+                required_hours: true, late_grace_minutes: true,
+                early_leave_grace_minutes: true, time_table: true, is_overnight: true,
+                deleted_at: true,
+              },
+            },
+          },
+        })
+      : [];
+    const scheduleOverrides = overrideRows
+      .filter((row) => row.state === 'off' || (row.state === 'shift' && row.shift_id && row.shift && !row.shift.deleted_at))
+      .map((row) => ({
+        employee_id: row.employee_id,
+        date: row.date.toISOString().slice(0, 10),
+        state: row.state,
+        shift_id: row.shift_id,
+        shift: row.state === 'shift' && row.shift ? {
+          id: row.shift.id,
+          name: row.shift.name,
+          code: row.shift.code,
+          notes: row.shift.notes,
+          start_time: fmtTime(row.shift.start_time),
+          end_time: fmtTime(row.shift.end_time),
+          color: row.shift.color,
+          required_hours: row.shift.required_hours == null ? null : Number(row.shift.required_hours),
+          late_grace_minutes: row.shift.late_grace_minutes,
+          early_leave_grace_minutes: row.shift.early_leave_grace_minutes,
+          time_table: row.shift.time_table,
+          is_overnight: row.shift.is_overnight,
+        } : null,
+      }));
+
     // Leave is attached per employee and date in a fixed number of range queries:
     // an employee on leave has no punch, so without this the row reads as absent.
     const { rows: withLeave, index: leaveIndex } = await attachLeaveToRecords(records as any[], {
@@ -159,6 +210,7 @@ router.get('/employees-with-records', async (req, res, next) => {
         // generates those rows, so the leave days come back as a flat list too.
         leaveDays: leaveIndex.entries(),
         missionDays,
+        scheduleOverrides,
         records: withOutsideRemark.map((raw: any) => {
           // One rule for the exemption, shared with the self-service read path.
           const r: any = exemptStoredRow(raw, exemptIds.has(raw.employee_id));

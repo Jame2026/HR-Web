@@ -13,7 +13,7 @@ export interface FilterDropdownOption {
 }
 
 export const filterTriggerClassName =
-  "flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
+  "flex h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-input dark:bg-secondary dark:hover:border-primary/60 md:h-10 md:min-w-[140px] md:rounded-lg md:text-[13px]";
 
 export function FilterDropdown({
   label,
@@ -33,7 +33,7 @@ export function FilterDropdown({
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={label} title={selectedLabel} className={filterTriggerClassName}>
           <span className="max-w-[160px] truncate">{selectedLabel}</span>
-          <i className="ri-arrow-down-s-line shrink-0 text-muted-foreground" aria-hidden="true" />
+          <i className="ri-arrow-down-s-line shrink-0 text-muted-foreground dark:text-slate-300" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

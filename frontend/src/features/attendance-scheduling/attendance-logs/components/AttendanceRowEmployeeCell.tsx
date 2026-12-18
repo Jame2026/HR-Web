@@ -1,3 +1,5 @@
+import { columnStyle } from "./recordAppearance";
+import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { AttendanceRecord, Employee } from "../types";
@@ -16,6 +18,7 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
   onSelectRecord,
 }: Props) {
   const $ui = useAppUiText();
+  const { columns } = useStatusPreferences();
   const rawBio = emp?.biometric_user_id || emp?.employee_code;
   const bName = Array.isArray(emp?.branches)
     ? emp.branches[0]?.name
@@ -36,6 +39,7 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
         <div className="min-w-0 flex flex-col justify-center">
           <button
             type="button"
+            style={columnStyle(columns?.Employee)}
             onClick={() => onSelectRecord(r)}
             className="block w-full truncate text-left text-sm font-bold leading-snug text-foreground hover:text-primary hover:underline dark:hover:text-sky-400 cursor-pointer sm:max-w-[200px] sm:text-xs"
           >

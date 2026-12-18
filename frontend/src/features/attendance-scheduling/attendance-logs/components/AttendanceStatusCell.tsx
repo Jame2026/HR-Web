@@ -1,3 +1,5 @@
+import { columnStyle } from "./recordAppearance";
+import { badgeStyle, useStatusPreferences, resolveBadgeStatus, MISSING_PUNCH_DETAIL_LINES } from "./attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import type { AttendanceRecord } from "../types";
@@ -9,13 +11,7 @@ import { BORDERED_STATUS_CLASS, STATUS_CHIP_CLASS } from "./attendanceStatusChip
 
 type UiText = ReturnType<typeof useAppUiText>;
 
-const MISSING_PUNCH_DETAIL_LINES: Record<string, string[]> = {
-  "No Clock in / No Clock Out": ["No Clock in", "No Clock Out"],
-  "No Clock in": ["No Clock in"],
-  "No Clock Out": ["No Clock Out"],
-};
-
-const TIMING_CHIP_CLASS = "inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] text-[11px] leading-none font-medium text-white";
+const TIMING_CHIP_CLASS = "inline-flex h-5 min-w-11 px-1.5 shrink-0 items-center justify-center rounded-bl-[4px] rounded-tr-[4px] text-[11px] leading-none font-medium text-white";
 const LATE_CHIP_COLOR = "bg-red-600";
 const MISS_CHIP_COLOR = "bg-red-900 dark:bg-red-800";
 
@@ -23,87 +19,75 @@ const PLAIN_STATUS_TEXT_CLASS: Record<string, string> = {
   "Outside Checkout": "text-emerald-700 dark:text-emerald-400",
 };
 
-function TimingStatusChip({ chipLabel, chipColor, detailLines }: {
-  readonly chipLabel: string;
-  readonly chipColor: string;
-  readonly detailLines: string[];
-}) {
+type TimingStatus = "Late" | "Early" | "Miss";
+
+function TimingStatusChip({ status, detailLines, $ui }: Readonly<{
+  status: TimingStatus;
+  detailLines: string[];
+  $ui: UiText;
+}>) {
+  const preferences = useStatusPreferences();
+  const chipColor = status === "Miss" ? MISS_CHIP_COLOR : LATE_CHIP_COLOR;
   return (
     <span className="inline-flex items-start gap-1 whitespace-nowrap font-normal text-foreground">
-      <span className={`${TIMING_CHIP_CLASS} ${chipColor}`}>{chipLabel}</span>
-      <span className="flex flex-col text-[13px] leading-5 font-medium tabular-nums">
-        {detailLines.map((line, lineIndex) => (
-          <span key={line}>{lineIndex === 0 ? ": " : ""}{line}</span>
+      <span style={badgeStyle(preferences[status])} className={`${TIMING_CHIP_CLASS} ${chipColor}`}>
+        {preferences.labels?.[status] ?? $ui(status).toUpperCase()}
+      </span>
+      <span style={columnStyle(preferences.columns?.Status)} className="flex flex-col text-[13px] leading-5 font-medium tabular-nums">
+        {detailLines.map((line, index) => (
+          <span key={line}>{index === 0 ? ": " : ""}{$ui(line)}{index < detailLines.length - 1 && " /"}</span>
         ))}
       </span>
     </span>
   );
 }
 
-/** Leave takes priority, then a mission that day; otherwise show attendance status badges. */
+function RecordBadge({ badge, $ui }: Readonly<{ badge: AttendanceRowBadge; $ui: UiText }>) {
+  const preferences = useStatusPreferences();
+  const { label } = badge;
+  const separator = label.indexOf(":");
+  const timing = label.slice(0, separator);
+  if (separator >= 0 && (timing === "Late" || timing === "Early")) {
+    return <TimingStatusChip status={timing} detailLines={[label.slice(separator + 1).trimStart()]} $ui={$ui} />;
+  }
+
+  const missing = MISSING_PUNCH_DETAIL_LINES[label];
+  if (missing) return <TimingStatusChip status="Miss" detailLines={missing} $ui={$ui} />;
+
+  const status = resolveBadgeStatus(label);
+  const displayText = (status && preferences.labels?.[status]) ?? $ui(label);
+  if (status && Object.hasOwn(preferences, status)) {
+    return (
+      <span style={badgeStyle(preferences[status])} className="inline-flex min-h-5 items-center text-xs font-medium">
+        {displayText}
+      </span>
+    );
+  }
+  if (PLAIN_STATUS_TEXT_CLASS[label]) {
+    return <span style={columnStyle(preferences.columns?.Status)} className={`text-xs font-medium ${PLAIN_STATUS_TEXT_CLASS[label]}`}>{displayText}</span>;
+  }
+  if (BORDERED_STATUS_CLASS[label]) {
+    return <span className={`${STATUS_CHIP_CLASS} ${BORDERED_STATUS_CLASS[label]}`}>{displayText}</span>;
+  }
+  return <StatusBadge status={badge.status} label={displayText} size="sm" className="[&>span:first-child]:hidden" />;
+}
+
 export function AttendanceStatusCell({
   leave, hasPunchDuringLeave, date, todayYMD, badges, $ui, employeeId,
-}: {
-  /** Set to show the employee's mission that day (from the attendance mission days). */
-  readonly employeeId?: string;
-  readonly leave: AttendanceRecord["leave"];
-  readonly hasPunchDuringLeave: boolean;
-  readonly date: string;
-  readonly todayYMD: string;
-  readonly badges: AttendanceRowBadge[];
-  readonly $ui: UiText;
-}) {
+}: Readonly<{
+  employeeId?: string;
+  leave: AttendanceRecord["leave"];
+  hasPunchDuringLeave: boolean;
+  date: string;
+  todayYMD: string;
+  badges: AttendanceRowBadge[];
+  $ui: UiText;
+}>) {
   const mission = useMissionDay(employeeId, date);
   if (leave) return <LeaveRowBadge leave={leave} hasPunchDuringLeave={hasPunchDuringLeave} />;
   if (mission) return <MissionRowBadge mission={mission} />;
-  if (date <= todayYMD && badges.length > 0) {
-    return (
-      <>
-        {badges.map((b) => {
-          const timingLabel = /^(Late|Early):\s*(.*)$/.exec(b.label);
-          if (timingLabel) {
-            return (
-              <TimingStatusChip
-                key={b.label}
-                chipLabel={$ui(timingLabel[1]).toUpperCase()}
-                chipColor={LATE_CHIP_COLOR}
-                detailLines={[$ui(timingLabel[2])]}
-              />
-            );
-          }
-          const missingPunchLines = MISSING_PUNCH_DETAIL_LINES[b.label];
-          if (missingPunchLines) {
-            return (
-              <TimingStatusChip
-                key={b.label}
-                chipLabel={$ui("Miss").toUpperCase()}
-                chipColor={MISS_CHIP_COLOR}
-                detailLines={missingPunchLines.map((line, lineIndex) => {
-                  const isLastLine = lineIndex === missingPunchLines.length - 1;
-                  return isLastLine ? $ui(line) : `${$ui(line)} /`;
-                })}
-              />
-            );
-          }
-          const plainTextClass = PLAIN_STATUS_TEXT_CLASS[b.label];
-          if (plainTextClass) {
-            return <span key={b.label} className={`text-xs font-medium ${plainTextClass}`}>{$ui(b.label)}</span>;
-          }
-          const borderedClass = BORDERED_STATUS_CLASS[b.label];
-          if (borderedClass) {
-            return (
-              <span
-                key={b.label}
-                className={`${STATUS_CHIP_CLASS} ${borderedClass}`}
-              >
-                {$ui(b.label)}
-              </span>
-            );
-          }
-          return <StatusBadge key={b.label} status={b.status} label={$ui(b.label)} size="sm" className="[&>span:first-child]:hidden" />;
-        })}
-      </>
-    );
+  if (date <= todayYMD && badges.length) {
+    return <>{badges.map(badge => <RecordBadge key={badge.label} badge={badge} $ui={$ui} />)}</>;
   }
   return <span className="text-muted-foreground/50 font-mono text-xs select-none">—</span>;
 }

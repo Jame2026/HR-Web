@@ -1,31 +1,20 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useStatusPreferences } from "./attendanceStatusPreferences";
+import { controlStyle } from "./recordAppearance";
+import { RecordSettingsButton, StatusStyleMenuItem } from "./StatusStyleProvider";
 import { memo, useState, useCallback } from "react";
+import { toast } from "@/components/Toast";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
-import type { AttendanceTabKey, AttendanceRecord, EmployeeSummaryItem } from "../types"; import type { ManagedShift } from "./shifts-manager/types";
 
 interface AttendanceHeaderProps {
-  activeTab?: AttendanceTabKey;
-  dateRangeBounds: { start: string; end: string } | null;
-  canViewAll: boolean;
-  hasEmployee: boolean;
-  onOpenLogModal?: () => void;
   activeMainTab?: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
-  setActiveMainTab?: (tab: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours") => void;
-  records?: AttendanceRecord[];
-  summaries?: EmployeeSummaryItem[];
-  isFourPunchMode?: boolean;
-  shifts?: ManagedShift[];
   activeSubView?: "records" | "time-requests" | "request" | "request-for" | "request-new";
-  onSelectSubView?: (subView: "records" | "time-requests" | "request" | "request-for" | "request-new") => void;
   onOpenCreateTimeRequest?: () => void;
   onOpenCreateTimeRequestFor?: () => void;
   onOpenCreateNewTimeRequest?: () => void;
-  pendingTimeRequestsCount?: number;
   canSyncAttendance?: boolean;
   onSyncFromDevice?: () => void | Promise<void>;
-  // On phones the search moves up beside the section button; the filter toolbar
-  // renders its own copy from `sm` upward.
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
@@ -44,17 +33,17 @@ export const AttendanceHeader = memo(function AttendanceHeader({
   searchPlaceholder,
 }: AttendanceHeaderProps) {
   const $ui = useAppUiText();
+  const { filters } = useStatusPreferences();
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const handleSyncClick = useCallback(async () => {
-    if (!onSyncFromDevice) return;
+  const handleSyncClick = useCallback(() => {
+    if (!onSyncFromDevice || isSyncing) return;
     setIsSyncing(true);
-    try {
-      await onSyncFromDevice();
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [onSyncFromDevice]);
+    Promise.resolve()
+      .then(onSyncFromDevice)
+      .catch(() => toast($ui("Sync Failed"), $ui("Failed to sync device records."), "error"))
+      .finally(() => setIsSyncing(false));
+  }, [$ui, isSyncing, onSyncFromDevice]);
 
   if (activeMainTab !== "attendance") {
     return null;
@@ -75,11 +64,13 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                 value={searchValue}
                 onChange={(event) => onSearchChange(event.target.value)}
                 aria-label={searchPlaceholder ?? $ui("Search name, notes")}
-                placeholder={searchPlaceholder ?? $ui("Search name, notes")}
+                style={controlStyle(filters)}
+                placeholder={filters?.placeholder ?? $ui("Search name, notes")}
                 className="h-9 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
               />
             </div>
           )}
+          {activeSubView === "records" && !(canSyncAttendance && onSyncFromDevice) && <RecordSettingsButton />}
           {canSyncAttendance && activeSubView === "records" && onSyncFromDevice && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
@@ -100,6 +91,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   <i className={`ri-refresh-line text-sm text-muted-foreground ${isSyncing ? "animate-spin" : ""}`} aria-hidden="true" />
                   {$ui("Sync From Device")}
                 </DropdownMenuItem>
+                <StatusStyleMenuItem />
               </DropdownMenuContent>
             </DropdownMenu>
           )}

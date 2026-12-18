@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/apiClient";
-import type { Employee, AttendanceRecord, WorkLocation } from "../types";
+import type { Employee, AttendanceRecord, AttendanceScheduleOverride, WorkLocation } from "../types";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import { todayYMD as todayYMDLib } from "@/lib/date";
 import type { LeaveDayEntry } from "../services/attendanceLeaveService";
@@ -24,6 +24,8 @@ export interface FetchAttendanceResult {
   leaveDays: LeaveDayEntry[];
   /** Days each employee is on an approved or pending mission, for the Status column. */
   missionDays: MissionDayEntry[];
+  /** Persisted per-employee/day schedule edits shown in the Schedules column. */
+  scheduleOverrides: AttendanceScheduleOverride[];
 }
 
 interface ApiResponse {
@@ -32,6 +34,7 @@ interface ApiResponse {
   records: AttendanceRecord[];
   leaveDays?: LeaveDayEntry[];
   missionDays?: MissionDayEntry[];
+  scheduleOverrides?: AttendanceScheduleOverride[];
 }
 
 /**
@@ -74,7 +77,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
   } = params;
 
   if (!canViewAllBranches && (isPartnerBranchBlocked || !targetBranch)) {
-    return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [] };
+    return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [], scheduleOverrides: [] };
   }
 
   if (isLeader) {
@@ -125,7 +128,16 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return nameA.localeCompare(nameB);
     });
 
-    return { records: mapped, employees: empList, recordEmployees: recordEmpList, leaveDays: result.leaveDays ?? [], missionDays: result.missionDays ?? [] };
+    const scheduleOverrides = (result.scheduleOverrides ?? []).filter((override) => empIdSet.has(override.employee_id));
+
+    return {
+      records: mapped,
+      employees: empList,
+      recordEmployees: recordEmpList,
+      leaveDays: result.leaveDays ?? [],
+      missionDays: result.missionDays ?? [],
+      scheduleOverrides,
+    };
   }
 
   // Regular employee view — fetch only own records
@@ -150,8 +162,17 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
       return rec;
     });
 
-    return { records: mapped, employees: [empRecord], recordEmployees: [empRecord], leaveDays: result.leaveDays ?? [], missionDays: result.missionDays ?? [] };
+    const scheduleOverrides = (result.scheduleOverrides ?? []).filter((override) => override.employee_id === empRecord.id);
+
+    return {
+      records: mapped,
+      employees: [empRecord],
+      recordEmployees: [empRecord],
+      leaveDays: result.leaveDays ?? [],
+      missionDays: result.missionDays ?? [],
+      scheduleOverrides,
+    };
   }
 
-  return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [] };
+  return { records: [], employees: [], recordEmployees: [], leaveDays: [], missionDays: [], scheduleOverrides: [] };
 }

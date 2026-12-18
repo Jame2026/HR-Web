@@ -8,8 +8,50 @@ interface BuildRosterParams {
   templatesById: Record<string, any>;
   dayColumns: DayColumn[];
   attendanceRecords: Record<string, any>;
-  manualCellOverrides: Record<string, string>;
+  scheduleOverridesByEmpDate: Record<string, string>;
+  hoursByCode?: ReadonlyMap<string, number>;
   shiftAssignmentsByEmpDate?: Record<string, string>;
+}
+
+interface Punch {
+  status?: string;
+  clock_in?: string;
+  clock_out?: string;
+  hours_worked?: number | string;
+}
+
+function workedHours(punch?: Punch) {
+  const hours = Number(punch?.hours_worked);
+  if (hours > 0) return Number(hours.toFixed(2));
+  if (!punch?.clock_in) return 0;
+  if (!punch.clock_out) return 4;
+  const [startHour, startMinute] = punch.clock_in.split(":").map(Number);
+  const [endHour, endMinute] = punch.clock_out.split(":").map(Number);
+  const minutes = (endHour - startHour) * 60 + endMinute - startMinute;
+  return Number(((minutes < 0 ? minutes + 1440 : minutes) / 60).toFixed(2));
+}
+
+function attendanceSummary(col: DayColumn, shift: string, today: string, punch?: Punch):
+  Pick<CellScheduleData, "status" | "tooltipText"> {
+  if (shift === "OFF") {
+    const name = col.holidayName || "Public Holiday";
+    return { status: "off", tooltipText: col.isHoliday ? name + " (Rest Day)" : "Rest Day" };
+  }
+  if (col.dateString > today) return { status: "future", tooltipText: "Shift: " + shift };
+  if (punch?.clock_in) {
+    const suffix = punch.clock_out ? " - " + punch.clock_out : "";
+    return { status: punch.status === "late" ? "late" : "present", tooltipText: "Clock in: " + punch.clock_in + suffix };
+  }
+  if (col.dateString < today) return { status: "absent", tooltipText: "Absent (Missed Shift)" };
+  return { status: "no_clock_in", tooltipText: "Not clocked in yet" };
+}
+
+function dailyHours(scheduledHours: number | null, date: string, today: string, punch?: Punch) {
+  if (!scheduledHours || date > today) return { scheduledHours, clockedHours: null, lostHours: null };
+  const clockedHours = workedHours(punch);
+  const complete = date < today || punch?.clock_out;
+  const lostHours = complete ? Number(Math.max(0, scheduledHours - clockedHours).toFixed(2)) : 0;
+  return { scheduledHours, clockedHours, lostHours };
 }
 
 export function buildRosterRows({
@@ -18,15 +60,17 @@ export function buildRosterRows({
   templatesById,
   dayColumns,
   attendanceRecords,
-  manualCellOverrides,
+  scheduleOverridesByEmpDate,
+  hoursByCode,
   shiftAssignmentsByEmpDate = {},
 }: BuildRosterParams): EmployeeRosterRow[] {
+  const today = new Date().toISOString().slice(0, 10);
   return rawEmployees.map((emp, empIdx) => {
     const templateId = templateAssignments[emp.id];
     const template = templateId ? templatesById[templateId] : null;
-    const hasTemplate = Boolean(template && template.days);
+    const hasTemplate = Boolean(template?.days);
 
-    const hasAnyOverride = Object.keys(manualCellOverrides).some((k) =>
+    const hasAnyOverride = Object.keys(scheduleOverridesByEmpDate).some((k) =>
       k.startsWith(`${emp.id}_`)
     );
     const hasAnyDbAssign = Object.keys(shiftAssignmentsByEmpDate).some((k) =>
@@ -39,7 +83,7 @@ export function buildRosterRows({
 
     dayColumns.forEach((col) => {
       const overrideKey = `${emp.id}_${col.dateString}`;
-      const manualOverride = manualCellOverrides[overrideKey];
+      const scheduleOverride = scheduleOverridesByEmpDate[overrideKey];
       const dbAssignedShift = shiftAssignmentsByEmpDate[overrideKey];
 
       const dateObj = new Date(col.dateString);
@@ -47,100 +91,24 @@ export function buildRosterRows({
       const dayKeyMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
       const dayKey = dayKeyMap[dayOfWeek];
 
-      let baseShift = "OFF";
-
-      // 1. Manual user edits in this session take top priority
-      if (manualOverride) {
-        baseShift = manualOverride;
-      }
-      // 2. Direct shift assignment from DB
-      else if (dbAssignedShift) {
-        baseShift = dbAssignedShift;
-      }
-      // 3. Assigned schedule template for that day of the week
-      else if (template?.days && template.days[dayKey]) {
-        baseShift = template.days[dayKey];
-      }
-      // 4. If no template assigned, default to OFF (no arbitrary mock shift)
-      else {
-        baseShift = "OFF";
-      }
-
-      let displayCode = baseShift;
-      if (col.isHoliday && col.holidayCode && baseShift !== "OFF") {
-        displayCode = `${col.holidayCode}_${baseShift}`;
-      } else if (col.isHoliday && col.holidayCode && baseShift === "OFF") {
-        displayCode = `${col.holidayCode}_OFF`;
-      }
-
+      const baseShift = scheduleOverride || dbAssignedShift || template?.days?.[dayKey] || "OFF";
+      const prefix = col.isHoliday && col.holidayCode ? col.holidayCode + "_" : "";
       const att = attendanceRecords[overrideKey];
-      let status: CellScheduleData["status"] = "future";
-      let tooltipText = `Shift: ${baseShift}`;
-
-      const todayDateStr = new Date().toISOString().slice(0, 10);
-      const isPast = col.dateString < todayDateStr;
-      const isToday = col.dateString === todayDateStr;
-      const isPastOrToday = isPast || isToday;
-
-      if (baseShift === "OFF") {
-        status = "off";
-        tooltipText = col.isHoliday
-          ? `${col.holidayName || "Public Holiday"} (Rest Day)`
-          : "Rest Day";
-      } else if (isPastOrToday) {
-        if (att?.clock_in) {
-          status = att.status === "late" ? "late" : "present";
-          tooltipText = `Clock in: ${att.clock_in}${att.clock_out ? ` - ${att.clock_out}` : ""}`;
-        } else {
-          status = isPast ? "absent" : "no_clock_in";
-          tooltipText = isPast ? "Absent (Missed Shift)" : "Not clocked in yet";
-        }
-      }
-
-      const isLeave = /^(AL|SST|VST|LEAVE|ML|SL)/i.test(baseShift);
+      const isLeave = !scheduleOverride && /^(AL|SST|VST|LEAVE|ML|SL)/i.test(baseShift);
       const isOff = baseShift === "OFF";
-      let scheduledHours: number | null = null;
-      let clockedHours: number | null = null;
-      let lostHours: number | null = null;
-
-      if (!isOff && !isLeave) {
-        scheduledHours = dayOfWeek === 6 ? 4 : 8;
-        if (isPastOrToday) {
-          if (att?.hours_worked != null && Number(att.hours_worked) > 0) {
-            clockedHours = +Number(att.hours_worked).toFixed(2);
-          } else if (att?.clock_in && att?.clock_out) {
-            const [ih, im] = att.clock_in.split(":").map(Number);
-            const [oh, om] = att.clock_out.split(":").map(Number);
-            let span = (oh * 60 + om) - (ih * 60 + im);
-            if (span < 0) span += 24 * 60;
-            clockedHours = +(span / 60).toFixed(2);
-          } else if (att?.clock_in) {
-            clockedHours = 4.0;
-          } else {
-            clockedHours = 0;
-          }
-
-          if (isPast) {
-            lostHours = clockedHours < scheduledHours ? +(scheduledHours - clockedHours).toFixed(2) : 0;
-          } else if (isToday) {
-            lostHours = att?.clock_out && clockedHours < scheduledHours ? +(scheduledHours - clockedHours).toFixed(2) : 0;
-          }
-        }
-      }
+      const hours = hoursByCode?.get(baseShift) ?? (dayOfWeek === 6 ? 4 : 8);
+      const scheduled = isOff ? 0 : hours;
 
       dailySchedules[col.dateString] = {
-        shiftCode: displayCode,
+        shiftCode: prefix + baseShift,
         isOff,
         isHoliday: col.isHoliday,
         holidayPrefix: col.holidayCode,
-        status,
+        ...attendanceSummary(col, baseShift, today, att),
         clockIn: att?.clock_in,
         clockOut: att?.clock_out,
-        scheduledHours: isOff ? 0 : isLeave ? null : scheduledHours,
-        clockedHours,
-        lostHours,
+        ...dailyHours(isLeave ? null : scheduled, col.dateString, today, att),
         leaveCode: isLeave ? baseShift : null,
-        tooltipText,
       };
     });
 

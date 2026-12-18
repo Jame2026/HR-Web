@@ -1,4 +1,4 @@
-import type { AttendanceRecord } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride } from "../types";
 import type { Holiday } from "@/features/leave-holidays";
 import type { ManagedShift } from "../components/shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
@@ -15,6 +15,7 @@ type ScheduleWindow = ResolvedShiftSchedule["windows"][number];
 export interface AttendanceRowStatusContext {
   shifts?: ManagedShift[];
   scheduleTemplates?: ScheduleTemplate[];
+  scheduleOverride?: AttendanceScheduleOverride;
   holidayMap?: Map<string, Holiday>;
   todayYMD: string;
 }
@@ -29,9 +30,9 @@ function weekdayOf(date: string) {
 }
 
 export function resolveAttendanceRowStatus(r: AttendanceRecord, context: AttendanceRowStatusContext) {
-  const { shifts = [], scheduleTemplates = [], holidayMap, todayYMD } = context;
+  const { shifts = [], scheduleTemplates = [], scheduleOverride, holidayMap, todayYMD } = context;
   const emp = r.employees;
-  const schedule = resolveRecordSchedule(r, emp, shifts, scheduleTemplates);
+  const schedule = resolveRecordSchedule(r, emp, shifts, scheduleTemplates, scheduleOverride);
   const { shiftTitle, windows, totalShiftHours, lateGraceMinutes, earlyLeaveGraceMinutes, lateCountMode } = schedule;
   const hasClockIn = Boolean(r.clock_in);
   const hasClockOut = Boolean(r.clock_out);

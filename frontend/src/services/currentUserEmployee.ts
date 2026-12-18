@@ -17,6 +17,7 @@ export interface CurrentUserEmployee {
   join_date: string | null;
   start_date: string | null;
   contract_type: string | null;
+  employment_type?: string | null;
   employee_level?: string | null;
   contract_effective_date: string | null;
   nationality: string | null;

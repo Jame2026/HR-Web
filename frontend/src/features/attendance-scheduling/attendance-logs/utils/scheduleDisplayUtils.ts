@@ -1,4 +1,4 @@
-import type { AttendanceRecord, Employee } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride, Employee } from "../types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
 import { getCachedScheduleTemplates } from "./scheduleCache";
@@ -19,12 +19,60 @@ function hasLunchBreakPunches(r: AttendanceRecord | any): boolean {
   return Boolean(r?.break_out || r?.break_in);
 }
 
+function resolveOffSchedule(): ResolvedShiftSchedule {
+  return {
+    shiftCode: "OFF",
+    shiftTitle: "OFF (Rest Day)",
+    windows: [],
+    totalShiftHours: 0,
+  };
+}
+
+function resolveOverrideSchedule(
+  override: AttendanceScheduleOverride | undefined,
+  shifts: ManagedShift[],
+): ResolvedShiftSchedule | null {
+  if (!override || override.state === "clear") return null;
+  if (override.state === "off") return resolveOffSchedule();
+  if (override.state !== "shift") return null;
+
+  if (override.shift_id) {
+    const matchedShift = shifts.find((shift) => shift.id === override.shift_id);
+    if (matchedShift) return buildResolvedShift(matchedShift);
+  }
+
+  const savedShift = override.shift;
+  if (!savedShift) return null;
+
+  const start = formatWindowTime(savedShift.start_time);
+  const end = formatWindowTime(savedShift.end_time);
+  const managedShift = {
+    id: savedShift.id,
+    code: savedShift.code || "",
+    name: savedShift.name,
+    time_display: start && end ? `${start} - ${end}` : "",
+    color: savedShift.color || "#2563EB",
+    total_work_hours: savedShift.required_hours ?? 8,
+    is_overnight: savedShift.is_overnight ?? undefined,
+    time_table: Array.isArray(savedShift.time_table) ? savedShift.time_table as ManagedShift["time_table"] : [],
+    late_grace_minutes: savedShift.late_grace_minutes ?? undefined,
+    early_leave_grace_minutes: savedShift.early_leave_grace_minutes ?? undefined,
+    notes: savedShift.notes,
+  } as ManagedShift & { notes?: string | null };
+  return buildResolvedShift(managedShift);
+}
+
 export function resolveRecordSchedule(
   r: AttendanceRecord | any,
   emp: Employee | undefined,
   shifts: ManagedShift[] = [],
-  scheduleTemplates: ScheduleTemplate[] = []
+  scheduleTemplates: ScheduleTemplate[] = [],
+  scheduleOverride?: AttendanceScheduleOverride
 ): ResolvedShiftSchedule {
+  // 0. Persisted per-day override from the attendance schedule editor.
+  const overrideSchedule = resolveOverrideSchedule(scheduleOverride, shifts);
+  if (overrideSchedule) return overrideSchedule;
+
   // 1. Explicit shift attached to the record
   const recShiftId = (r as any).shift_id;
   const recShiftCode = (r as any).shift_code;

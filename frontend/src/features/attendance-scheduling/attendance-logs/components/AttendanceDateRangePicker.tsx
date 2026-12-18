@@ -55,7 +55,9 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   );
 
   let displayDateStr = formatYMDToDMY(todayYMD);
-  if (currentBounds) {
+  if (filterDatePreset === "all") {
+    displayDateStr = $ui("All Dates");
+  } else if (currentBounds) {
     displayDateStr = currentBounds.start === currentBounds.end
       ? formatYMDToDMY(currentBounds.start)
       : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`;
@@ -81,7 +83,10 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   const handleApply = (preset: DatePreset, from: string, to: string) => {
     setFilterDatePreset(preset);
     let resolved: DateBounds | null = null;
-    if (preset === "custom_range") {
+    if (preset === "all") {
+      setFromDate("");
+      setToDate("");
+    } else if (preset === "custom_range") {
       setFromDate(from);
       setToDate(to);
       setSingleDate(from);
@@ -108,17 +113,17 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   const labelClassName = highlighted
     ? "bg-primary text-primary-foreground"
     : isPlain
-      ? "bg-card font-semibold text-primary hover:bg-primary/5"
-      : "bg-card text-foreground hover:bg-accent";
+      ? "bg-card font-semibold text-primary hover:bg-primary/5 dark:bg-secondary dark:hover:bg-accent"
+      : "bg-card text-foreground hover:bg-accent dark:bg-secondary dark:hover:bg-accent";
   // The label turns solid primary while open; the arrows stay on the white group,
   // so they must not inherit the primary-foreground (white) text colour.
   const arrowClassName = highlighted
     ? "text-primary hover:bg-primary/5"
-    : "text-muted-foreground hover:bg-accent hover:text-foreground";
+    : "text-muted-foreground hover:bg-accent hover:text-foreground dark:bg-secondary dark:text-slate-300 dark:hover:text-white";
 
   return (
     <div className="relative inline-flex items-center">
-      <div className={`flex h-9 items-center overflow-hidden rounded-lg border shadow-sm transition-colors md:h-10 ${groupClassName}`}>
+      <div className={`flex h-9 items-center overflow-hidden rounded-lg border shadow-sm transition-colors dark:bg-secondary md:h-10 ${highlighted ? "" : "dark:border-input"} ${groupClassName}`}>
         <button
           type="button"
           onClick={() => handleShift("prev")}

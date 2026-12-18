@@ -5,9 +5,11 @@ import { AppIcon } from '@/shared/components/ui/app-icon';
 
 export default function ThemeToggle() {
   const $ui = useAppUiText();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme, systemThemeMode } = useTheme();
   const { t } = useTranslation();
   const label = t(isDark ? 'theme.toLight' : 'theme.toDark');
+
+  if (systemThemeMode !== "both") return null;
 
   return (
     <button type="button" onClick={toggleTheme}

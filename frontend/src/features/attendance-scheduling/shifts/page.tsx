@@ -1,3 +1,6 @@
+import { useAuth } from "@/features/auth";
+import { ShiftCatalog, useShiftsManager } from "../attendance-logs/components/shifts-manager/useShiftsManager";
+import { StatusStyleProvider } from "../attendance-logs/components/StatusStyleProvider";
 import { useShifts } from "./hooks/useShifts";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -16,6 +19,8 @@ import { AttendanceScheduleMatrixView } from "@/features/attendance-scheduling/m
 
 export default function Shifts() {
   const shiftsState = useShifts();
+  const { user } = useAuth();
+  const catalog = useShiftsManager(shiftsState.viewMode === "roster" && !shiftsState.isPartnerBranchBlocked);
 
   if (shiftsState.loading) {
     return <PageLoadingSkeleton />;
@@ -39,10 +44,11 @@ export default function Shifts() {
       <div className={`flex-1 min-w-0 transition-all duration-200 ${shiftsState.selectedShift ? "sm:mr-[380px] lg:mr-[400px]" : ""}`}>
         <div className="p-3 sm:p-4 lg:p-5">
           {shiftsState.viewMode === "roster" ? (
-            <AttendanceScheduleMatrixView
-              onNavigateToShifts={() => shiftsState.setViewMode("list")}
-              onViewModeChange={(mode) => shiftsState.setViewMode(mode as any)}
-            />
+            <ShiftCatalog value={catalog}>
+              <StatusStyleProvider key={user?.id} userId={user?.id} enabled>
+                <AttendanceScheduleMatrixView />
+              </StatusStyleProvider>
+            </ShiftCatalog>
           ) : (
             <>
               <ShiftHeader

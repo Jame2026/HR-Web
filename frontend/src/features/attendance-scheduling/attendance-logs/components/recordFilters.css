@@ -1,0 +1,36 @@
+[data-record-controls][data-height] :is(
+  input[type="search"],
+  .record-filter-actions > button,
+  .record-filter-actions > div > button,
+  .record-filter-actions > div > div.border.overflow-hidden
+) {
+  height: var(--record-height);
+}
+
+[data-record-controls][data-shape] :is(
+  input[type="search"],
+  .record-filter-actions > button,
+  .record-filter-actions > div > button,
+  .record-filter-actions > div > div.border.overflow-hidden
+) {
+  border-radius: var(--record-radius);
+}
+
+[data-record-controls][data-size] :is(
+  input[type="search"],
+  .record-filter-actions > button,
+  .record-filter-actions > div > button,
+  .record-filter-actions > div > div.border.overflow-hidden,
+  .record-filter-actions > div > div.border.overflow-hidden .tabular-nums
+) {
+  font-size: var(--record-size);
+}
+
+[data-record-controls][data-border] :is(
+  input[type="search"],
+  .record-filter-actions > button,
+  .record-filter-actions > div > button,
+  .record-filter-actions > div > div.border.overflow-hidden
+) {
+  border-color: var(--record-border);
+}

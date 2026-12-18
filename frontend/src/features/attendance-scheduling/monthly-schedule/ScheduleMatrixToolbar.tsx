@@ -1,3 +1,4 @@
+import { RecordSettingsButton } from "../attendance-logs/components/StatusStyleProvider";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
 import type { MatrixViewMode } from "./types";
@@ -39,7 +40,6 @@ interface ScheduleMatrixToolbarProps {
   employeeLevelList: string[];
   matrixViewMode?: MatrixViewMode;
   setMatrixViewMode?: (mode: MatrixViewMode) => void;
-  onViewModeChange?: (mode: string) => void;
 }
 
 const LEGEND = [
@@ -150,7 +150,7 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
 
           {viewMenuOpen && (
             <>
-              <div className="fixed inset-0 z-20" onClick={() => setViewMenuOpen(false)} />
+              <button type="button" aria-label={$ui("Close")} className="fixed inset-0 z-20" onClick={() => setViewMenuOpen(false)} />
               <div className="absolute left-0 top-full z-30 mt-1.5 w-36 rounded-xl border border-border bg-popover py-1 text-xs shadow-xl select-none">
                 {(["roster", "timesheet"] as MatrixViewMode[]).map((mode) => (
                   <button
@@ -211,6 +211,7 @@ export const ScheduleMatrixToolbar = memo(function ScheduleMatrixToolbar({
           employeeTypes={employeeTypeList}
           employeeLevels={employeeLevelList}
         />
+        <RecordSettingsButton />
       </div>
     </div>
   );

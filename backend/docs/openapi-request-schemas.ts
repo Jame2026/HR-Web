@@ -94,6 +94,13 @@ export const requestSchemas: Record<string, unknown> = {
   'post /auth/admin/password-reset-requests': objectBody({ requestId: string, action: { type: 'string', enum: ['approve', 'reject'] }, note: string, redirectTo: string }, ['requestId', 'action']),
   'post /employees': employeeFormRequest,
   'put /attendance/employees/{employeeId}/schedule-template': objectBody({ templateId: { ...string, maxLength: 200, nullable: true } }, ['templateId']),
+  'put /attendance/schedule-matrix/override': {
+    oneOf: [
+      objectBody({ employeeId: uuid, date, kind: { type: 'string', enum: ['shift'] }, shiftId: uuid }, ['employeeId', 'date', 'kind', 'shiftId']),
+      objectBody({ employeeId: uuid, date, kind: { type: 'string', enum: ['off'] } }, ['employeeId', 'date', 'kind']),
+      objectBody({ employeeId: uuid, date, kind: { type: 'string', enum: ['clear'] } }, ['employeeId', 'date', 'kind']),
+    ],
+  },
   'post /employees/duplicate-check': objectBody({ excludeId: { ...uuid, nullable: true }, email: { type: 'string', maxLength: 320, nullable: true }, phone: { type: 'string', maxLength: 64, nullable: true }, employeeCode: { type: 'string', maxLength: 64, nullable: true } }),
   'post /employees/bulk-delete': objectBody({ ids: { type: 'array', minItems: 1, maxItems: 500, items: uuid } }, ['ids']),
   'post /onboarding/start': {

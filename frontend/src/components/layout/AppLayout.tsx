@@ -1,11 +1,11 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import BottomNav from "./BottomNav";
-import { SIDEBAR_WIDTH, SidebarProvider, useSidebar } from "./SidebarContext";
+import { SidebarProvider } from "./SidebarContext";
 import { useFCM } from "@/hooks/useFCM";
 import { useAuth, usePermissions, isBootstrapAdminEmail } from "@/features/auth";
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
@@ -36,7 +36,6 @@ function NotInDirectoryScreen() {
 
 function LayoutContent() {
   const location = useLocation();
-  const { collapsed } = useSidebar();
   const { user } = useAuth();
   bindSessionSnapshotsTo(user?.id ?? "");
   const { role, loading: permsLoading } = usePermissions();
@@ -56,8 +55,6 @@ function LayoutContent() {
     const timer = window.setTimeout(prefetch, 1500);
     return () => window.clearTimeout(timer);
   }, [permsLoading, location.pathname]);
-
-  const sidebarWidth = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
 
   // Enable panel left transitions only after the first paint so a panel never
   // animates its initial position across the screen.
@@ -85,10 +82,7 @@ function LayoutContent() {
   return (
     <div className="app-viewport-shell flex min-h-screen bg-background w-full max-w-full overflow-x-hidden">
       <Sidebar />
-      <div
-        className="app-content flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden transition-[margin] duration-300 ease-in-out motion-reduce:transition-none"
-        style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
-      >
+      <div className="app-content flex-1 flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden">
         <TopBar />
         <main
           id="main-content"

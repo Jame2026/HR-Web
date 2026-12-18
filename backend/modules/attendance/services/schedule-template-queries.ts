@@ -103,6 +103,10 @@ export function findEmployees(ids: string[]) {
   return prisma.employees.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { branch_id: true } });
 }
 
+export function findShiftForSchedule(id: string) {
+  return prisma.shifts.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true } });
+}
+
 export async function countForeignAssignments(templateId: string, branchId: string) {
   const rosters = await activeRosters(prisma, [templateId]);
   const employeeIds = rosters.get(templateId) ?? [];
@@ -141,10 +145,14 @@ export async function getScheduleMatrix(access: ModuleAccess, year: number, mont
       template_id: rosterOwner.get(employeeId) as string,
     }));
 
-  const [attendance, shifts, shiftAssignments] = await Promise.all([
+  const [attendance, shifts, shiftAssignments, scheduleOverrides] = await Promise.all([
     prisma.attendance_records.findMany({ where: { employee_id: { in: employeeIds }, date: { gte: from, lte: to }, deleted_at: null }, select: { id: true, employee_id: true, date: true, clock_in: true, clock_out: true, status: true, hours_worked: true } }),
     prisma.shifts.findMany({ where: { deleted_at: null, ...branchFilter }, select: { id: true, name: true, code: true, start_time: true, end_time: true, color: true, department: true, branch_id: true, notes: true, is_overnight: true, shift_date: true }, orderBy: { name: 'asc' } }),
     prisma.shift_assignments.findMany({ where: { employee_id: { in: employeeIds }, deleted_at: null }, select: { id: true, shift_id: true, employee_id: true, status: true } }),
+    prisma.attendance_schedule_overrides.findMany({
+      where: { employee_id: { in: employeeIds }, date: { gte: from, lte: to } },
+      select: { employee_id: true, date: true, state: true, shift_id: true, shift: { select: { deleted_at: true } } },
+    }),
   ]);
   return {
     employees,
@@ -152,6 +160,9 @@ export async function getScheduleMatrix(access: ModuleAccess, year: number, mont
     shifts: shifts.map((row) => ({ ...row, start_time: time(row.start_time), end_time: time(row.end_time), shift_date: day(row.shift_date) })),
     shiftAssignments,
     templateAssignments,
+    scheduleOverrides: scheduleOverrides
+      .filter((row) => row.state === 'off' || (row.shift_id && row.shift && !row.shift.deleted_at))
+      .map(({ employee_id, date, state, shift_id }) => ({ employee_id, date: day(date), state, shift_id })),
   };
 }
 

@@ -22,6 +22,7 @@ import {
   findMyRecords,
   findMyShifts,
   findScheduleEmployee,
+  findShiftForSchedule,
   findTemplate,
   getEmployeeTemplateId,
   getScheduleMatrix,
@@ -79,6 +80,7 @@ export class ScheduleTemplateService {
   readonly getEmployeeTemplateId = getEmployeeTemplateId;
   readonly findTemplate = findTemplate;
   readonly findEmployees = findEmployees;
+  readonly findShiftForSchedule = findShiftForSchedule;
   readonly countForeignAssignments = countForeignAssignments;
   readonly getScheduleMatrix = getScheduleMatrix;
   readonly findMyRecords = findMyRecords;
@@ -164,6 +166,34 @@ export class ScheduleTemplateService {
       const applied = selected && synced.some((template) => template.id === selected.id && uniqueIds(template.assigned_employee_ids).includes(employeeId));
       return { employee_id: employeeId, schedule_template_id: applied ? selected?.id ?? null : null };
     });
+  }
+
+  setScheduleOverride(
+    input:
+      | { employeeId: string; date: string; kind: 'shift'; shiftId: string }
+      | { employeeId: string; date: string; kind: 'off' }
+      | { employeeId: string; date: string; kind: 'clear' },
+    updatedBy: string | null,
+  ) {
+    const date = new Date(`${input.date}T00:00:00.000Z`);
+    if (input.kind === 'clear') {
+      return this.db.attendance_schedule_overrides.deleteMany({
+        where: { employee_id: input.employeeId, date },
+      }).then(() => ({ employee_id: input.employeeId, date: input.date, state: 'clear', shift_id: null }));
+    }
+    const data = input.kind === 'off'
+      ? { state: 'off', shift_id: null, updated_by: updatedBy }
+      : { state: 'shift', shift_id: input.shiftId, updated_by: updatedBy };
+    return this.db.attendance_schedule_overrides.upsert({
+      where: { employee_id_date: { employee_id: input.employeeId, date } },
+      create: { employee_id: input.employeeId, date, ...data },
+      update: data,
+    }).then((row) => ({
+      employee_id: row.employee_id,
+      date: input.date,
+      state: row.state,
+      shift_id: row.shift_id,
+    }));
   }
 
   /**

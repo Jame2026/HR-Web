@@ -30,6 +30,7 @@ router.put('/schedule-templates/:id/assignments', validateBody(z.object({ employ
 router.put('/schedule-templates/:id/status', validateBody(z.object({ status: z.enum(['Active', 'Disabled']) }).strict()), scheduleTemplateController.setTemplateStatus);
 router.delete('/schedule-templates/:id', scheduleTemplateController.deleteTemplate);
 router.get('/schedule-matrix', scheduleTemplateController.scheduleMatrix);
+router.put('/schedule-matrix/override', scheduleTemplateController.setScheduleOverride);
 router.get('/my-records', scheduleTemplateController.myRecords);
 router.get('/my-shifts', scheduleTemplateController.myShifts);
 

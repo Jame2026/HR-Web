@@ -2,15 +2,18 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useRef } from "react";
 import type { Employee } from "../../types";
 import { useCreateOvertime } from "../../hooks/useCreateOvertime";
+import { useOvertimeTypes } from "../../hooks/useOvertimeTypes";
 import { OvertimeEmployeeSection } from "./OvertimeEmployeeSection";
 import { OvertimeTypeInfoSection } from "./OvertimeTypeInfoSection";
 import { OvertimeAttachmentSection } from "./OvertimeAttachmentSection";
 import { OvertimeSummaryCard } from "./OvertimeSummaryCard";
 import { OvertimeApprovalSection } from "./OvertimeApprovalSection";
+import { DirectOvertimeForm } from "./DirectOvertimeForm";
 
 export interface CreateOvertimeFormProps {
   onBack: () => void;
   employees: Employee[];
+  initialDate?: string;
   initialEmployeeId?: string;
   isEmployeeFixed?: boolean;
   onSaved?: () => Promise<void> | void;
@@ -18,15 +21,35 @@ export interface CreateOvertimeFormProps {
   formMode?: "direct" | "request" | "request_for";
 }
 
-export const CreateOvertimeForm = memo(function CreateOvertimeForm({
+export const CreateOvertimeForm = memo(function CreateOvertimeForm(props: Readonly<CreateOvertimeFormProps>) {
+  const ui = useAppUiText();
+  const { types, failed } = useOvertimeTypes();
+  if (!types) {
+    return (
+      <div className="space-y-4 p-5">
+        <button type="button" className="rounded-lg border px-4 py-2" onClick={props.onBack}>{ui("Back")}</button>
+        <p role="status">{failed ? ui("An unexpected error occurred.") : ui("Loading...")}</p>
+      </div>
+    );
+  }
+  const typeNames = types.map(type => type.name);
+  if (!props.formMode || props.formMode === "direct") {
+    return <DirectOvertimeForm {...props} typeNames={typeNames} />;
+  }
+  return <OvertimeFormFields {...props} typeNames={typeNames} />;
+});
+
+function OvertimeFormFields({
+  typeNames,
   onBack,
   employees,
+  initialDate,
   initialEmployeeId,
   isEmployeeFixed = false,
   onSaved,
   activeBranchId,
   formMode = "direct",
-}: CreateOvertimeFormProps) {
+}: Readonly<CreateOvertimeFormProps & { typeNames: string[] }>) {
   const $ui = useAppUiText();
   const employeeDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -43,7 +66,8 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
     rejectionReason, setRejectionReason,
     approvalDate, setApprovalDate,
   } = useCreateOvertime({
-    employees, initialEmployeeId, isEmployeeFixed, onSaved, onBack, activeBranchId,
+    initialType: typeNames[0],
+    employees, initialDate, initialEmployeeId, isEmployeeFixed, onSaved, onBack, activeBranchId,
   });
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -110,6 +134,7 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
               />
 
               <OvertimeTypeInfoSection
+                typeNames={typeNames}
                 overtimeType={overtimeType}
                 setOvertimeType={setOvertimeType}
                 fromDate={fromDate}
@@ -180,4 +205,4 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm({
       </div>
     </div>
   );
-});
+}

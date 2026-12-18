@@ -138,7 +138,6 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
               dayNumber={col.dayNumber}
               cellData={emp.dailySchedules[col.dateString]}
               isHoliday={col.isHoliday}
-              isWeekend={col.isWeekend}
               rowBaseColor={rowBaseColor}
               onClick={onCellClick}
               onHover={onCellHover}

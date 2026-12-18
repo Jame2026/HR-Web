@@ -57,7 +57,7 @@ export class EmployeeController extends BaseController {
       const time = (value: Date | null) => value?.toISOString().slice(11, 19) ?? null;
       return this.ok(res, {
         ...employee, join_date: date(employee.join_date), start_date: date(employee.start_date), contract_effective_date: date(employee.contract_effective_date),
-        head_of_department: null, head_of_department_id: null, leave_approval_condition: null,
+        head_of_department_id: null, leave_approval_condition: null,
         branches: employee.branches ? { ...employee.branches, latitude: employee.branches.latitude == null ? null : Number(employee.branches.latitude), longitude: employee.branches.longitude == null ? null : Number(employee.branches.longitude), work_start_time: time(employee.branches.work_start_time), work_end_time: time(employee.branches.work_end_time) } : null,
         work_locations: employee.work_locations ? { ...employee.work_locations, work_start_time: time(employee.work_locations.work_start_time), work_end_time: time(employee.work_locations.work_end_time), break_start_time: time(employee.work_locations.break_start_time), break_end_time: time(employee.work_locations.break_end_time) } : null,
       });

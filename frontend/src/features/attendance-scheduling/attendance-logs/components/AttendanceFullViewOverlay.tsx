@@ -12,8 +12,6 @@ interface Props {
   loading: boolean;
   hasRecords: boolean;
   isPartnerBranchBlocked: boolean;
-  activeTab?: any;
-  dateRangeBounds: any;
   userBranchName?: string;
   userBranchId?: string | null;
   showTimeLogForm: boolean;
@@ -36,8 +34,6 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   loading,
   hasRecords,
   isPartnerBranchBlocked,
-  activeTab,
-  dateRangeBounds,
   userBranchName,
   userBranchId,
   showTimeLogForm,
@@ -62,14 +58,7 @@ export const AttendanceFullViewOverlay = memo(function AttendanceFullViewOverlay
   if (isPartnerBranchBlocked) {
     return (
       <div className="attendance-hub min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
-        <AttendanceHeader
-          activeTab={activeTab}
-          dateRangeBounds={dateRangeBounds}
-          canViewAll={false}
-          hasEmployee={false}
-
-          onOpenLogModal={() => {}}
-        />
+        <AttendanceHeader />
         <PartnerBranchPrivacyShield
           moduleName="Time & Attendance"
           userBranchName={userBranchName}

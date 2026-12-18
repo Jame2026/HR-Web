@@ -1,4 +1,5 @@
 import { useState, useEffect, memo } from "react";
+import { usePermissions } from "@/features/auth";
 import { ScheduleMatrixHoverTooltip, type HoveredCellState } from "./ScheduleMatrixHoverTooltip";
 import { useAttendanceScheduleMatrix } from "./useAttendanceScheduleMatrix";
 import { ScheduleMatrixHeader } from "./ScheduleMatrixHeader";
@@ -6,21 +7,19 @@ import { ScheduleMatrixToolbar } from "./ScheduleMatrixToolbar";
 import { ScheduleMatrixTable } from "./ScheduleMatrixTable";
 import { ScheduleMatrixNoSchedules } from "./ScheduleMatrixNoSchedules";
 import { ScheduleMatrixContextMenu, type ContextMenuTarget } from "./ScheduleMatrixContextMenu";
-import { ScheduleMatrixModalsContainer } from "./ScheduleMatrixModalsContainer";
 import type { MatrixViewMode } from "./types";
 
 interface AttendanceScheduleMatrixViewProps {
   onNavigateToTemplates?: () => void;
-  onNavigateToShifts?: () => void;
-  onViewModeChange?: (mode: string) => void;
   onViewAttendanceLog?: (target: ContextMenuTarget) => void;
 }
 
 export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatrixView({
   onNavigateToTemplates,
-  onViewModeChange,
   onViewAttendanceLog,
 }: AttendanceScheduleMatrixViewProps) {
+  const { can, isSuperAdmin } = usePermissions();
+  const canEditSchedule = isSuperAdmin || can("shifts");
   const {
     prevMonth,
     nextMonth,
@@ -60,15 +59,14 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
     toggleSelectAll,
     toggleSelectOne,
     loading,
+    rawEmployees,
+    availableShifts,
+    handleUpdateCell,
   } = useAttendanceScheduleMatrix();
 
   const [matrixViewMode, setMatrixViewMode] = useState<MatrixViewMode>("timesheet");
   const [hoveredCell, setHoveredCell] = useState<HoveredCellState | null>(null);
   const [contextMenu, setContextMenu] = useState<{ position: { x: number; y: number }; target: ContextMenuTarget } | null>(null);
-  const [logModalTarget, setLogModalTarget] = useState<ContextMenuTarget | null>(null);
-  const [leaveModal, setLeaveModal] = useState<{ target: ContextMenuTarget; mode: "self" | "for_employee" } | null>(null);
-  const [missionModal, setMissionModal] = useState<{ target: ContextMenuTarget; mode: "self" | "for_employee" } | null>(null);
-
   useEffect(() => {
     if (!hoveredCell) return;
     const dismiss = () => setHoveredCell(null);
@@ -86,6 +84,14 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
   const handleCellClick = (data: any) => {
     const currentCode = data.currentCode || data.code || "OFF";
     setContextMenu({ position: { x: data.x, y: data.y }, target: { ...data, currentCode } });
+  };
+
+  const updateScheduleCell = (
+    action: Parameters<typeof handleUpdateCell>[2]
+  ) => {
+    const target = contextMenu?.target;
+    if (!target) return;
+    handleUpdateCell(target.empId, target.dateString, action).catch(() => undefined);
   };
 
   return (
@@ -128,7 +134,6 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
         employeeLevelList={employeeLevelList}
         matrixViewMode={matrixViewMode}
         setMatrixViewMode={setMatrixViewMode}
-        onViewModeChange={onViewModeChange}
       />
 
       {activeTab === "schedules" ? (
@@ -156,28 +161,16 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
         position={contextMenu?.position || null}
         target={contextMenu?.target || null}
         onClose={() => setContextMenu(null)}
-        onViewAttendanceLog={() => {
-          if (contextMenu?.target) {
-            if (onViewAttendanceLog) onViewAttendanceLog(contextMenu.target);
-            else setLogModalTarget(contextMenu.target);
-          }
-        }}
-        onCreateLeave={(mode) => {
-          if (contextMenu?.target) setLeaveModal({ target: contextMenu.target, mode });
-        }}
-        onCreateMission={(mode) => {
-          if (contextMenu?.target) setMissionModal({ target: contextMenu.target, mode });
-        }}
+        showLog
+        employee={rawEmployees.find(employee => employee.id === contextMenu?.target.empId)}
+        onViewAttendanceLog={onViewAttendanceLog}
+        canEditSchedule={canEditSchedule}
+        availableShifts={availableShifts}
+        onSelectShift={(shiftId) => updateScheduleCell({ kind: "shift", shiftId })}
+        onSetDayOff={() => updateScheduleCell({ kind: "off" })}
+        onClearAssignment={() => updateScheduleCell({ kind: "clear" })}
       />
 
-      <ScheduleMatrixModalsContainer
-        logModalTarget={logModalTarget}
-        leaveModal={leaveModal}
-        missionModal={missionModal}
-        onCloseLog={() => setLogModalTarget(null)}
-        onCloseLeave={() => setLeaveModal(null)}
-        onCloseMission={() => setMissionModal(null)}
-      />
     </div>
   );
 });

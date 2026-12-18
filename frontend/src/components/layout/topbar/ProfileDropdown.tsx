@@ -45,7 +45,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
   const containerRef = useRef<HTMLDivElement>(null);
   useClickOutside([containerRef], () => onOpenChange(false));
   const { t, i18n } = useTranslation();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme, systemThemeMode } = useTheme();
   const [languagePending, setLanguagePending] = useState(false);
   const language = (i18n.resolvedLanguage?.split("-")[0] ?? "en") as "en" | "km";
 
@@ -119,17 +119,19 @@ const ProfileDropdown = memo(function ProfileDropdown({
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                toggleTheme();
-                close();
-              }}
-              className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-foreground hover:bg-accent transition-colors w-full text-left cursor-pointer"
-            >
-              <AppIcon className={`${isDark ? 'ri-sun-line' : 'ri-moon-line'} text-sm text-muted-foreground`} />
-              {t(isDark ? 'theme.toLight' : 'theme.toDark')}
-            </button>
+            {systemThemeMode === "both" && (
+              <button
+                type="button"
+                onClick={() => {
+                  toggleTheme();
+                  close();
+                }}
+                className="flex items-center gap-2.5 px-4 py-2 text-[13px] text-foreground hover:bg-accent transition-colors w-full text-left cursor-pointer"
+              >
+                <AppIcon className={`${isDark ? 'ri-sun-line' : 'ri-moon-line'} text-sm text-muted-foreground`} />
+                {t(isDark ? 'theme.toLight' : 'theme.toDark')}
+              </button>
+            )}
 
             {/* The topbar switcher is hidden below md, so the menu carries it here. */}
             <div className="px-4 py-2 md:hidden">

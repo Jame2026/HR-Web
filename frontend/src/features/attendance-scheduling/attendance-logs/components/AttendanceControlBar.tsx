@@ -1,4 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useStatusPreferences } from "./attendanceStatusPreferences";
+import { filterAttributes } from "./recordAppearance";
+import "./recordFilters.css";
 import { memo } from "react";
 import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
@@ -56,6 +59,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   scheduleTemplates = [],
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
+  const { filters } = useStatusPreferences();
   const hasAdvancedFilter = [
     filterBranch && filterBranch !== "all",
     filterDivision && filterDivision !== "all",
@@ -87,29 +91,29 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
     <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm max-sm:hidden">
       <div className="hidden flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:flex sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Attendance Records")}</h2>
-        <span className="text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="text-xs font-medium text-muted-foreground tabular-nums dark:text-slate-300">
           {$ui(filteredRecordsCount === 1 ? "{{value0}} record" : "{{value0}} records", { value0: filteredRecordsCount.toLocaleString() })}
         </span>
       </div>
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div {...filterAttributes(filters)} className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
           <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
             <i
               aria-hidden="true"
-              className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground"
+              className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground dark:text-slate-300"
             />
             <input
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               aria-label={$ui("Search name, notes")}
-              placeholder={$ui("Search name, notes")}
-              className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
+              placeholder={filters?.placeholder ?? $ui("Search name, notes")}
+              className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-input dark:bg-secondary dark:placeholder:text-slate-400 md:h-10"
             />
           </div>
 
-          <div className="hidden items-center gap-2 sm:flex sm:flex-wrap md:ml-auto">
+          <div className="record-filter-actions hidden items-center gap-2 sm:flex sm:flex-wrap md:ml-auto">
             <FilterDropdown
               label={$ui("Status")}
               value={filterStatus}
@@ -128,7 +132,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               todayYMD={todayYMD}
             />
             <FilterFlyoutMenu
-              buttonLabel="Filters"
+              buttonLabel={filters?.label ?? "Filters"}
               buttonClassName={`${filterTriggerClassName} md:min-w-0 shadow-none ${hasAdvancedFilter ? "border-primary text-primary" : ""}`}
               align="end"
               branches={branches}
@@ -167,7 +171,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
+                className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-secondary dark:hover:text-white md:h-10 md:rounded-lg"
               >
                 {$ui("Clear Filters")}
               </button>

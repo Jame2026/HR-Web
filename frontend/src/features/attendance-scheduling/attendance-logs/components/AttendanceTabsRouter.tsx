@@ -36,7 +36,6 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
     content = (
       <AttendanceScheduleMatrixView
         onNavigateToTemplates={() => onTabChange("schedule-templates")}
-        onNavigateToShifts={() => onTabChange("shifts")}
         onViewAttendanceLog={onViewAttendanceLog}
       />
     );

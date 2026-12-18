@@ -124,16 +124,16 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="h-9 gap-1.5 rounded-lg bg-card md:h-10 md:text-[13px]"
+        className="h-9 gap-1.5 rounded-lg bg-card text-foreground dark:border-input dark:bg-secondary dark:text-foreground dark:hover:bg-accent md:h-10 md:text-[13px]"
         title={$ui("Export Attendance Records")}
       >
         {exporting ? (
           <span className="w-3 h-3 border-2 border-primary dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
         ) : (
-          <i className="ri-download-line text-xs text-primary dark:text-blue-400" />
+          <i className="ri-download-line text-xs text-primary dark:text-blue-300" />
         )}
         <span>{exporting ? $ui("Exporting...") : $ui("Export")}</span>
-        <i className={`ri-arrow-down-s-line text-xs text-muted-foreground transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+        <i className={`ri-arrow-down-s-line text-xs text-muted-foreground dark:text-slate-300 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </Button>
 
       {open && (

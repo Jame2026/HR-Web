@@ -1,3 +1,4 @@
+import { useScheduleBadge } from "./useScheduleBadge";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { CellScheduleData } from "./types";
@@ -10,10 +11,21 @@ interface Props {
   dayNumber: number;
   cellData?: CellScheduleData;
   isHoliday: boolean;
-  isWeekend: boolean;
   rowBaseColor: string; // e.g. bg-[#C2410C]
   onClick: (data: any) => void;
   onHover: (data: any) => void;
+}
+
+function formatHours(hours: number | null | undefined, off: boolean) {
+  if (hours == null) return off ? "0" : "\u2014";
+  if (hours <= 0) return "0";
+  return hours.toFixed(Number.isInteger(hours) ? 0 : 2);
+}
+
+function deficitStyle(hasLost: boolean, dark: boolean) {
+  if (!hasLost) return dark ? "text-white/80" : "text-slate-500";
+  const border = dark ? "border-white/10" : "border-slate-900/5";
+  return "border-t bg-emerald-500 text-white " + border;
 }
 
 export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheetCell({
@@ -47,21 +59,13 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
     barTone = "bg-orange-400";
   }
 
-  const sText = isOff
-    ? "OFF"
-    : isLeave
-    ? leaveCode
-    : cellData?.scheduledHours != null
-    ? String(cellData.scheduledHours)
-    : "8";
+  const scheduled = leaveCode ?? String(cellData?.scheduledHours ?? 8);
+  const sText = isOff ? "OFF" : scheduled;
+  const cText = formatHours(cellData?.clockedHours, isOff);
+  const lText = formatHours(cellData?.lostHours, isOff);
+  const hasLost = (cellData?.lostHours ?? 0) > 0;
 
-  const cHours = cellData?.clockedHours;
-  const cText = cHours != null ? (cHours > 0 ? cHours.toFixed(cHours % 1 === 0 ? 0 : 2) : "0") : (isOff ? "0" : "—");
-
-  const lHours = cellData?.lostHours;
-  const hasLost = lHours != null && lHours > 0;
-  const lText = lHours != null ? (hasLost ? lHours.toFixed(lHours % 1 === 0 ? 0 : 2) : "0") : (isOff ? "0" : "—");
-
+  const badge = useScheduleBadge(cellData, Boolean(isHoliday));
   const handleClick = (clientX: number, clientY: number, cellEl?: HTMLElement | null) => {
     let x = clientX;
     let y = clientY;
@@ -90,11 +94,6 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
 
   return (
     <td
-      onClick={(e) => handleClick(e.clientX, e.clientY, e.currentTarget)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        handleClick(e.clientX, e.clientY, e.currentTarget);
-      }}
       onMouseEnter={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         onHover({
@@ -115,8 +114,8 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
         }`}
       >
         {/* Tier S: Scheduled */}
-        <div className="relative flex h-[18px] items-center justify-center px-1 text-[10px] font-bold tracking-tight">
-          {!isOff && !isLeave && (
+        <div style={badge} className="relative flex h-[18px] items-center justify-center px-1 text-[10px] font-bold tracking-tight">
+          {!badge && !isOff && !isLeave && (
             <span className={`absolute left-1 h-2.5 w-[2.5px] rounded-full ${barTone}`} />
           )}
           <span className="truncate">{$ui(sText)}</span>
@@ -134,18 +133,20 @@ export const ScheduleMatrixTimeSheetCell = memo(function ScheduleMatrixTimeSheet
         {/* Tier L: Lost / Late Deficit */}
         <div
           className={`h-[18px] flex items-center justify-center px-1 text-[10px] font-bold ${
-            hasLost
-              ? isDark
-                ? "border-t border-white/10 bg-emerald-500 text-white"
-                : "border-t border-slate-900/5 bg-emerald-500 text-white"
-              : isDark
-                ? "text-white/80"
-                : "text-slate-500"
+            deficitStyle(hasLost, isDark)
           }`}
         >
           <span>{$ui(lText)}</span>
         </div>
       </div>
+      <button type="button"
+        onClick={(e) => handleClick(e.clientX, e.clientY, e.currentTarget)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          handleClick(e.clientX, e.clientY, e.currentTarget);
+        }}
+        aria-haspopup="menu" aria-label={empName + " " + dateString + " " + (cellData?.shiftCode ?? "OFF")}
+        className="absolute inset-0 w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" />
     </td>
   );
 });

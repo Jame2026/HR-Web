@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useRef, useEffect } from "react";
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { computeDateRangeBounds } from "../hooks/attendanceDateRangeUtils";
 import type { DatePreset } from "../types";
 
 interface AttendanceDateRangeModalProps {
@@ -15,6 +17,7 @@ interface AttendanceDateRangeModalProps {
 }
 
 const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
+  { id: "all", label: "All time" },
   { id: "today", label: "Today" },
   { id: "last_week", label: "Last week" },
   { id: "this_week", label: "This week" },
@@ -68,8 +71,26 @@ export function AttendanceDateRangeModal({
   const currentLabel =
     PRESET_OPTIONS.find((opt) => opt.id === selectedPreset)?.label || "Custom";
 
+  const selectPreset = (nextPreset: DatePreset) => {
+    setSelectedPreset(nextPreset);
+    setIsDropdownOpen(false);
+    if (nextPreset === "custom_range") return;
+    const bounds = computeDateRangeBounds(nextPreset, todayYMD, undefined, customFrom, customTo);
+    if (bounds) {
+      setCustomFrom(bounds.start);
+      setCustomTo(bounds.end);
+    }
+  };
+
   const handleDone = () => {
-    onApply(selectedPreset, customFrom, customTo);
+    if (selectedPreset === "all") {
+      onApply("all", "", "");
+    } else {
+      let from = customFrom;
+      let to = customTo;
+      if (from && to && from > to) [from, to] = [to, from];
+      onApply(selectedPreset, from, to);
+    }
     onClose();
   };
 
@@ -106,10 +127,7 @@ export function AttendanceDateRangeModal({
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedPreset(opt.id);
-                      setIsDropdownOpen(false);
-                    }}
+                    onClick={() => selectPreset(opt.id)}
                     className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                       selectedPreset === opt.id
                         ? "bg-primary/10 font-semibold text-primary"
@@ -129,24 +147,26 @@ export function AttendanceDateRangeModal({
           <div className="pt-2 border-t border-border space-y-2">
             <p className="text-[11px] font-medium text-muted-foreground">{$ui("Select Custom Dates")}</p>
             <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("From")}</label>
-                <input
-                  type="date"
-                  value={customFrom}
-                  onChange={(e) => setCustomFrom(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("To")}</label>
-                <input
-                  type="date"
-                  value={customTo}
-                  onChange={(e) => setCustomTo(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
-                />
-              </div>
+                                <div>
+                    <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("From")}</label>
+                    <DatePickerDMY
+                      value={customFrom}
+                      onChange={setCustomFrom}
+                      ariaLabel="From"
+                      autoAdvance={false}
+                      className="w-full pl-2.5 pr-8 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">{$ui("To")}</label>
+                    <DatePickerDMY
+                      value={customTo}
+                      onChange={setCustomTo}
+                      ariaLabel="To"
+                      autoAdvance={false}
+                      className="w-full pl-2.5 pr-8 py-1.5 bg-muted border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-primary"
+                    />
+                  </div>
             </div>
           </div>
         )}

@@ -1,15 +1,41 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useContext, useState, useMemo, useCallback, useEffect } from "react";
 import { useBranchScope } from "@/context/BranchContext";
+import { ShiftCatalog } from "../attendance-logs/components/shifts-manager/useShiftsManager";
+import { useAttendanceScheduleOverrides } from "../attendance-logs/hooks/useAttendanceScheduleOverrides";
 import { attendanceCache } from "@/features/attendance-scheduling/attendance-logs/services/attendanceCacheService";
 import { todayYMD as getTodayYMD, toYMD } from "@/lib/date";
 import { DAY_NAMES_SHORT, CAMBODIA_OCTOBER_HOLIDAYS } from "./matrixConstants";
 import { useMatrixDataLoader } from "./useMatrixDataLoader";
 import { buildRosterRows } from "./matrixRosterBuilder";
-import { buildAvailableShiftList, deriveShiftCode } from "./matrixShiftHelper";
+import { resolveShiftCode } from "./matrixShiftHelper";
 import type { DayColumn, EmployeeRosterRow } from "./types";
+
+function filterValues(input: string, allowAll = true) {
+  if (allowAll && input === "all") return [];
+  return input.split(",").map(value => value.trim()).filter(Boolean);
+}
+
+function matchesAny(values: string[], match: (value: string) => boolean) {
+  return values.length === 0 || values.some(match);
+}
+
+function sameName(value: string, name?: string) {
+  return value.toLowerCase() === name?.toLowerCase();
+}
+
+function contractName(value: string) {
+  return value.toLowerCase().replaceAll(/[-_]/g, " ");
+}
+
+function matchesLocation(id: string, employee?: { default_work_location_id?: string; branch_id?: string; site?: string }) {
+  const location = employee?.default_work_location_id ?? "";
+  if (id.startsWith("site:")) return location === id.slice(5);
+  return location === id || employee?.branch_id === id || sameName(id, employee?.site);
+}
 
 export function useAttendanceScheduleMatrix() {
   const { targetBranch, isSuperAdmin, visibleBranches } = useBranchScope();
+  const catalog = useContext(ShiftCatalog);
 
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date(2026, 8, 1));
   const [activeTab, setActiveTab] = useState<"schedules" | "no_schedules">("schedules");
@@ -55,25 +81,23 @@ export function useAttendanceScheduleMatrix() {
     });
   }, []);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [manualCellOverrides, setManualCellOverrides] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem("hrm_matrix_cell_overrides_v1") || "{}"); } catch { return {}; }
-  });
 
   const {
     loading,
     rawEmployees,
     rawShifts,
-    rawTemplates,
     shiftAssignments,
+    scheduleOverrides: overrides,
+    setScheduleOverrides,
     templateAssignments,
     templatesById,
     attendanceRecords,
     loadMatrixData,
   } = useMatrixDataLoader(targetBranch, currentDate, isSuperAdmin);
 
-  const availableShifts = useMemo(() => {
-    return buildAvailableShiftList(rawShifts, rawTemplates);
-  }, [rawShifts, rawTemplates]);
+  const { scheduleOverrides, availableShifts, updateScheduleOverride: handleUpdateCell } = useAttendanceScheduleOverrides({
+    shifts: catalog?.catalogShifts ?? rawShifts, overrides, setScheduleOverrides,
+  });
 
   const shiftAssignmentsByEmpDate = useMemo(() => {
     const map: Record<string, string> = {};
@@ -82,13 +106,30 @@ export function useAttendanceScheduleMatrix() {
 
     shiftAssignments.forEach((a) => {
       const sh = shiftsById.get(a.shift_id);
-      if (sh && sh.shift_date) {
-        const code = deriveShiftCode(sh.name, sh.code, sh.start_time, sh.end_time);
-        map[`${a.employee_id}_${sh.shift_date}`] = code;
+      if (sh?.shift_date) {
+        map[`${a.employee_id}_${sh.shift_date}`] = resolveShiftCode(sh);
       }
     });
     return map;
   }, [rawShifts, shiftAssignments]);
+
+  const scheduleOverridesByEmpDate = useMemo(() => {
+    const map: Record<string, string> = {};
+    const shiftsById = new Map<string, any>();
+    rawShifts.forEach((s) => shiftsById.set(s.id, s));
+
+    catalog?.catalogShifts.forEach(shift => shiftsById.set(shift.id, shift));
+    scheduleOverrides.forEach((override) => {
+      const key = `${override.employee_id}_${override.date}`;
+      if (override.state === "off") {
+        map[key] = "OFF";
+      } else if (override.state === "shift" && override.shift_id) {
+        const shift = shiftsById.get(override.shift_id);
+        if (shift) map[key] = resolveShiftCode(shift);
+      }
+    });
+    return map;
+  }, [catalog?.catalogShifts, rawShifts, scheduleOverrides]);
 
   const prevMonth = useCallback(() => setCurrentDate((p) => new Date(p.getFullYear(), p.getMonth() - 1, 1)), []);
   const nextMonth = useCallback(() => setCurrentDate((p) => new Date(p.getFullYear(), p.getMonth() + 1, 1)), []);
@@ -130,6 +171,11 @@ export function useAttendanceScheduleMatrix() {
     return cols;
   }, [currentDate]);
 
+  const hoursByCode = useMemo(() => new Map(
+    catalog?.catalogShifts.filter(shift => shift.status !== "Disabled" && shift.total_work_hours > 0)
+      .map(shift => [resolveShiftCode(shift), Number(shift.total_work_hours)] as const)
+  ), [catalog?.catalogShifts]);
+
   const rosterRows: EmployeeRosterRow[] = useMemo(() => {
     return buildRosterRows({
       rawEmployees,
@@ -137,7 +183,8 @@ export function useAttendanceScheduleMatrix() {
       templatesById,
       dayColumns,
       attendanceRecords,
-      manualCellOverrides,
+      hoursByCode,
+      scheduleOverridesByEmpDate,
       shiftAssignmentsByEmpDate,
     });
   }, [
@@ -146,72 +193,34 @@ export function useAttendanceScheduleMatrix() {
     templatesById,
     dayColumns,
     attendanceRecords,
-    manualCellOverrides,
+    hoursByCode,
+    scheduleOverridesByEmpDate,
     shiftAssignmentsByEmpDate,
   ]);
 
   const filteredRoster = useMemo(() => {
-    return rosterRows.filter((row) => {
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const match =
-          row.name.toLowerCase().includes(q) ||
-          row.employeeCode.toLowerCase().includes(q) ||
-          row.role.toLowerCase().includes(q) ||
-          row.department.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      if (filterBranch) {
-        const branchList = filterBranch.split(",").map((s) => s.trim()).filter(Boolean);
-        if (branchList.length > 0) {
-          const emp = rawEmployees.find((e) => e.id === row.id);
-          const empBranchId = emp?.branch_id || "";
-          const empBranchName = (emp?.branches?.name || "").toLowerCase();
-          const matched = branchList.some((s) => empBranchId === s || empBranchName === s.toLowerCase());
-          if (!matched) return false;
-        }
-      }
-      if (filterDivision && filterDivision !== "all") {
-        const emp = rawEmployees.find((e) => e.id === row.id);
-        const divList = filterDivision.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean);
-        const empDiv = ((emp as any)?.division || "").toLowerCase();
-        if (divList.length > 0 && !divList.includes(empDiv)) return false;
-      }
-      if (filterDept && filterDept !== "all") {
-        const deptList = filterDept.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean);
-        if (deptList.length > 0 && !deptList.includes((row.department || "").toLowerCase())) return false;
-      }
-      if (filterWorkLocation && filterWorkLocation !== "all") {
-        const locList = filterWorkLocation.split(",").map((s) => s.trim()).filter(Boolean);
-        if (locList.length > 0) {
-          const emp = rawEmployees.find((e) => e.id === row.id);
-          const empLocId = emp?.default_work_location_id || "";
-          const empBranchId = emp?.branch_id || "";
-          const empSite = ((emp as any)?.site || "").toLowerCase();
-          const matched = locList.some((s) => {
-            if (s.startsWith("site:")) return empLocId === s.substring(5);
-            return empLocId === s || empBranchId === s || empSite === s.toLowerCase();
-          });
-          if (!matched) return false;
-        }
-      }
-      if (filterRole && filterRole !== "all") {
-        const roleList = filterRole.split(",").map((r) => r.trim().toLowerCase()).filter(Boolean);
-        if (roleList.length > 0 && !roleList.some((r) => (row.role || "").toLowerCase().includes(r))) return false;
-      }
-      if (filterEmploymentType && filterEmploymentType !== "all") {
-        const emp = rawEmployees.find((e) => e.id === row.id);
-        const typeList = filterEmploymentType.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
-        const empType = (emp?.employment_type || emp?.contract_type || "").toLowerCase().replace(/[-_]/g, " ");
-        if (typeList.length > 0 && !typeList.some((t) => empType.includes(t.replace(/[-_]/g, " ")))) return false;
-      }
-      if (filterEmployeeLevel) {
-        const emp = rawEmployees.find((e) => e.id === row.id);
-        const lvlList = filterEmployeeLevel.split(",").map((l) => l.trim().toLowerCase()).filter(Boolean);
-        const empLevel = (emp?.employee_level || "").toLowerCase();
-        if (lvlList.length > 0 && !lvlList.some((l) => empLevel.includes(l))) return false;
-      }
-      return true;
+    const query = search.trim() ? search.toLowerCase() : "";
+    const employees = new Map(rawEmployees.map(emp => [emp.id, emp]));
+    const branches = filterValues(filterBranch, false);
+    const locations = filterValues(filterWorkLocation);
+    const divisions = filterValues(filterDivision);
+    const departments = filterValues(filterDept);
+    const roles = filterValues(filterRole);
+    const contracts = filterValues(filterEmploymentType).map(contractName);
+    const levels = filterValues(filterEmployeeLevel, false);
+
+    return rosterRows.filter(row => {
+      const emp = employees.get(row.id);
+      const fields = [row.name, row.employeeCode, row.role, row.department];
+      if (!fields.some(field => field.toLowerCase().includes(query))) return false;
+      if (!matchesAny(branches, id => id === emp?.branch_id || sameName(id, emp?.branches?.name))) return false;
+      if (!matchesAny(locations, id => matchesLocation(id, emp))) return false;
+      if (!matchesAny(divisions, name => sameName(name, emp?.division))) return false;
+      if (!matchesAny(departments, name => sameName(name, row.department))) return false;
+      if (!matchesAny(roles, role => row.role.toLowerCase().includes(role.toLowerCase()))) return false;
+      const contract = contractName(emp?.employment_type || emp?.contract_type || "");
+      if (!matchesAny(contracts, name => contract.includes(name))) return false;
+      return matchesAny(levels, level => emp?.employee_level?.toLowerCase().includes(level.toLowerCase()));
     });
   }, [rosterRows, search, filterBranch, filterDivision, filterDept, filterWorkLocation, filterRole, filterEmploymentType, filterEmployeeLevel, rawEmployees]);
 
@@ -230,17 +239,7 @@ export function useAttendanceScheduleMatrix() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [rawEmployees]);
 
-  const handleUpdateCell = useCallback((employeeId: string, dateString: string, newShiftCode: string) => {
-    setManualCellOverrides((prev) => {
-      const next = { ...prev, [`${employeeId}_${dateString}`]: newShiftCode };
-      try {
-        localStorage.setItem("hrm_matrix_cell_overrides_v1", JSON.stringify(next));
-      } catch {
-        // ignore localStorage errors
-      }
-      return next;
-    });
-  }, []);
+
 
   const currentDisplayList = activeTab === "schedules" ? scheduledEmployees : unscheduledEmployees;
 
@@ -270,6 +269,7 @@ export function useAttendanceScheduleMatrix() {
     nextMonth,
     goToMonth,
     dayColumns,
+    rawEmployees,
     availableShifts,
     scheduledEmployees,
     unscheduledEmployees,

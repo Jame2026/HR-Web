@@ -17,7 +17,7 @@ export function deriveShiftCode(
   startTime?: string | null,
   endTime?: string | null
 ): string {
-  if (explicitCode && explicitCode.trim()) {
+  if (explicitCode?.trim()) {
     return explicitCode.trim().toUpperCase();
   }
 
@@ -47,90 +47,60 @@ export function deriveShiftCode(
   return trimmed ? trimmed.slice(0, 4).toUpperCase() : "SHIFT";
 }
 
-export function buildAvailableShiftList(
-  rawShifts: any[] = [],
-  scheduleTemplates: any[] = []
-): AvailableShiftItem[] {
-  const list: AvailableShiftItem[] = [
-    {
-      id: "OFF",
-      code: "OFF",
-      name: "Day Off",
-      label: "OFF - Day Off (Rest Day)",
-      timeDisplay: "Rest Day",
-      color: "#475569",
-      isOff: true,
-    },
-  ];
+export function parseShiftNotes(notes?: unknown): Record<string, any> {
+  if (!notes) return {};
+  if (typeof notes === "object") return notes as Record<string, any>;
+  if (typeof notes !== "string" || !notes.trim().startsWith("{")) return {};
+  try {
+    const parsed = JSON.parse(notes);
+    return parsed && typeof parsed === "object" ? parsed as Record<string, any> : {};
+  } catch {
+    return {};
+  }
+}
 
-  const seenCodes = new Set<string>(["OFF"]);
+/** Real shift definitions carry an explicit code; legacy dated calendar rows do not. */
+export function isShiftDefinition(shift: any): boolean {
+  if (!shift || typeof shift !== "object" || !shift.id) return false;
+  const meta = parseShiftNotes(shift.notes);
+  const explicitCode = meta.code || shift.code;
+  return typeof explicitCode === "string" && explicitCode.trim().length > 0;
+}
 
-  // Process real master shifts from database
+export function resolveShiftCode(shift: any): string {
+  const meta = parseShiftNotes(shift?.notes);
+  return deriveShiftCode(shift?.name, meta.code || shift?.code, shift?.start_time, shift?.end_time);
+}
+
+export function buildAvailableShiftList(rawShifts: any[] = []): AvailableShiftItem[] {
+  const list: AvailableShiftItem[] = [];
+  const seenCodes = new Set<string>();
+
   rawShifts.forEach((s) => {
-    let extra: any = {};
-    if (s.notes) {
-      try {
-        if (typeof s.notes === "object") extra = s.notes;
-        else if (typeof s.notes === "string" && s.notes.trim().startsWith("{")) {
-          extra = JSON.parse(s.notes);
-        }
-      } catch {
-        // text notes
-      }
-    }
+    if (!isShiftDefinition(s) || s.deleted_at || s.status === "Disabled") return;
 
-    const code = deriveShiftCode(
-      s.name,
-      s.code || extra.code,
-      s.start_time,
-      s.end_time
-    );
-
-    if (seenCodes.has(code)) return;
+    const meta = parseShiftNotes(s.notes);
+    const code = resolveShiftCode(s);
+    if (!code || code === "OFF" || seenCodes.has(code)) return;
     seenCodes.add(code);
 
     const timeStart = formatTime12(s.start_time);
     const timeEnd = formatTime12(s.end_time);
-    const timeDisplay =
-      extra.time_display ||
-      (timeStart && timeEnd ? `${timeStart} - ${timeEnd}` : "Flexible");
-
+    const timeDisplay = meta.time_display || s.time_display || (timeStart && timeEnd ? `${timeStart} - ${timeEnd}` : "Flexible");
     const cleanName = s.name?.replace(/^\(.*?\)\s*/, "").trim() || "Shift";
-    const label = `${code} - ${timeDisplay} (${cleanName})`;
 
     list.push({
-      id: s.id || `shift-${code}`,
+      id: s.id,
       code,
       name: cleanName,
-      label,
+      label: `${code} - ${timeDisplay} (${cleanName})`,
       timeDisplay,
       startTime: s.start_time,
       endTime: s.end_time,
-      color: s.color || extra.color || "#2563EB",
+      color: s.color || meta.color || "#2563EB",
       isOff: false,
     });
   });
 
-  // Extract any template shifts if not already present
-  scheduleTemplates.forEach((t) => {
-    if (t.days && typeof t.days === "object") {
-      Object.values(t.days).forEach((val) => {
-        const c = String(val || "").trim().toUpperCase();
-        if (c && !seenCodes.has(c)) {
-          seenCodes.add(c);
-          list.push({
-            id: `tmpl-${c}`,
-            code: c,
-            name: `${c} Shift`,
-            label: `${c} - Assigned Schedule Shift`,
-            timeDisplay: "Standard Hours",
-            color: "#2563EB",
-            isOff: c === "OFF",
-          });
-        }
-      });
-    }
-  });
-
-  return list;
+  return list.sort((a, b) => a.code.localeCompare(b.code));
 }

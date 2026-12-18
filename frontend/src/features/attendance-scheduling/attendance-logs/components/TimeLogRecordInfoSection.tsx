@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { AttendanceRecord } from "../types";
 import { STATUS_CONFIG } from "../constants";
 import { parseAttendanceNote } from "@/features/self-service/components/attendance/attendanceNote";
@@ -33,6 +33,30 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
     noteParts?.outside && { label: "Working Outside:", text: noteParts.outside },
     noteParts?.note && { label: "Note:", text: noteParts.note },
   ].filter(Boolean) as Array<{ label: string; text: string }>;
+
+  let statusBadge: ReactNode;
+  if (statusCfg && statusCfg.label !== "Present") {
+    statusBadge = (
+      <span
+        className={`px-2 py-0.5 rounded ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border} border font-bold text-[10px] shadow-2xs uppercase inline-flex items-center gap-1`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
+        {$ui(statusCfg.label)}
+      </span>
+    );
+  } else if (r.clock_in && !["ontime", "present"].includes(r.status?.toLowerCase() || "")) {
+    statusBadge = (
+      <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-bold text-[10px] shadow-2xs uppercase">
+        {r.status}
+      </span>
+    );
+  } else {
+    statusBadge = (
+      <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border font-bold text-[10px] shadow-2xs uppercase">
+        {r.status || $ui("Not Checked In")}
+      </span>
+    );
+  }
 
   return (
     <div className="space-y-2">
@@ -105,22 +129,7 @@ export const TimeLogRecordInfoSection = memo(function TimeLogRecordInfoSection({
 
           <div className="py-2.5 flex items-center">
             <span className="w-36 text-muted-foreground font-medium">{$ui("Status")}</span>
-            {statusCfg && statusCfg.label !== "Present" ? (
-              <span
-                className={`px-2 py-0.5 rounded ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border} border font-bold text-[10px] shadow-2xs uppercase inline-flex items-center gap-1`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
-                {$ui(statusCfg.label)}
-              </span>
-            ) : r.clock_in && !["ontime", "present"].includes(r.status?.toLowerCase() || "") ? (
-              <span className="px-2 py-0.5 rounded bg-emerald-500 text-white font-bold text-[10px] shadow-2xs uppercase">
-                {r.status}
-              </span>
-            ) : (
-              <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border font-bold text-[10px] shadow-2xs uppercase">
-                {r.status || $ui("Not Checked In")}
-              </span>
-            )}
+            {statusBadge}
           </div>
         </div>
       </div>

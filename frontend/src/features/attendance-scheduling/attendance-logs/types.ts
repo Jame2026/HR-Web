@@ -93,6 +93,29 @@ export interface AttendanceRecord {
   } | null;
 }
 
+export interface AttendanceScheduleShift {
+  id: string;
+  name: string;
+  code: string | null;
+  notes: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  color: string | null;
+  required_hours: number | null;
+  late_grace_minutes: number | null;
+  early_leave_grace_minutes: number | null;
+  time_table?: unknown;
+  is_overnight?: boolean | null;
+}
+
+export interface AttendanceScheduleOverride {
+  employee_id: string;
+  date: string;
+  state: "shift" | "off" | "clear";
+  shift_id: string | null;
+  shift?: AttendanceScheduleShift | null;
+}
+
 export interface NewRecordForm {
   employee_id: string;
   date: string;

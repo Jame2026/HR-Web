@@ -5,13 +5,40 @@ import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Employee } from "../types";
-import { OVERTIME_TYPES, type NewOvertimeForm, type OvertimeStatus } from "../types/overtimeTypes";
+import type { NewOvertimeForm, OvertimeStatus } from "../types/overtimeTypes";
 import { calcOvertimeHours, createOvertimeRecord } from "../services/overtimeService";
 import { matchAttendanceEmployee } from "../searchUtils";
 import { todayYMD } from "@/lib/date";
 
+export function useCanSubmitOvertime() {
+  const { role, isAdmin, can } = usePermissions();
+  const { isSuperAdmin, isBranchAdmin } = useBranchScope();
+  const { employee: currentEmp } = useMyEmployee();
+
+  const rName = (role?.name || "").trim().toLowerCase();
+  const empTitle = (currentEmp?.role || "").trim().toLowerCase();
+  const isManager =
+    rName !== "employee" &&
+    rName !== "staff" &&
+    empTitle !== "employee" &&
+    empTitle !== "staff" &&
+    (/manager|lead|director|chief|president|head\b/i.test(rName) ||
+      /manager|lead|director|supervisor|head\b/i.test(empTitle));
+
+  return isSuperAdmin ||
+    isAdmin ||
+    isBranchAdmin ||
+    role?.is_admin ||
+    role?.allowed_modules?.includes("*") ||
+    role?.allowed_modules?.includes("overtime") ||
+    can("overtime") ||
+    isManager;
+}
+
 interface UseCreateOvertimeProps {
+  initialType: string;
   employees: Employee[];
+  initialDate?: string;
   initialEmployeeId?: string;
   isEmployeeFixed?: boolean;
   onSaved?: () => Promise<void> | void;
@@ -20,23 +47,22 @@ interface UseCreateOvertimeProps {
 }
 
 export function useCreateOvertime({
+  initialType,
   employees,
+  initialDate,
   initialEmployeeId,
   onSaved,
   onBack,
   activeBranchId,
 }: UseCreateOvertimeProps) {
-  const { role, isAdmin, can } = usePermissions();
-  const { isSuperAdmin, isBranchAdmin } = useBranchScope();
-  const { employee: currentEmp } = useMyEmployee();
+  const canSubmit = useCanSubmitOvertime();
+  const today = initialDate ?? todayYMD();
 
-  const today = todayYMD();
-
-  const [employeeId, setEmployeeId] = useState<string>(initialEmployeeId || employees[0]?.id || "");
+  const [employeeId, setEmployeeId] = useState<string>(initialEmployeeId ?? employees[0]?.id ?? "");
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState("");
   const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
 
-  const [overtimeType, setOvertimeType] = useState<string>(OVERTIME_TYPES[0]);
+  const [overtimeType, setOvertimeType] = useState(initialType);
   const [fromDate, setFromDate] = useState<string>(today);
   const [toDate, setToDate] = useState<string>(today);
 
@@ -92,26 +118,7 @@ export function useCreateOvertime({
 
 
   const handleSave = useCallback(async () => {
-    const rName = (role?.name || "").trim().toLowerCase();
-    const empTitle = (currentEmp?.role || "").trim().toLowerCase();
-    const isManager =
-      rName !== "employee" &&
-      rName !== "staff" &&
-      empTitle !== "employee" &&
-      empTitle !== "staff" &&
-      (/manager|lead|director|chief|president|head\b/i.test(rName) ||
-        /manager|lead|director|supervisor|head\b/i.test(empTitle));
-
-    const canSubmit =
-      isSuperAdmin ||
-      isAdmin ||
-      isBranchAdmin ||
-      role?.is_admin ||
-      role?.allowed_modules?.includes("*") ||
-      role?.allowed_modules?.includes("overtime") ||
-      can("overtime") ||
-      isManager;
-
+    if (saving) return;
     if (!canSubmit) {
       toast(appUiText("Error"), appUiText("Employees cannot request overtime. Only Managers, BU Admins, and Super Admins can submit overtime."), "error");
       return;
@@ -171,7 +178,7 @@ export function useCreateOvertime({
   }, [
     employeeId, reason, calculatedHours, overtimeType, fromDate, toDate, timeIn24, timeOut24,
     breakMinutes, remark, selectedEmployee, activeBranchId, attachmentFile, onSaved, onBack,
-    role, isAdmin, isBranchAdmin, isSuperAdmin, can, currentEmp, approvalStatus, approverEmployeeId,
+    canSubmit, saving, approvalStatus, approverEmployeeId,
     rejectionReason, approvalDate,
   ]);
 

@@ -32,8 +32,8 @@ export function OvertimeTypeForm({
       </p>
 
       {/* Overtime Type Code */}
-      <div className="flex items-start gap-4 mb-3">
-        <label htmlFor={`${id}-code`} className="w-44 shrink-0 text-xs font-semibold text-foreground pt-2.5 text-right">{$ui("Overtime Type Code")}<span className="text-rose-400">*</span>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-4 mb-3">
+        <label htmlFor={`${id}-code`} className="sm:w-44 shrink-0 text-xs font-semibold text-foreground sm:pt-2.5 sm:text-right">{$ui("Overtime Type Code")}<span className="text-rose-400">*</span>
         </label>
         <input
           id={`${id}-code`}
@@ -41,27 +41,27 @@ export function OvertimeTypeForm({
           value={form.code}
           onChange={(e) => setForm({ ...form, code: e.target.value })}
           placeholder={$ui("Overtime Type Code")}
-          className="flex-1 px-3 py-2.5 bg-white border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors placeholder:text-gray-300"
+          className="min-w-0 w-full sm:flex-1 px-3 py-2.5 bg-card border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors placeholder:text-gray-300"
         />
       </div>
 
       {/* Overtime Type Name */}
-      <div className="flex items-start gap-4 mb-3">
-        <label htmlFor={`${id}-name`} className="w-44 shrink-0 text-xs font-semibold text-foreground pt-2.5 text-right">{$ui("Overtime Type Name")}<span className="text-rose-400">*</span>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-4 mb-3">
+        <label htmlFor={`${id}-name`} className="sm:w-44 shrink-0 text-xs font-semibold text-foreground sm:pt-2.5 sm:text-right">{$ui("Overtime Type Name")}<span className="text-rose-400">*</span>
         </label>
         <input
           id={`${id}-name`}
           type="text"
-          value={form.name}
+          maxLength={100} value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder={$ui("Overtime Type Name")}
-          className="flex-1 px-3 py-2.5 bg-white border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors placeholder:text-gray-300"
+          className="min-w-0 w-full sm:flex-1 px-3 py-2.5 bg-card border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors placeholder:text-gray-300"
         />
       </div>
 
       {/* Rate */}
-      <div className="flex items-start gap-4 mb-3">
-        <label htmlFor={`${id}-rate`} className="w-44 shrink-0 text-xs font-semibold text-foreground pt-2.5 text-right">{$ui("Rate")}<span className="text-rose-400">*</span>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-4 mb-3">
+        <label htmlFor={`${id}-rate`} className="sm:w-44 shrink-0 text-xs font-semibold text-foreground sm:pt-2.5 sm:text-right">{$ui("Rate")}<span className="text-rose-400">*</span>
         </label>
         <input
           id={`${id}-rate`}
@@ -71,20 +71,20 @@ export function OvertimeTypeForm({
           value={form.rate}
           onChange={(e) => setForm({ ...form, rate: Number.parseFloat(e.target.value) || 1 })}
           placeholder={$ui("Rate")}
-          className="flex-1 px-3 py-2.5 bg-white border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors"
+          className="min-w-0 w-full sm:flex-1 px-3 py-2.5 bg-card border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors"
         />
       </div>
 
       {/* Remark */}
-      <div className="flex items-start gap-4 mb-5">
-        <label htmlFor={`${id}-remark`} className="w-44 shrink-0 text-xs font-semibold text-foreground pt-2.5 text-right">{$ui("Remark")}</label>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-4 mb-5">
+        <label htmlFor={`${id}-remark`} className="sm:w-44 shrink-0 text-xs font-semibold text-foreground sm:pt-2.5 sm:text-right">{$ui("Remark")}</label>
         <textarea
           id={`${id}-remark`}
           value={form.remark}
           onChange={(e) => setForm({ ...form, remark: e.target.value })}
           placeholder={$ui("Remark")}
           rows={3}
-          className="flex-1 px-3 py-2.5 bg-white border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors resize-none placeholder:text-gray-300"
+          className="min-w-0 w-full sm:flex-1 px-3 py-2.5 bg-card border border-input rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary dark:focus:border-sky-500 transition-colors resize-none placeholder:text-gray-300"
         />
       </div>
 

@@ -3,7 +3,6 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
-import { LeaveApprovalFlowMovedNotice } from "./approval-flow/LeaveApprovalFlowMovedNotice";
 import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
 import { LeaveTypeTabContent } from "./LeaveTypeTabContent";
 import { LeavePlaceholderRuleTab } from "./LeavePlaceholderRuleTab";
@@ -31,7 +30,6 @@ type LeaveSystemTab =
   | "blackout_date"
   | "compensatory_rule"
   | "leave_hourly"
-  | "approval_flow"
   | "settings";
 
 const VALID_SETTINGS_TABS = new Set<LeaveSystemTab>([
@@ -40,7 +38,6 @@ const VALID_SETTINGS_TABS = new Set<LeaveSystemTab>([
   "blackout_date",
   "compensatory_rule",
   "leave_hourly",
-  "approval_flow",
   "settings",
 ]);
 
@@ -50,7 +47,6 @@ const LEAVE_SETTINGS_TABS: { id: LeaveSystemTab; label: string }[] = [
   { id: "blackout_date", label: "Blackout Date Rule" },
   { id: "compensatory_rule", label: "Compensatory Rule" },
   { id: "leave_hourly", label: "Leave Hourly Rule" },
-  { id: "approval_flow", label: "Approval Flow" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -233,12 +229,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         />
       )}
 
-      {/* TAB 6: APPROVAL FLOW */}
-      {activeTab === "approval_flow" && (
-        <LeaveApprovalFlowMovedNotice />
-      )}
-
-      {/* TAB 7: SETTINGS */}
+      {/* TAB 6: SETTINGS */}
       {activeTab === "settings" && (
         <div className="space-y-4 font-sans">
           <div className="bg-white rounded-xl border border-border shadow-xs overflow-visible">

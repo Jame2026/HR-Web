@@ -63,8 +63,8 @@
   html.dark input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
   html.dark select,
   html.dark textarea {
-    background-color: hsl(var(--card)) !important;
-    border-color: hsl(var(--border)) !important;
+    background-color: hsl(var(--secondary)) !important;
+    border-color: hsl(var(--input)) !important;
     color: #f8fafc !important;
   }
   html.dark input:focus,
@@ -75,7 +75,7 @@
   }
   html.dark input::placeholder,
   html.dark textarea::placeholder {
-    color: #64748b !important;
+    color: #94a3b8 !important;
   }
   html.dark input[type="checkbox"],
   html.dark input[type="radio"] {
@@ -89,13 +89,13 @@
   html.dark thead tr,
   html.dark thead th {
     background-color: hsl(var(--muted)) !important;
-    color: #94a3b8 !important;
+    color: #cbd5e1 !important;
     border-color: hsl(var(--border)) !important;
   }
   html.dark tbody tr {
     border-color: hsl(var(--border)) !important;
   }
-  html.dark tbody tr:hover {
+  html.dark tbody tr:hover:where(:not([data-no-row-hover])) {
     background-color: rgba(30, 41, 59, 0.45) !important;
   }
   html.dark tbody td {

@@ -715,6 +715,23 @@ model attendance_geofence_days {
   @@schema("public")
 }
 
+/// Per-employee day overrides for the attendance schedule matrix.
+/// state=off stores a rest day; state=shift references a real shift definition.
+model attendance_schedule_overrides {
+  employee_id String   @db.Uuid
+  date        DateTime @db.Date
+  state       String   @default("off")
+  shift_id    String?  @db.Uuid
+  updated_by  String?
+  updated_at  DateTime @updatedAt @db.Timestamptz(6)
+  employee    employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  shift       shifts?   @relation(fields: [shift_id], references: [id], onDelete: Cascade)
+
+  @@id([employee_id, date])
+  @@index([shift_id])
+  @@schema("public")
+}
+
 model attendance_records {
   id                                                        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   employee_id                                               String               @db.Uuid
@@ -1551,6 +1568,7 @@ model employee_settings {
 model employees {
   al_carry_forwards al_carry_forwards[]
   attendance_geofence_days attendance_geofence_days[]
+  attendance_schedule_overrides attendance_schedule_overrides[]
   id                                                               String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   first_name                                                       String
   last_name                                                        String
@@ -2765,6 +2783,7 @@ model shifts {
   must_mark_check_out       Boolean?             @default(true)
   is_overnight              Boolean?             @default(false)
   attendance_records        attendance_records[]
+  attendance_schedule_overrides attendance_schedule_overrides[]
   employees                 employees[]
   shift_assignments         shift_assignments[]
   branches                  branches?            @relation(fields: [branch_id], references: [id], onUpdate: NoAction)

@@ -1,4 +1,5 @@
 import { api, ApiClientError } from "@/shared/lib/apiClient";
+import type { AttendanceScheduleOverride } from "../types";
 
 export type AttendanceSettingKey = "schedule_templates" | "overtime_types";
 
@@ -67,13 +68,29 @@ export function scheduleTemplateErrorMessage(error: unknown): string {
   return "The schedule template could not be saved.";
 }
 
+export type ScheduleOverrideRecord = AttendanceScheduleOverride;
+
+export type ScheduleOverrideAction =
+  | { kind: "shift"; shiftId: string }
+  | { kind: "off" }
+  | { kind: "clear" };
+
+export type ScheduleOverrideRequest =
+  | { employeeId: string; date: string; kind: "shift"; shiftId: string }
+  | { employeeId: string; date: string; kind: "off" }
+  | { employeeId: string; date: string; kind: "clear" };
+
 export interface ScheduleMatrixData {
   employees: any[];
   attendance: any[];
   shifts: any[];
   shiftAssignments: any[];
   templateAssignments: any[];
+  scheduleOverrides?: ScheduleOverrideRecord[];
 }
 
 export const getScheduleMatrix = (month: string) =>
   api.get<ScheduleMatrixData>(`/attendance/schedule-matrix?month=${encodeURIComponent(month)}`);
+
+export const setScheduleMatrixOverride = (input: ScheduleOverrideRequest) =>
+  api.put<ScheduleOverrideRecord>("/attendance/schedule-matrix/override", input);

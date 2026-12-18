@@ -19,6 +19,19 @@ export interface MyEmployee {
   department: string | null;
   avatar_url: string | null;
   contract_type?: string | null;
+  position?: string | null;
+  division?: string | null;
+  site?: string | null;
+  bu_full_name?: string | null;
+  code_bu?: string | null;
+  employee_level?: string | null;
+  employment_type?: string | null;
+  hiring_status?: string | null;
+  status?: string | null;
+  line_manager?: string | null;
+  head_of_department?: string | null;
+  biometric_user_id?: string | null;
+  branches?: { id: string; name: string } | null;
   start_date?: string | null;
   join_date?: string | null;
   contract_effective_date?: string | null;
@@ -50,6 +63,19 @@ function toMyEmployee(data: CurrentUserEmployee): MyEmployee {
     department: data.department,
     avatar_url: data.avatar_url,
     contract_type: data.contract_type,
+    position: data.position,
+    division: data.division,
+    site: data.site,
+    bu_full_name: data.bu_full_name,
+    code_bu: data.code_bu,
+    employee_level: data.employee_level,
+    employment_type: data.employment_type,
+    hiring_status: data.hiring_status,
+    status: data.status,
+    line_manager: data.line_manager,
+    head_of_department: data.head_of_department,
+    biometric_user_id: data.biometric_user_id,
+    branches: data.branches ? { id: data.branches.id, name: data.branches.name } : null,
     start_date: data.start_date,
     join_date: data.join_date,
     contract_effective_date: data.contract_effective_date,

@@ -1,7 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { memo, useState, useEffect } from "react";
-import { getAttendanceSetting, saveAttendanceSetting } from "../../services/attendanceSettingsService";
+import { memo, useState } from "react";
+import { useOvertimeTypes } from "../../hooks/useOvertimeTypes";
+import * as Dialog from "@radix-ui/react-dialog";
+import { saveAttendanceSetting } from "../../services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
 import { OvertimeTypeForm, type OvertimeTypeEntry } from "./OvertimeTypeForm";
 import { OvertimeTypeRow } from "./OvertimeTypeRow";
@@ -14,14 +16,6 @@ interface OvertimeSettingsModalProps {
   canManage?: boolean;
 }
 
-const DEFAULT_TYPES: OvertimeTypeEntry[] = [
-  { code: "OT-STD", name: "Normal Overtime (1.5x)", rate: 1.5, remark: "" },
-  { code: "OT-WKD", name: "Weekend Overtime (2.0x)", rate: 2.0, remark: "" },
-  { code: "OT-HOL", name: "Holiday Overtime (2.0x)", rate: 2.0, remark: "" },
-  { code: "OT-NGT", name: "Night Shift Overtime (1.5x)", rate: 1.5, remark: "" },
-  { code: "OT-SPL", name: "Special Project Overtime (1.5x)", rate: 1.5, remark: "" },
-];
-
 const EMPTY_TYPE: OvertimeTypeEntry = { code: "", name: "", rate: 1.5, remark: "" };
 
 export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
@@ -30,23 +24,20 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
   canManage = true,
 }: OvertimeSettingsModalProps) {
   const $ui = useAppUiText();
-  const [types, setTypes] = useState<OvertimeTypeEntry[]>(DEFAULT_TYPES);
+  const { types, setTypes, failed } = useOvertimeTypes(isOpen);
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [form, setForm] = useState<OvertimeTypeEntry>(EMPTY_TYPE);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const load = async () => {
-      try {
-        const stored = await getAttendanceSetting<OvertimeTypeEntry>("overtime_types");
-        if (stored && stored.length > 0) setTypes(stored);
-      } catch {
-        // use defaults
-      }
-    };
-    load();
-  }, [isOpen]);
+  if (!isOpen) return null;
+  if (!types) {
+    return (
+      <div role="status" className="flex items-center gap-3 text-sm">
+        {failed ? $ui("An unexpected error occurred.") : $ui("Loading...")}
+        <button type="button" className="rounded-lg border px-3 py-2" onClick={onClose}>{$ui("Cancel")}</button>
+      </div>
+    );
+  }
 
   const handleAdd = () => {
     setForm(EMPTY_TYPE);
@@ -68,10 +59,16 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
       toast(appUiText("Error"), appUiText("Code and Name are required"), "error");
       return;
     }
+    if (types.some((type, index) => index !== editIndex &&
+      (type.code === form.code.trim() || type.name === form.name.trim()))) {
+      toast(appUiText("Error"), appUiText("Already exists"), "error");
+      return;
+    }
+    const entry = { ...form, code: form.code.trim(), name: form.name.trim() };
     if (editIndex === -1) {
-      setTypes((prev) => [...prev, form]);
+      setTypes((prev) => [...prev, entry]);
     } else if (editIndex !== null) {
-      setTypes((prev) => prev.map((t, i) => (i === editIndex ? form : t)));
+      setTypes((prev) => prev.map((t, i) => (i === editIndex ? entry : t)));
     }
     setEditIndex(null);
     setForm(EMPTY_TYPE);
@@ -81,25 +78,22 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
     setTypes((prev) => prev.filter((_, idx) => idx !== i));
   };
 
-  const handleSaveAll = async () => {
-    if (!canManage) return;
+  const handleSaveAll = () => {
+    if (!canManage || saving || !types.length || editIndex !== null) return;
     setSaving(true);
-    try {
-      await saveAttendanceSetting("overtime_types", types);
+    saveAttendanceSetting("overtime_types", types).then(() => {
       toast(appUiText("Success"), appUiText("Overtime types saved successfully"), "success");
       onClose();
-    } catch (err: any) {
+    }).catch(err => {
       toast(appUiText("Error"), err.message || appUiText("Failed to save"), "error");
-    } finally {
-      setSaving(false);
-    }
+    }).finally(() => setSaving(false));
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-border overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog.Root open onOpenChange={open => { if (!open && !saving) onClose(); }}>
+      <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/50" />
+      <Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[61] -translate-x-1/2 -translate-y-1/2 bg-card w-[calc(100%-2rem)] max-w-xl rounded-2xl shadow-2xl border border-border overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5">
@@ -107,11 +101,11 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
               <i className="ri-settings-3-line text-lg" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-foreground">{$ui("Overtime Type")}</h3>
+              <Dialog.Title className="text-sm font-bold text-foreground">{$ui("Overtime Type")}</Dialog.Title>
               <p className="text-[11px] text-muted-foreground">{$ui("Manage overtime types, rates and codes")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-1">
+          <button type="button" aria-label={$ui("Close")} disabled={saving} onClick={onClose} className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-1">
             <i className="ri-close-line text-xl" />
           </button>
         </div>
@@ -134,7 +128,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
               <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {types.length}{" "}{$ui("Overtime Type")}{types.length !== 1 ? "s" : ""}
               </p>
-              {canManage && editIndex === null && (
+              {canManage && !saving && editIndex === null && (
                 <button
                   type="button"
                   onClick={handleAdd}
@@ -152,7 +146,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
                   key={t.code}
                   item={t}
                   index={i}
-                  canManage={canManage}
+                  canManage={canManage && !saving}
                   isEditing={editIndex !== null}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
@@ -173,6 +167,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
             className="flex items-center gap-1.5 px-4 py-2 border border-input rounded-lg text-xs font-bold text-foreground hover:bg-accent cursor-pointer transition-colors"
           >
@@ -183,7 +178,7 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
             <button
               type="button"
               onClick={handleSaveAll}
-              disabled={saving}
+              disabled={saving || !types.length || editIndex !== null}
               className="flex items-center gap-1.5 px-5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <i className="ri-checkbox-circle-line" />
@@ -191,7 +186,8 @@ export const OvertimeSettingsModal = memo(function OvertimeSettingsModal({
             </button>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 });

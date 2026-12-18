@@ -1,6 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
-import { getScheduleMatrix, listLegacyScheduleTemplates } from "@/features/attendance-scheduling/attendance-logs/services/attendanceSettingsService";
+import {
+  getScheduleMatrix,
+  listLegacyScheduleTemplates,
+  type ScheduleOverrideRecord,
+} from "@/features/attendance-scheduling/attendance-logs/services/attendanceSettingsService";
 import { compareBiometricIds } from "@/lib/biometricUtils";
 import { getJobStatusBadge } from "@/features/employees-hr";
 
@@ -13,6 +17,7 @@ export function useMatrixDataLoader(_targetBranch: string | null, currentDate: D
   const [attendanceRecords, setAttendanceRecords] = useState<Record<string, any>>({});
   const [rawShifts, setRawShifts] = useState<any[]>([]);
   const [shiftAssignments, setShiftAssignments] = useState<any[]>([]);
+  const [scheduleOverrides, setScheduleOverrides] = useState<ScheduleOverrideRecord[]>([]);
 
   const loadMatrixData = useCallback(async () => {
     setLoading(true);
@@ -45,6 +50,7 @@ export function useMatrixDataLoader(_targetBranch: string | null, currentDate: D
       setRawEmployees(empList);
       setRawShifts(shiftRes.data || []);
       setShiftAssignments(shiftAssignRes.data || []);
+      setScheduleOverrides(matrix.scheduleOverrides || []);
 
       const allTemplates: any[] = [];
       if (sysRes.data?.value) {
@@ -122,6 +128,8 @@ export function useMatrixDataLoader(_targetBranch: string | null, currentDate: D
     rawShifts,
     rawTemplates,
     shiftAssignments,
+    scheduleOverrides,
+    setScheduleOverrides,
     templateAssignments,
     templatesById,
     attendanceRecords,

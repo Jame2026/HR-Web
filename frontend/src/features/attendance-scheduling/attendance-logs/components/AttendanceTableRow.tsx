@@ -1,6 +1,9 @@
+import { columnStyle } from "./recordAppearance";
+import { badgeStyle, useStatusPreferences, resolveBadgeStatus } from "./attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import type { AttendanceRecord, Employee } from "../types";
+import { CalendarDaysIcon } from "@heroicons/react/24/outline";
+import type { AttendanceRecord, AttendanceScheduleOverride, Employee } from "../types";
 import { formatDMY } from "../exports";
 import type { Holiday } from "@/features/leave-holidays";
 import type { ManagedShift } from "./shifts-manager/types";
@@ -9,6 +12,7 @@ import { attendanceRowCursor } from "../utils/attendanceCursor";
 import { AttendanceRowPunchCell } from "./AttendanceRowPunchCell";
 import { AttendanceRowActions } from "./AttendanceRowActions";
 import { AttendanceRowEmployeeCell } from "./AttendanceRowEmployeeCell";
+import { useMissionDay } from "../services/attendanceMissionDays";
 import { AttendanceStatusCell } from "./AttendanceStatusCell";
 import { BORDERED_STATUS_CLASS, NOT_WORKING_CHIP_CLASS, STATUS_CHIP_CLASS } from "./attendanceStatusChipStyles";
 import { resolveAttendanceRowStatus } from "../utils/attendanceRowStatus";
@@ -22,11 +26,13 @@ interface AttendanceTableRowProps {
   holidayMap?: Map<string, Holiday>;
   shifts?: ManagedShift[];
   scheduleTemplates?: ScheduleTemplate[];
+  scheduleOverride?: AttendanceScheduleOverride;
   todayYMD: string;
   onSelectRecord: (record: AttendanceRecord) => void;
   onEditRecord: (record: AttendanceRecord) => void;
   onDeleteRecord: (id: number | string) => void;
   onLogTimeForEmployee?: (employeeId: string) => void;
+  onOpenScheduleMenu?: (record: AttendanceRecord, position: { x: number; y: number }) => void;
 }
 
 function resolveLocationName(r: AttendanceRecord, emp: Employee | undefined): string {
@@ -72,39 +78,86 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   holidayMap,
   shifts = [],
   scheduleTemplates = [],
+  scheduleOverride,
   todayYMD,
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
   onLogTimeForEmployee,
+  onOpenScheduleMenu,
 }: AttendanceTableRowProps) {
   const $ui = useAppUiText();
+  const preferences = useStatusPreferences();
+  const { columns } = preferences;
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
   const {
     schedule: { shiftTitle, windows, totalShiftHours },
     hasClockIn, hasClockOut, isSunday, leave, clockedInDuringLeave, badges, isDayOff, isHolidayRow, isNonWorkingDay,
-  } = resolveAttendanceRowStatus(r, { shifts, scheduleTemplates, holidayMap, todayYMD });
+  } = resolveAttendanceRowStatus(r, { shifts, scheduleTemplates, scheduleOverride, holidayMap, todayYMD });
+  const mission = useMissionDay(r.employee_id, r.date);
+  const requestStatus = leave ? "Leave" : undefined;
+  const badgeStatus = mission ? "Mission" : resolveBadgeStatus(badges[0]?.label ?? "");
+  const status = requestStatus ?? badgeStatus;
+  const scheduleStyle = badgeStyle(status && preferences[status]);
+  const dayStatus = isDayOff ? "Not Working" : "Holiday";
   const nonWorkingDay = resolveNonWorkingDayDisplay(isDayOff, isHolidayRow, holidayMap?.get(r.date), $ui);
   const windowRepeatsTitle = windows.length === 1
     && withoutLeadingHourZeros(shiftTitle).endsWith(withoutLeadingHourZeros(`${windows[0].time_in} - ${windows[0].time_out}`));
   const locationName = resolveLocationName(r, emp);
 
   const sundayTint = isSunday ? " bg-blue-50/50 dark:bg-blue-950/15" : "";
-  const rowClassName = `hover:bg-accent${sundayTint}`;
+
+  const handleScheduleCellClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    onOpenScheduleMenu?.(r, { x: rect.left, y: rect.bottom + 4 });
+  };
+
+  const scheduleCellContent = nonWorkingDay ? (
+    <>
+      <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={nonWorkingDay.title}>
+        <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
+        <span style={scheduleStyle} className="truncate max-w-[200px]">{nonWorkingDay.title}</span>
+      </span>
+      <span style={badgeStyle(preferences[dayStatus])} className={`mt-1 ${STATUS_CHIP_CLASS} ${nonWorkingDay.chipClass}`}>
+        {preferences.labels?.[dayStatus] ?? nonWorkingDay.chipLabel}
+      </span>
+    </>
+  ) : (
+    <>
+      <span className="flex items-center gap-1.5 flex-wrap">
+        <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
+          <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
+          <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
+        </span>
+      </span>
+      <span className="block space-y-0.5 mt-1 text-[11px] text-foreground">
+        {!windowRepeatsTitle && windows.map((w, i) => (
+          <span key={w.id || i} className="flex items-center gap-1 leading-tight">
+            <i className="ri-time-line text-muted-foreground text-[10px] shrink-0" />
+            <span>{w.time_in} - {w.time_out}</span>
+          </span>
+        ))}
+        <span className="block text-[10px] font-medium text-muted-foreground leading-tight">
+          {$ui(Number(totalShiftHours).toFixed(2))}{$ui("Hours")}
+        </span>
+      </span>
+    </>
+  );
 
   return (
     <tr
-      className={`transition-colors border-b border-border text-xs ${rowClassName}`}
+      className={`border-b border-border text-xs${sundayTint}`}
+      data-no-row-hover
       style={{ cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
-      <td className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
+      <td style={columnStyle(columns?.["No."])} className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
         {index + 1}
       </td>
 
       <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
-        <p className="font-bold text-foreground text-xs">{dmy}</p>
+        <p style={columnStyle(columns?.Date)} className="font-bold text-foreground text-xs">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
           isSunday ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" : "bg-muted text-foreground border-border"
         }`}>
@@ -115,55 +168,38 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
+        <p style={columnStyle(columns?.Position)} className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
           {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
       </td>
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
+        <p style={columnStyle(columns?.Division)} className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
       </td>
 
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
+        <p style={columnStyle(columns?.Department)} className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-[150px] truncate" title={locationName}>
           <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
           <span className="truncate">{locationName}</span>
         </span>
       </td>
 
-      {nonWorkingDay ? (
       <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={nonWorkingDay.title}>
-          <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
-          <span className="truncate max-w-[200px]">{nonWorkingDay.title}</span>
-        </p>
-        <span className={`mt-1 ${STATUS_CHIP_CLASS} ${nonWorkingDay.chipClass}`}>
-          {nonWorkingDay.chipLabel}
-        </span>
+        {onOpenScheduleMenu ? (
+          <button
+            type="button"
+            onClick={handleScheduleCellClick}
+            aria-label={$ui("Edit Schedule")}
+            title={$ui("Edit Schedule")}
+            className="w-full text-left rounded-md cursor-pointer hover:bg-blue-50/60 dark:hover:bg-blue-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          >
+            {scheduleCellContent}
+          </button>
+        ) : scheduleCellContent}
       </td>
-      ) : (
-      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
-            <i className="ri-calendar-schedule-line text-primary dark:text-sky-400 text-xs shrink-0" />
-            <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
-          </p>
-        </div>
-        <div className="space-y-0.5 mt-1 text-[11px] text-foreground">
-          {!windowRepeatsTitle && windows.map((w, i) => (
-            <div key={w.id || i} className="flex items-center gap-1 leading-tight">
-              <i className="ri-time-line text-muted-foreground text-[10px] shrink-0" />
-              <span>{w.time_in} - {w.time_out}</span>
-            </div>
-          ))}
-          <p className="text-[10px] font-medium text-muted-foreground leading-tight">
-            {$ui(Number(totalShiftHours).toFixed(2))}{$ui("Hours")}</p>
-        </div>
-      </td>
-      )}
 
       <AttendanceRowPunchCell
         record={r}

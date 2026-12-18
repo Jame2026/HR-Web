@@ -80,6 +80,7 @@ const WORKFORCE_ITEMS: DrawerItem[] = [
       { path: "/leave", label: "Leaves", icon: "ri-calendar-event-line", module: "leave" },
       { path: "/missions", label: "Missions", icon: "ri-plane-line", module: "missions" },
       { path: "/attendance?view=time-requests", label: "Time Request", icon: "ri-time-line", module: "attendance" },
+      { path: "/overtime", label: "Overtime", icon: "ri-timer-line", module: "attendance" },
       { path: "/holidays", label: "Holidays", icon: "ri-sun-line", module: "leave-calendar" },
     ],
   },
