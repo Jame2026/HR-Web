@@ -1,3 +1,4 @@
+import { EmployeeAvatar } from "@/features/leave-holidays/leave/components/requests/EmployeeAvatar";
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { ApprovalReviewLink } from "./ApprovalReviewLink";
@@ -69,6 +70,26 @@ export function ApprovalFlowSummary({ id, refreshKey }: { id: string; refreshKey
   return <ApprovalProgressTable review={result.review} reviewId={id} />;
 }
 
+function ReviewerNames({ profiles, step, names }: {
+  profiles: ApprovalProgress["reviewerProfiles"]; step: number; names: string[];
+}) {
+  if (!profiles?.length) return <>{names.join(", ")}</>;
+  return <div className="space-y-2">
+    {names.flatMap(name => {
+      const matches = profiles.filter(profile => profile.step === step && profile.name === name);
+      return (matches.length ? matches : [undefined]).map((profile, index) => (
+        <div key={`${name}-${index}`} className="flex items-center gap-2.5">
+          <EmployeeAvatar employee={{ display_name: name, avatar_url: profile?.avatar_url }} size={40} />
+          <div className="leading-tight">
+            <div>{name}</div>
+            <div className="mt-px text-[11px] font-normal text-muted-foreground">{profile?.position?.trim() || "—"}</div>
+          </div>
+        </div>
+      ));
+    })}
+  </div>;
+}
+
 export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalProgress; reviewId?: string }) {
   const $ui = useUiText();
   const rows = expandApprovalDisplaySteps(review.stages);
@@ -83,7 +104,7 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
         <thead className="border-b border-border bg-muted font-semibold text-foreground">
           <tr>
             <th scope="col" className="w-12 px-3 py-2.5 text-center">{$ui("No.", { context: "row_number" })}</th>
-            <th scope="col" className="w-32 px-3 py-2.5">{$ui("Approval condition")}</th>
+            <th scope="col" className="w-44 min-w-44 whitespace-nowrap px-3 py-2.5">{$ui("Approval condition")}</th>
             <th scope="col" className="px-3 py-2.5">{$ui("Approver")}</th>
             <th scope="col" className="w-32 px-3 py-2.5">{$ui("Status")}</th>
             <th scope="col" className="w-40 px-3 py-2.5">{$ui("Date")}</th>
@@ -96,7 +117,9 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
             return <tr key={`${row.stageNumber}-${row.step}`} className={review.status === "pending" && review.currentStep === row.stageNumber ? "bg-amber-50/40 dark:bg-amber-950/20" : undefined}>
               <td className="px-3 py-2.5 text-center text-muted-foreground">{row.step}</td>
               <td className="px-3 py-2.5 font-bold"><span className={conditionTextClass(row.mode)}>{row.mode}</span></td>
-              <td className="px-3 py-2.5 font-medium text-foreground">{row.reviewers.join(", ")}</td>
+              <td className="px-3 py-2.5 font-medium text-foreground">
+                <ReviewerNames profiles={review.reviewerProfiles} step={row.stageNumber} names={row.reviewers} />
+              </td>
               <td className="px-3 py-2.5"><span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${status.tone}`}>{$ui(status.label)}</span></td>
               <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{status.at ? formatCambodiaDateTime(status.at) : "—"}</td>
               {reviewId && <td className="px-3 py-2.5 whitespace-pre-wrap break-words text-muted-foreground">{status.remark || "—"}</td>}
