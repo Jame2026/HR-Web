@@ -16,6 +16,8 @@ An enterprise-grade, multi-tenant Human Resource Management System (HRMS) built 
 
 ## Table of Contents
 
+**New developer?** Start with [prerequisites and access](#prerequisites--system-requirements), then follow the [local setup guide](#installation--quick-start).
+
 1. [Architectural Overview](#architectural-overview)
 2. [End-to-End Domain Matrix](#end-to-end-domain-matrix)
 3. [Cross-Module Business Workflows](#cross-module-business-workflows)
@@ -194,14 +196,14 @@ hrmsystem/
 │   ├── zkteco-sync-agent.mjs               # Biometric hardware sync agent
 │   ├── backup-db-to-s3.mjs                 # PostgreSQL S3 backup automation
 │   ├── restore-db-from-s3.mjs              # S3 backup restoration script
-│   ├── sync-branch-env.mjs                 # Cross-workspace environment synchronization
+│   ├── sync-branch-env.mjs                 # Docker settings for the local-testing branch
 │   ├── check-ui-translations.mjs           # i18n key parity checker
 │   └── count-lines.mjs                     # Line-count limit enforcement
 │
 ├── .agents/skills/                         # Agentic Engineering Skills (AI Tooling)
 ├── docker-compose.yaml                     # Production-grade hardened container stack
 ├── package.json                            # Root npm workspaces orchestrator
-└── .env.sample                             # Standardized environment template
+└── .env                                    # Local Vite settings (ignored by Git)
 ```
 
 ---
@@ -225,73 +227,133 @@ hrmsystem/
 
 ## Prerequisites & System Requirements
 
-- **Node.js**: `>= 20.0.0` (Node.js `24.x` recommended for native SQLite memory tools)
-- **npm**: `>= 10.0.0`
-- **PostgreSQL**: `>= 14.0` (Local or cloud managed via Supabase)
-- **S3 Compatible Storage**: AWS S3 or MinIO instance
+Use Git, **Node.js 24.x** (the version family used by the Docker build) and its bundled npm. Keep ports 3000 and 4000 available. The commands below work in PowerShell and Bash from the repository root after cloning.
 
----
+Before starting the API, ask the project maintainer for the following items through the team's private channel.
+
+- The branch to continue from and the latest task or pull request.
+- A dedicated development database with sanitized data, its application and direct PostgreSQL URLs, and a test account with the right branch and role. The API starts background workers that can update attendance and employee records. Keep both URLs off production.
+- Development storage or notification settings only if your task needs those integrations.
 
 ## Installation & Quick Start
 
-### 1. Clone the Repository
-```bash
+### 1. Clone and install
+
+```sh
 git clone https://github.com/OPSSolution/hrmsystem.git
 cd hrmsystem
+git branch --show-current
+node --version
+npm --version
 ```
 
-### 2. Install Monorepo Dependencies
-```bash
-npm install
+If work is already in progress, run `git fetch origin` and `git switch BRANCH_NAME` with the assigned branch name before installing. In an existing checkout, run `git status` first and preserve any local edits.
+
+```sh
+npm ci
 ```
 
-### 3. Setup Environment Variables
-Copy `.env.sample` to `.env` in the root directory:
-```bash
-cp .env.sample .env
-```
-Populate database credentials, Supabase keys, and S3 settings. Then sync the configuration across workspaces:
-```bash
-npm run sync:env
+The root [package.json](package.json) manages both workspaces. One install uses the committed lockfile for the frontend and backend.
+
+### 2. Configure local files
+
+Create **`.env`** beside the root `package.json` for browser settings. If the file already exists, merge only the settings you need. Vite exposes `VITE_*` values to the browser.
+
+```dotenv
+VITE_APP_URL=http://localhost:3000
+VITE_API_BASE_URL=/api/v1
 ```
 
-### 4. Database Setup & Prisma Generation
-```bash
-# Generate the Prisma Client
+Create **`backend/.env`** beside `backend/package.json` for the API and Prisma. Replace the three placeholders before continuing. Both URLs must point to the same development database.
+
+```dotenv
+NODE_ENV=development
+PORT=4000
+FRONTEND_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:3000
+DATABASE_URL="REPLACE_WITH_DEVELOPMENT_DATABASE_URL"
+DIRECT_URL="REPLACE_WITH_DIRECT_DEVELOPMENT_URL"
+AUTH_JWT_SECRET="REPLACE_WITH_LOCAL_SIGNING_SECRET"
+```
+
+For a standalone local API, generate a signing secret once and paste the result into `backend/.env`.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Both files are ignored by Git. Keep credentials out of commits, screenshots and frontend variables.
+
+### 3. Check the database
+
+Use the provisioned database for normal onboarding. The [Prisma schema](backend/prisma/schema.prisma) uses both `auth` and `public`. An [early migration](backend/prisma/migrations/20260714164757_auth_and_realtime/migration.sql) expects `auth.users` and the `supabase_realtime` publication to exist. A blank PostgreSQL database needs those prerequisites or a prepared development baseline.
+
+```sh
 npm --prefix backend run prisma:generate
-
-# Apply database migrations
-npm --prefix backend run prisma:migrate
+cd backend
+npx prisma migrate status
+cd ..
 ```
 
-### 5. Run Development Servers
-```bash
+Check the database name and host in the Prisma output. If the schema is up to date, continue. If only committed migrations are pending on **your own disposable development database**, run `npx prisma migrate deploy` from `backend/` and repeat the status check. For a shared database, missing migration history or diverged migrations, confirm the baseline with the maintainer before making changes. Avoid resets and seeds during onboarding.
+
+### 4. Start and verify
+
+```sh
 npm run dev
 ```
-- **Web Application**: [http://localhost:3000](http://localhost:3000)
-- **Backend API**: [http://localhost:4000/api/v1](http://localhost:4000/api/v1)
-- **Health Probe**: [http://localhost:4000/api/v1/health/ready](http://localhost:4000/api/v1/health/ready)
+
+Keep this terminal open. To debug each service separately, run `npm run dev:backend` and `npm run dev:frontend` in two terminals from the root. The backend regenerates Prisma Client before starting.
+
+| Check | Expected result |
+|---|---|
+| [API health](http://localhost:4000/health) | HTTP 200 and `healthy` confirm Express is running. |
+| [Database readiness](http://localhost:4000/health/ready) | HTTP 200, `ready` and `connected` confirm the database responds. |
+| [Vite proxy](http://localhost:3000/health/ready) | The same readiness response reaches the browser through Vite. |
+| [HRMS](http://localhost:3000) | Sign in with the test account and open the assigned module. Confirm the expected branch and role before editing records. |
+
+Stop the servers with Ctrl+C. Restart them after changing environment files.
+
+### 5. Continue development
+
+Start with the feature in [frontend/src/features](frontend/src/features) and its API in [backend/modules](backend/modules). For example, the Missions UI lives in [frontend/src/features/missions](frontend/src/features/missions). Check the existing service calls before changing a form or response shape.
+
+On subsequent checkouts, rerun `npm ci` when the lockfile changes and repeat the database check when migrations change. Before handing off work, run the relevant module tests and the following checks from the root.
+
+```sh
+npm run type:all
+npm run lint
+git diff --check
+git status --short
+```
+
+Include the branch, changes, checks run and any remaining setup or migration steps in your handoff.
+
+### Common setup problems
+
+| Symptom | What to check |
+|---|---|
+| Prisma cannot find a URL | Set both URLs in `backend/.env` and run Prisma from `backend/`. |
+| Health works but readiness returns 503 | Check database access, VPN requirements and the host in the application URL. An exported `DB_HOST` activates separate database settings. |
+| The UI cannot reach the API | [Vite](frontend/vite.config.ts) proxies `/api` and `/health` to port 4000. Clear any shell-wide `PORT` override and check which port Vite printed. |
+| Sign-in fails after changing configuration | Check `AUTH_JWT_SECRET`, restart the API and sign in again with the development account. |
+| Startup reports missing `local-testing` files | On that branch, obtain both ignored Docker configuration files described below. |
 
 ---
 
 ## Environment Configuration Reference
 
-The following environment variables are supported in `.env`:
+[Backend configuration](backend/config/env.ts) reads exported variables first, then `backend/.env`, then the root `.env`. Leave `DB_HOST` unset when using `DATABASE_URL`. The [frontend API client](frontend/src/shared/lib/apiClient.ts) defaults to `/api/v1`.
 
-| Variable | Description | Example / Default |
-|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection pooler URL (PgBouncer) | `postgresql://user:pass@host:6543/db?pgbouncer=true` |
-| `DIRECT_URL` | Direct PostgreSQL connection for Prisma migrations | `postgresql://user:pass@host:5432/db` |
-| `S3_ENDPOINT` | S3 API endpoint URL | `http://127.0.0.1:9000` |
-| `S3_PUBLIC_URL` | Public base URL for uploaded file assets | `http://127.0.0.1:9000/hrm-s3` |
-| `S3_BUCKET` | Target bucket name | `hrm-s3` |
-| `S3_ACCESS_KEY_ID` | Storage access key ID | `your-access-key` |
-| `S3_SECRET_ACCESS_KEY` | Storage secret access key | `your-secret-key` |
-| `TELEGRAM_BOT_TOKEN` | Bot API token for punch notifications | `123456789:ABCdefGhI...` |
-| `TELEGRAM_WEBHOOK_SECRET` | Secret token validating Telegram webhooks | `random-secret-string` |
-| `VITE_APP_URL` | Frontend public origin URL | `http://localhost:3000/` |
-| `VITE_PUBLIC_SUPABASE_URL` | Supabase project URL | `https://xxxx.supabase.co` |
-| `VITE_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anonymous API key | `eyJhbGciOi...` |
+The [branch helper](scripts/sync-branch-env.mjs) runs before `npm run dev`. Only on `local-testing`, it copies `.env.docker.local-testing` and `backend/.env.docker.local-testing` to `.env.docker.local` in their respective directories, overwriting those destinations. On other branches it leaves local files unchanged.
+
+Optional integrations use these backend settings. Keep real notification destinations disconnected during local testing.
+
+| Feature | Variables |
+|---|---|
+| S3-compatible storage | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` |
+| MinIO | `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`. Leave `S3_ENDPOINT` and `S3_BUCKET` unset to select MinIO. |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET` |
 
 ---
 
@@ -308,7 +370,7 @@ The following environment variables are supported in `.env`:
 | `npm run check:lines` | Verify that code files conform to project line-limit thresholds |
 | `npm run test:modules` | Run modular test runner across backend modules |
 | `npm run test:e2e:frontend` | Execute Playwright end-to-end tests |
-| `npm run sync:env` | Synchronize root `.env` to sub-workspaces |
+| `npm run sync:env` | Copy Docker environment files on the `local-testing` branch only |
 | `npm run zkteco:sync` | Start the ZKTeco biometric sync agent daemon |
 | `npm run backup:s3` | Execute automated PostgreSQL database backup to S3 |
 | `npm run restore:s3` | Restore database snapshot from S3 |
@@ -335,7 +397,7 @@ The following environment variables are supported in `.env`:
 | `npm run test:auth` | Run authentication test suite |
 | `npm run test:relations` | Run employee relations test suite |
 | `npm run prisma:generate` | Re-generate Prisma Client from `schema.prisma` |
-| `npm run prisma:migrate` | Execute pending database migrations |
+| `npm run prisma:migrate` | Run `prisma migrate dev` when authoring migrations on an isolated development database |
 | `npm run prisma:studio` | Launch Prisma Studio web visualizer |
 
 ---
