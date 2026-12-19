@@ -6,6 +6,8 @@ import { cacheResponse } from '../../../../middleware/cache.middleware.js';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { z } from 'zod';
+import { canReadRequests } from '../../../approval-flows/request-access.js';
+import { prisma } from '../../../../config/database.js';
 
 const router = Router();
 const label = z.string().trim().min(1).max(256);
@@ -37,6 +39,11 @@ const requireGlobalAdmin = referenceController.requireGlobalAdmin;
 
 // Master data accessible across authenticated sessions
 router.use(authenticate);
+router.get('/leave-record-viewers/me', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'private, no-store').json({ success: true, data: await canReadRequests(prisma, 'leave', req.user?.employeeId) });
+  } catch (error) { next(error); }
+});
 router.get('/work-schedule-settings', referenceController.getWorkScheduleSettings);
 router.get('/leave-hr-reviewers', referenceController.getLeaveHrReviewerSetting);
 router.put('/leave-hr-reviewers', validateBody(z.object({

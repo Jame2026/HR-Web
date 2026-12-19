@@ -1,4 +1,5 @@
 import { routeParam } from '../../../utils/route-param.js';
+import { canReadRequests } from '../../approval-flows/request-access.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { LeaveService, leaveService } from '../services/leave.service.js';
@@ -75,7 +76,7 @@ export class LeaveController extends BaseController {
         const leaveId = routeParam(req.params.id);
         const actorEmployeeId = req.user.employeeId;
         const note = req.body.note ?? '';
-        void recordLeaveDecisionSideEffects({
+        recordLeaveDecisionSideEffects({
           leaveId, action: result.action as 'endorse' | 'approve' | 'reject',
           actorEmployeeId, note,
         }).catch(() => {});
@@ -163,6 +164,7 @@ export class LeaveController extends BaseController {
         || leave.employee_id === actorId
         || (actorId && leave.employees.reports_to === actorId)
         || (actorId && leave.employees.line_manager === actorId));
+      if (!visible) visible = await canReadRequests(prisma, 'leave', actorId);
       if (!visible && req.user?.id) visible = await isLeaveFlowParticipant(prisma, leave.id, req.user.id);
       if (!visible && actorId && leave.status.toLowerCase() === 'pending') {
         visible = await canViewPendingDecision(leave.id, actorId, leave.days);
@@ -188,7 +190,11 @@ export class LeaveController extends BaseController {
       const includeDeleted = query.data.includeDeleted === 'true';
       if (includeDeleted && !global && !branchAccess) throw new ForbiddenError('Branch leave management access is required to view deleted leave records');
       const viewer = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null, isSuperAdmin: Boolean((await getModuleAccess(req, 'leave')).isSuperAdmin) };
-      if (global) return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted, viewer));
+      res.set('Cache-Control', 'private, no-store');
+      const extended = !includeDeleted && await canReadRequests(prisma, 'leave', employee?.id);
+      if (global || extended) {
+        return this.ok(res, await this.service.listLeaves(requestedBranch, requestedEmployees, includeDeleted, { ...viewer, canReadRequests: extended }));
+      }
       if (branchAccess && branchId) {
         if (requestedBranch && requestedBranch !== branchId) throw new ForbiddenError('You cannot access leave requests for this branch');
         return this.ok(res, await this.service.listLeaves(branchId, requestedEmployees, includeDeleted, viewer));

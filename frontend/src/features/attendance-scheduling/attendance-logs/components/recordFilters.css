@@ -34,3 +34,11 @@
 ) {
   border-color: var(--record-border);
 }
+
+[data-record-controls][data-size] .record-filter-actions > div > div.border.overflow-hidden button {
+  font-size: var(--record-size);
+}
+
+[data-column-size] :is(div, button, span, p) { font-size: inherit; }
+[data-column-weight] :is(div, button, span, p) { font-weight: inherit; }
+[data-column-color] :is(div, button, span, p):not([data-custom-status]) { color: inherit; }

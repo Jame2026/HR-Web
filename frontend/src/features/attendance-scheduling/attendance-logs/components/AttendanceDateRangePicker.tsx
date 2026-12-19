@@ -11,6 +11,7 @@ import {
 import { AttendanceDateRangeModal } from "./AttendanceDateRangeModal";
 
 interface AttendanceDateRangePickerProps {
+  emptyLabel?: string;
   filterDatePreset: DatePreset;
   setFilterDatePreset: (preset: DatePreset) => void;
   singleDate: string;
@@ -37,6 +38,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   setFromDate = () => {},
   toDate,
   setToDate = () => {},
+  emptyLabel,
   todayYMD = new Date().toISOString().split("T")[0],
   onPeriodShift,
   onApplyRange,
@@ -56,7 +58,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
 
   let displayDateStr = formatYMDToDMY(todayYMD);
   if (filterDatePreset === "all") {
-    displayDateStr = $ui("All Dates");
+    displayDateStr = emptyLabel ?? $ui("All Dates");
   } else if (currentBounds) {
     displayDateStr = currentBounds.start === currentBounds.end
       ? formatYMDToDMY(currentBounds.start)

@@ -1,3 +1,4 @@
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { useMemo, useState } from "react";
 import { groupMissions } from "../utils/missionGroups";
 import { useNavigate } from "react-router-dom";
@@ -60,7 +61,7 @@ export default function MissionsPage() {
   const pageEnd = Math.min(safePage * pageSize, totalRows);
   const pagedGroups = groups.slice(pageStart === 0 ? 0 : pageStart - 1, pageEnd);
 
-  return (
+  const content = (
     <div className="p-3 sm:p-4 lg:p-5 space-y-4 min-h-screen">
       {/* 1. Header with Missions Dropdown */}
       <MissionsHeader
@@ -138,4 +139,5 @@ export default function MissionsPage() {
       )}
     </div>
   );
+  return <RequestSettingsProvider module="mission">{content}</RequestSettingsProvider>;
 }

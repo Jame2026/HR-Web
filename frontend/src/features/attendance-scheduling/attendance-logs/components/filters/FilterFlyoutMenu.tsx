@@ -17,7 +17,16 @@ type DraftFilters = Record<ActiveCategory, Set<string>>;
 const parseSet = (val?: string) =>
   new Set(val && val !== "all" ? val.split(",").map((s) => s.trim()).filter(Boolean) : []);
 
-export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
+export const FilterFlyoutMenu = memo(function FilterFlyoutMenu(props: Readonly<FilterFlyoutMenuProps>) {
+  const optionsMap = useAllFilterFlyoutOptions({
+    branches: props.branches ?? [], workLocations: props.workLocations ?? [],
+    divisions: props.divisions ?? [], depts: props.depts ?? [], positions: props.positions ?? [],
+    employeeTypes: props.employeeTypes ?? [], employeeLevels: props.employeeLevels ?? [],
+  });
+  return <EmployeeFilterMenu {...props} optionsMap={optionsMap} />;
+});
+
+export const EmployeeFilterMenu = memo(function EmployeeFilterMenu({
   buttonLabel = "Filter",
   buttonClassName,
   align = "start",
@@ -36,16 +45,10 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
   setFilterEmploymentType = () => {},
   filterEmployeeLevel = "",
   setFilterEmployeeLevel = () => {},
-  branches = [],
-  workLocations = [],
-  divisions = [],
-  depts = [],
-  positions = [],
-  employeeTypes = [],
-  employeeLevels = [],
+  optionsMap,
   onOpenChange,
-}: FilterFlyoutMenuProps) {
-  const { hiddenFilters } = useStatusPreferences();
+}: Readonly<FilterFlyoutMenuProps & { optionsMap: Record<ActiveCategory, FilterOptionItem[]> }>) {
+  const { hiddenFilters, filters } = useStatusPreferences();
   useEffect(() => {
     if (!hiddenFilters) return;
     const controls: Record<ActiveCategory, [string, (value: string) => void, string]> = {
@@ -57,23 +60,23 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
       employee_type: [filterEmploymentType, setFilterEmploymentType, "all"],
       employee_level: [filterEmployeeLevel, setFilterEmployeeLevel, ""],
     };
+    if (onApplyFilters) {
+      if (!hiddenFilters.some(id => controls[id][0] !== controls[id][2])) return;
+      const current = (id: ActiveCategory) => controls[id][hiddenFilters.includes(id) ? 2 : 0];
+      onApplyFilters({
+        branch: current("bu"), workLocation: current("site"), division: current("division"),
+        department: current("department"), role: current("position"),
+        employmentType: current("employee_type"), employeeLevel: current("employee_level"),
+      });
+      return;
+    }
     for (const id of hiddenFilters) {
       const [value, setValue, fallback] = controls[id];
       if (value !== fallback) setValue(fallback);
     }
-  }, [hiddenFilters, filterBranch, filterWorkLocation, filterDivision, filterDepartment, filterRole,
+  }, [onApplyFilters, hiddenFilters, filterBranch, filterWorkLocation, filterDivision, filterDepartment, filterRole,
     filterEmploymentType, filterEmployeeLevel, setFilterBranch, setFilterWorkLocation, setFilterDivision,
     setFilterDepartment, setFilterRole, setFilterEmploymentType, setFilterEmployeeLevel]);
-
-  const optionsMap = useAllFilterFlyoutOptions({
-    branches,
-    workLocations,
-    divisions,
-    depts,
-    positions,
-    employeeTypes,
-    employeeLevels,
-  });
 
   const [draftFilters, setDraftFilters] = useState<DraftFilters>(() => ({
     bu: parseSet(filterBranch),
@@ -199,7 +202,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
       const items = optionsMap[cat.id] || [];
       return {
         id: cat.id,
-        label: cat.label,
+        label: filters?.categoryLabels?.[cat.id] ?? cat.label,
         items,
         selectedSet: draftFilters[cat.id],
         count: draftFilters[cat.id].size,
@@ -208,7 +211,7 @@ export const FilterFlyoutMenu = memo(function FilterFlyoutMenu({
         onReset: () => handleResetCategory(cat.id),
       };
     });
-  }, [hiddenFilters, optionsMap, draftFilters, handleToggleItem, handleToggleAll, handleResetCategory]);
+  }, [filters?.categoryLabels, hiddenFilters, optionsMap, draftFilters, handleToggleItem, handleToggleAll, handleResetCategory]);
 
   if (!categories.length) return null;
   return (

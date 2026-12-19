@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import type { ApprovalAssignment, ApprovalFlow, ApprovalSettings } from "./types";
 
-export type SettingsTab = "flows" | "assignments" | "modules";
+export type SettingsTab = "flows" | "assignments" | "modules" | "reviewers";
 export type FlowCondition = "AND" | "OR";
 
 const newAssignment: ApprovalAssignment = {
@@ -20,15 +20,14 @@ export function useApprovalSettingsUrl(settings?: ApprovalSettings) {
   const flowId = params.get("flowId");
   const createCondition: FlowCondition = params.get("condition") === "OR" ? "OR" : "AND";
   const tabParam = params.get("tab");
-  const tab: SettingsTab = form === "create" || form === "edit" ? "flows"
-    : tabParam === "assignments" || tabParam === "modules" ? tabParam : "flows";
+  const requestedTab = tabParam === "assignments" || tabParam === "modules" || tabParam === "reviewers" ? tabParam : "flows";
+  const tab: SettingsTab = form === "create" || form === "edit" ? "flows" : requestedTab;
   const assignmentParam = tab === "assignments" ? params.get("assignment") : null;
   const assignment = assignmentParam === "new" ? newAssignment
-    : assignmentParam ? settings?.assignments.find(item => item.id === assignmentParam) : undefined;
+    : settings?.assignments.find(item => item.id === assignmentParam);
   const moduleParam = tab === "modules" ? params.get("module") : null;
-  const flow = form === "create" ? newFlow : form === "edit" && flowId
-    ? settings?.flows.find(item => item.id === flowId)
-    : undefined;
+  const editingFlow = form === "edit" && flowId ? settings?.flows.find(item => item.id === flowId) : undefined;
+  const flow = form === "create" ? newFlow : editingFlow;
 
   /** Opens the flow editor ("create" with a condition, or "edit" with an id), or closes it with null. */
   function setFlowForm(

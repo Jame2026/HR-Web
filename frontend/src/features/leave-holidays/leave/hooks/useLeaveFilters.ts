@@ -3,21 +3,63 @@ import { useSearchParams } from "react-router-dom";
 import type { LeaveRequest, Employee } from "../types";
 import { getLeaveEmployeeName } from "../utils/leaveDisplayUtils";
 
-function selectedFilterValues(value: string): string[] {
-  if (!value || value === "all") return [];
-  return value
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
+import { useBranchScope } from "@/context/BranchContext";
+import type { ActiveCategory, FilterOptionItem } from "@/features/attendance-scheduling/attendance-logs/components/filters/filterFlyoutTypes";
+import { EMPTY_EMPLOYEE_FILTERS, type EmployeeFilters } from "@/features/attendance-scheduling/attendance-logs/components/time-requests/timeRequestFilters";
+
+const categories: Record<ActiveCategory, keyof EmployeeFilters> = {
+  bu: "branch", site: "workLocation", division: "division", department: "department",
+  position: "role", employee_type: "employmentType", employee_level: "employeeLevel",
+};
+
+function employeeValues(employee: Partial<Omit<Employee, "branch_id">> & { branch_id?: string | null }, branches: Map<string, string>) {
+  return {
+    bu: employee.bu_full_name || branches.get(employee.branch_id ?? "") || employee.code_bu,
+    site: employee.site, division: employee.division, department: employee.department,
+    position: employee.position || employee.role,
+    employee_type: employee.employment_type || employee.contract_type,
+    employee_level: employee.employee_level,
+  };
 }
 
-function uniqueSorted(values: (string | null | undefined)[]): string[] {
-  const set = new Set<string>();
-  values.forEach((value) => {
-    const normalized = String(value ?? "").trim();
-    if (normalized) set.add(normalized);
+// The shared menu serializes IDs with commas. BU names can contain commas.
+function optionId(label: string) {
+  return "leave-" + encodeURIComponent(label.trim().toLowerCase());
+}
+
+function buildEmployeeMenu(employees: Employee[], requests: LeaveRequest[], branches: Map<string, string>) {
+  const values = new Map(employees.map(employee => [employee.id, employeeValues(employee, branches)]));
+  // Reviewers can receive scoped leave requests without a separate team directory.
+  for (const request of requests) {
+    if (request.employees && !values.has(request.employee_id)) {
+      values.set(request.employee_id, employeeValues(request.employees, branches));
+    }
+  }
+  const options = {} as Record<ActiveCategory, FilterOptionItem[]>;
+  for (const category of Object.keys(categories) as ActiveCategory[]) {
+    const unique = new Map<string, string>();
+    for (const row of values.values()) {
+      const label = row[category]?.trim();
+      if (label) unique.set(optionId(label), label);
+    }
+    options[category] = Array.from(unique, ([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+  return { values, options };
+}
+
+function activeSelections(filters: EmployeeFilters) {
+  return (Object.keys(categories) as ActiveCategory[]).flatMap(category => {
+    const value = filters[categories[category]];
+    return value && value !== "all" ? [{ category, ids: new Set(value.split(",")) }] : [];
   });
-  return Array.from(set).sort((left, right) => left.localeCompare(right));
+}
+
+export interface LeaveEmployeeMenu {
+  options: Record<ActiveCategory, FilterOptionItem[]>;
+  filters: EmployeeFilters;
+  active: boolean;
+  change: (filters: EmployeeFilters) => void;
 }
 
 export function useLeaveFilters(
@@ -38,15 +80,16 @@ export function useLeaveFilters(
   }, []);
   const [leaveTypeFilter, setLeaveTypeFilter] = useState("all");
   const [employeeFilter, setEmployeeFilter] = useState("all");
-  const [buFilter, setBuFilter] = useState("");
-  const [siteFilter, setSiteFilter] = useState("all");
-  const [divisionFilter, setDivisionFilter] = useState("");
-  const [positionFilter, setPositionFilter] = useState("");
+  const [employeeFilters, setEmployeeFilters] = useState(EMPTY_EMPLOYEE_FILTERS);
+  const { visibleBranches } = useBranchScope();
+  const menu = useMemo(() => buildEmployeeMenu(employees, requests,
+    new Map(visibleBranches.map(branch => [branch.id, branch.name]))), [employees, requests, visibleBranches]);
+  const selections = useMemo(() => activeSelections(employeeFilters), [employeeFilters]);
 
   // Pagination
   const [pageSize, setPageSize] = useState(10);
   const parsedPage = parseInt(searchParams.get("page") || "1", 10);
-  const [page, setPageState] = useState<number>(!isNaN(parsedPage) && parsedPage > 0 ? parsedPage : 1);
+  const [pageState, setPageState] = useState<number>(!isNaN(parsedPage) && parsedPage > 0 ? parsedPage : 1);
 
   const [, setSearchParams] = useSearchParams();
   const setPage = useCallback((newPageOrFn: number | ((prev: number) => number)) => {
@@ -97,18 +140,6 @@ export function useLeaveFilters(
     // Only inspect requests already returned within the user's authorized scope.
   }, [highlightId, searchParams, requests, pageSize, onInspectRequest, setPage]);
 
-  const buOptions = useMemo(() => uniqueSorted(employees.map((e) => e.bu_full_name)), [employees]);
-  const siteOptions = useMemo(() => uniqueSorted(employees.map((e) => e.site)), [employees]);
-  const divisions = useMemo(() => uniqueSorted(employees.map((e) => e.division)), [employees]);
-  const positions = useMemo(
-    () => uniqueSorted(employees.map((e) => e.position || e.role)),
-    [employees]
-  );
-  const employeeIndex = useMemo(
-    () => new Map(employees.map((employee) => [employee.id, employee])),
-    [employees]
-  );
-
   // One entry per employee that actually has a request, so the list stays short.
   const employeeOptions = useMemo(() => {
     const ids = new Set(requests.map((request) => request.employee_id));
@@ -119,30 +150,14 @@ export function useLeaveFilters(
   }, [employees, requests]);
 
   const filteredRequests = useMemo(() => {
-    const buSelected = selectedFilterValues(buFilter);
-    const siteSelected = selectedFilterValues(siteFilter);
-    const divisionSelected = selectedFilterValues(divisionFilter);
-    const positionSelected = selectedFilterValues(positionFilter);
     return requests.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (leaveTypeFilter !== "all" && r.leave_type !== leaveTypeFilter) return false;
       if (employeeFilter !== "all" && r.employee_id !== employeeFilter) return false;
       if (dateFrom && r.end_date < dateFrom) return false;
       if (dateTo && r.start_date > dateTo) return false;
-      const record = employeeIndex.get(r.employee_id);
-      if (buSelected.length > 0 && !buSelected.includes((record?.bu_full_name || "").toLowerCase())) return false;
-      if (siteSelected.length > 0 && !siteSelected.includes((record?.site || "").toLowerCase())) return false;
-      if (divisionSelected.length > 0 && !divisionSelected.includes((record?.division || "").toLowerCase())) return false;
-      if (positionSelected.length > 0) {
-        const role = (r.employees?.role || record?.role || "").toLowerCase();
-        const position = (record?.position || "").toLowerCase();
-        const matchesPosition = positionSelected.some(
-          (selected) =>
-            (role !== "" && (role === selected || role.includes(selected))) ||
-            (position !== "" && (position === selected || position.includes(selected)))
-        );
-        if (!matchesPosition) return false;
-      }
+      const values = menu.values.get(r.employee_id);
+      if (!selections.every(({ category, ids }) => ids.has(optionId(values?.[category] ?? "")))) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const empName = getLeaveEmployeeName(r.employees).toLowerCase();
@@ -174,22 +189,19 @@ export function useLeaveFilters(
     dateFrom,
     dateTo,
     searchQuery,
-    buFilter,
-    siteFilter,
-    divisionFilter,
-    positionFilter,
-    employeeIndex,
+    selections,
+    menu,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.min(pageState, totalPages);
   const pageStart = filteredRequests.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const pageEnd = Math.min(safePage * pageSize, filteredRequests.length);
   const pagedRows = filteredRequests.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages, setPage]);
+    if (pageState > totalPages) setPage(totalPages);
+  }, [pageState, totalPages, setPage]);
 
   return {
     statusFilter,
@@ -204,21 +216,12 @@ export function useLeaveFilters(
     employeeFilter,
     setEmployeeFilter,
     employeeOptions,
-    buFilter,
-    setBuFilter,
-    siteFilter,
-    setSiteFilter,
-    divisionFilter,
-    setDivisionFilter,
-    positionFilter,
-    setPositionFilter,
-    buOptions,
-    siteOptions,
-    divisions,
-    positions,
+    employeeMenu: {
+      filters: employeeFilters, options: menu.options, active: selections.length > 0, change: setEmployeeFilters,
+    } satisfies LeaveEmployeeMenu,
     pageSize,
     setPageSize,
-    page,
+    page: pageState,
     setPage,
     filteredRequests,
     totalPages,

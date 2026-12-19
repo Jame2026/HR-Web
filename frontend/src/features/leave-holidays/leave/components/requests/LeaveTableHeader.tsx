@@ -1,3 +1,4 @@
+import { useRecordColumns } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
@@ -7,16 +8,17 @@ const headerCell =
 /** Desktop table headers; bulk selection is intentionally not a column here. */
 export const LeaveTableHeader = memo(function LeaveTableHeader() {
   const $ui = useAppUiText();
+  const { columnProps, headingText } = useRecordColumns();
   return (
     <thead>
       <tr className="border-b border-[#E2E8F0] bg-white">
-        <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
-        <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
-        <th className={`${headerCell} min-w-[170px]`}>{$ui("Leave Type")}</th>
-        <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
-        <th className={`${headerCell} min-w-[200px]`}>{$ui("Reason")}</th>
-        <th className={`${headerCell} min-w-[160px]`}>{$ui("Remark")}</th>
-        <th className={`${headerCell} w-32 text-center`}>{$ui("Status")}</th>
+        <th {...columnProps("No.")} className={`${headerCell} w-14`}>{headingText("No.")}</th>
+        <th {...columnProps("Employee")} className={`${headerCell} min-w-[200px]`}>{headingText("Employee")}</th>
+        <th {...columnProps("Leave Type")} className={`${headerCell} min-w-[170px]`}>{headingText("Leave Type")}</th>
+        <th {...columnProps("Date")} className={`${headerCell} min-w-[160px]`}>{headingText("Date")}</th>
+        <th {...columnProps("Reason")} className={`${headerCell} min-w-[200px]`}>{headingText("Reason")}</th>
+        <th {...columnProps("Remark")} className={`${headerCell} min-w-[160px]`}>{headingText("Remark")}</th>
+        <th {...columnProps("Status")} className={`${headerCell} w-32 text-center`}>{headingText("Status")}</th>
         <th className="w-16 px-2 py-3">
           <span className="sr-only">{$ui("Actions")}</span>
         </th>

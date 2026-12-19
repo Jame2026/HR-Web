@@ -13,6 +13,7 @@ const calls = [];
 const role = { branch_id: branch, is_admin: false, allowed_modules: ['attendance', 'missions'] };
 const approval = { id: record, version: 2, participant_user_ids: [reviewer], requester_user_ids: [] };
 const db = {
+    system_settings: { findMany: async () => [] },
   employees: { findFirst: async () => ({ id: employee, branch_id: branch, reports_to: null, head_of_department_id: null }) },
   user_role_assignments: { findFirst: async () => ({ app_roles: role }) },
   missions: { findFirst: async () => ({ id: record, employees_missions_employee_idToemployees: { id: employee, branch_id: branch } }) },

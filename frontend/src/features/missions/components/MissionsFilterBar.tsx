@@ -1,3 +1,4 @@
+import { useRecordControls } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionDateRange } from "../types";
@@ -87,6 +88,13 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
   onExportExcel,
 }) => {
   const $ui = useAppUiText();
+  const { attributes, filters: appearance, hiddenControls } = useRecordControls();
+  React.useEffect(() => {
+    if (!hiddenControls) return;
+    if (hiddenControls.includes("Date") && (dateRange.start || dateRange.end)) onDateRangeChange("all");
+    if (hiddenControls.includes("Status") && selectedStatus !== "all") onStatusChange("all");
+    if (hiddenControls.includes("Mission Type") && selectedType) onTypeChange("");
+  }, [hiddenControls, dateRange, selectedStatus, selectedType, onDateRangeChange, onStatusChange, onTypeChange]);
 
   const hasActiveFilters = Boolean(
     search || selectedType || selectedStatus !== "all" || dateRange.start || dateRange.end
@@ -105,12 +113,12 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
     ...Object.entries(MISSION_STATUS_LABELS).map(([value, label]) => ({ value, label: $ui(label) })),
   ];
   const typeOptions = [
-    { value: ALL_TYPES, label: $ui("All mission types") },
+    { value: ALL_TYPES, label: appearance?.typeLabel ?? $ui("All mission types") },
     ...missionTypes.map((type) => ({ value: type, label: type })),
   ];
 
   return (
-    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+    <div {...attributes} className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
       <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
         <i aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground" />
         <input
@@ -118,26 +126,30 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           aria-label={$ui("Search employee or subject...")}
-          placeholder={$ui("Search employee or subject...")}
+          placeholder={appearance?.placeholder ?? $ui("Search employee or subject...")}
           className="h-10 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 md:ml-auto">
-        <LeaveDateRangeFilter
+      <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+        {!hiddenControls?.includes("Date") && <LeaveDateRangeFilter
+          emptyLabel={appearance?.dateLabel}
           dateFrom={dateRange.start}
           dateTo={dateRange.end}
           onChange={(from, to) => (from || to ? onDateRangeChange("custom", from || to, to || from) : onDateRangeChange("all"))}
-        />
-        <FilterDropdown label={$ui("Status")} value={selectedStatus} options={statusOptions} onChange={onStatusChange} showLabelWhenAll />
-        <FilterDropdown
-          label={$ui("Mission Type")}
+        />}
+        {!hiddenControls?.includes("Status") && <FilterDropdown
+          label={appearance?.statusLabel ?? $ui("Status")}
+          value={selectedStatus} options={statusOptions} onChange={onStatusChange} showLabelWhenAll
+        />}
+        {!hiddenControls?.includes("Mission Type") && <FilterDropdown
+          label={appearance?.typeLabel ?? $ui("Mission Type")}
           value={selectedType || ALL_TYPES}
           options={typeOptions}
           onChange={(value) => onTypeChange(value === ALL_TYPES ? "" : value)}
-        />
+        />}
         <FilterFlyoutMenu
-          buttonLabel="Filters"
+          buttonLabel={appearance?.label ?? "Filters"}
           align="end"
           buttonClassName="h-10 rounded-lg shadow-none"
           onApplyFilters={(filters) => onEmployeeFiltersChange({ ...employeeFilters, ...filters })}

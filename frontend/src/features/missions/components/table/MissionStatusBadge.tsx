@@ -1,4 +1,4 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { RecordStatus } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import React from "react";
 import type { MissionRecord } from "../../types";
 import { MissionDisplayStatus } from "../../constants";
@@ -18,12 +18,6 @@ const STATUS_STYLE: Record<MissionDisplayStatus, { dot: string; text: string }> 
 };
 
 export const MissionStatusBadge: React.FC<MissionStatusBadgeProps> = ({ status, managedByGlobalApproval = false }) => {
-  const $ui = useAppUiText();
   const style = STATUS_STYLE[missionDisplayStatus(status, managedByGlobalApproval)];
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${style.dot}`} />
-      <span className={`text-xs font-medium ${style.text}`}>{$ui(missionStatusLabel(status, managedByGlobalApproval))}</span>
-    </span>
-  );
+  return <RecordStatus {...style} label={missionStatusLabel(status, managedByGlobalApproval)} />;
 };

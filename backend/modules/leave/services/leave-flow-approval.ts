@@ -67,7 +67,7 @@ export function startLeaveFlowApproval(tx: Tx, prepared: PreparedRequestApproval
 export async function cancelLeaveFlowApproval(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {
   const instance = await findRequestApproval(tx, 'leave', leaveId);
   if (!instance || instance.status !== 'pending') return;
-  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, true);
+  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, 'requester');
 }
 
 export async function completeLeaveFlowApprovalByAdministrator(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {

@@ -19,8 +19,9 @@ export async function applyApprovalDecisionToModule(
 ) {
   const module = moduleSchema.parse(instance.module);
   const result = await recordApprovalDecision(tx, instance, actor, action, remark, cancelMode);
+  const decision = action === 'cancel' && cancelMode === 'reviewerVoid' ? 'void' : action;
   if (module === 'overtime') {
-    await applyOvertimeDecision(tx, instance, result, actor, action, remark, actorName);
+    await applyOvertimeDecision(tx, instance, result, actor, decision, remark, actorName);
     return result;
   }
   if (module === 'leave') {
@@ -37,7 +38,7 @@ export async function applyApprovalDecisionToModule(
   }
   const id = instance.request_id;
   const { at } = result;
-  const status = action === 'cancel' && cancelMode === 'reviewerVoid' ? 'voided' : result.status;
+  const status = decision === 'void' ? 'voided' : result.status;
   // A deleted request keeps its approval so a restore brings it back pending; until then nobody may decide it.
   const current = await tx.time_requests.findUnique({ where: { id }, select: { deleted_at: true } });
   if (current?.deleted_at) throw new ConflictError('This time request was deleted. Restore it from the Recycle Bin to decide it.');
@@ -62,22 +63,23 @@ export async function applyApprovalDecisionToModule(
 
 async function applyOvertimeDecision(
   tx: Tx, instance: approval_instances, result: ApprovalResult, actor: Actor,
-  action: Action, remark: string, actorName: string,
+  action: Action | 'void', remark: string, actorName: string,
 ) {
   if (!instance.employee_id) throw new ConflictError('Overtime employee is missing');
-  const { status, at } = result;
+  const status = action === 'void' ? 'voided' : result.status;
+  const { at } = result;
   const saved = await tx.overtime_records.updateMany({
     where: { id: instance.request_id, employee_id: instance.employee_id, status: 'pending', deleted_at: null },
     data: {
       status, updated_at: at,
       approved_by: status === 'approved' ? actor.employeeId : null,
       approved_at: status === 'approved' ? at : null,
-      rejection_reason: status === 'rejected' ? remark : null,
+      rejection_reason: status === 'rejected' || status === 'voided' ? remark : null,
     },
   });
   if (!saved.count) throw new ConflictError('Overtime request is no longer pending');
   await tx.audit_logs.create({ data: {
-    module: 'attendance', action: 'overtime_updated', entity_type: 'overtime_records',
+    module: 'attendance', action: 'updated', entity_type: 'overtime_records',
     entity_id: instance.request_id, branch_id: instance.branch_id, actor_name: actorName,
     description: `Overtime approval step ${result.step}: ${action} (${status})`,
   } });

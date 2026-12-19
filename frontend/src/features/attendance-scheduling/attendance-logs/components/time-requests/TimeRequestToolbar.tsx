@@ -1,3 +1,4 @@
+import { useRecordControls } from "../requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
@@ -58,6 +59,7 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   employeeLevels,
 }: TimeRequestToolbarProps) {
   const $ui = useAppUiText();
+  const { attributes, filters: appearance } = useRecordControls();
   const options = useTimeRequestFilterOptions(requests, {
     branches,
     workLocations,
@@ -95,18 +97,18 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   };
 
   return (
-    <section aria-label={$ui("Time Requests")} className="border-b border-border p-4">
+    <section {...attributes} aria-label={$ui("Time Requests")} className="border-b border-border p-4">
       <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
         <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
           <i aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground" />
           <input type="search" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)}
-            aria-label={$ui("Search employee or reason...")} placeholder={$ui("Search employee or reason...")}
+            aria-label={$ui("Search employee or reason...")} placeholder={appearance?.placeholder ?? $ui("Search employee or reason...")}
             className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10" />
         </div>
-        <div className="flex flex-wrap items-center gap-2 md:ml-auto">
-          <TimeRequestListFilters value={listFilters} onChange={onFilterChange} statusOptions={options.statusOptions} />
+        <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+          <TimeRequestListFilters statusTitle={appearance?.statusLabel} value={listFilters} onChange={onFilterChange} statusOptions={options.statusOptions} />
           <FilterFlyoutMenu
-            buttonLabel="Filters"
+            buttonLabel={appearance?.label ?? "Filters"}
             align="end"
             buttonClassName="h-9 rounded-full shadow-none md:h-10 md:rounded-lg"
             onApplyFilters={(employee) => onFilterChange({ ...listFilters, employee: { ...listFilters.employee, ...employee } })}

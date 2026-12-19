@@ -1,3 +1,4 @@
+import { canReadRequests } from '../../../approval-flows/request-access.js';
 import { employeeDisplayName } from '../../../approval-flows/approval-account-lookup.js';
 import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
@@ -59,7 +60,8 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const input = listFilters.safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid time-request filters');
       const access = await getRequestAccess(req, 'attendance');
-      const scope = await listScope(access, req.user!.id);
+      const extended = await canReadRequests(prisma, 'time_request', access.employeeId);
+      const scope = extended ? {} : await listScope(access, req.user!.id);
       const where: any = { deleted_at: null, ...scope };
       if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
       const status = input.data.status;
@@ -96,7 +98,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
         const state = approval?.status === 'pending' && request.status === 'pending' ? readApprovalState(approval) : null;
         const canDecide = Boolean(approval && state &&
           getApprovalDecisionRole(approval, state.snapshot, state.stage, { userId: user.id, employeeId: user.employeeId ?? null }));
-        const canReadReview = canViewApproval(approval, user.id, access);
+        const canReadReview = extended || canViewApproval(approval, user.id, access);
         return {
           ...serialize(request),
           department_head_name: headNames.get(request.employees_time_requests_employee_idToemployees.head_of_department_id ?? '') ?? null,

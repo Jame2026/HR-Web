@@ -1,3 +1,4 @@
+import { useStatusPreferences } from "../attendanceStatusPreferences";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppIcon } from "@/shared/components/ui/app-icon";
@@ -11,6 +12,7 @@ import {
 interface Props {
   value: TimeRequestListFilterValue;
   onChange: (value: TimeRequestListFilterValue) => void;
+  statusTitle?: string;
   statusOptions: { value: TimeRequestStatus; label: string }[];
 }
 
@@ -24,8 +26,20 @@ const panelClass =
 /**
  * Edit date/status drafts, apply confirmed choices, and manage popover dismissal.
  */
-export function TimeRequestListFilters({ value, onChange, statusOptions }: Readonly<Props>) {
+export function TimeRequestListFilters({ value, onChange, statusOptions, statusTitle }: Readonly<Props>) {
   const $ui = useAppUiText();
+  const { hiddenControls, filters } = useStatusPreferences();
+  useEffect(() => {
+    const clearDate = hiddenControls?.includes("Date") && value.dateRange;
+    const clearStatus = hiddenControls?.includes("Status") && value.statuses;
+    if (clearDate || clearStatus) {
+      onChange({
+        ...value,
+        ...(clearDate && { dateRange: null, datePreset: "all" }),
+        ...(clearStatus && { statuses: null }),
+      });
+    }
+  }, [hiddenControls, value, onChange]);
   const [open, setOpen] = useState<"status" | null>(null);
   const [draftStatuses, setDraftStatuses] = useState<TimeRequestStatus[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -107,8 +121,9 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2" ref={containerRef}>
-      <LeaveDateRangeFilter
+    <div className="record-filter-actions flex flex-wrap items-center gap-2" ref={containerRef}>
+      {!hiddenControls?.includes("Date") && <LeaveDateRangeFilter
+        emptyLabel={filters?.dateLabel}
         dateFrom={value.dateRange?.start || ""}
         dateTo={value.dateRange?.end || ""}
         onChange={(start, end) => onChange({
@@ -116,9 +131,8 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
           datePreset: start || end ? "custom" : "all",
           dateRange: start || end ? { start, end } : null,
         })}
-      />
-
-      <div className="relative">
+      />}
+      {!hiddenControls?.includes("Status") && <div className="relative">
         <button
           type="button"
           aria-haspopup="dialog"
@@ -127,7 +141,7 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
           className={`${chipClassName} ${open === "status" || isStatusActive ? chipActiveClassName : chipInactiveClassName}`}
         >
           <AppIcon className="ri-filter-3-line size-4" />
-          <span>{$ui(statusLabel)}</span>
+          <span>{!isStatusActive && statusTitle ? statusTitle : $ui(statusLabel)}</span>
           <AppIcon className={`ri-arrow-down-s-line size-4 transition-transform duration-150 ${open === "status" ? "rotate-180" : ""}`} />
         </button>
 
@@ -181,7 +195,7 @@ export function TimeRequestListFilters({ value, onChange, statusOptions }: Reado
             </div>
           </dialog>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

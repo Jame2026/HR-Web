@@ -1,3 +1,4 @@
+import { canReadRequests } from '../../../approval-flows/request-access.js';
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
@@ -11,7 +12,8 @@ import { exportApprovalReviewers } from '../../../approval-flows/approval-export
 
 export async function getMission(req: Request, id: string) {
     const access = await getRequestAccess(req, 'missions');
-    const { mission, owner } = await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
+    const extended = await canReadRequests(prisma, 'mission', access.employeeId);
+    const { mission, owner } = await loadMission(id, await missionReadScope(prisma, access, req.user!.id, 'read', extended));
     const [full, approval] = await Promise.all([prisma.missions.findFirst({
       where: { id: mission.id },
       include: {
@@ -20,7 +22,7 @@ export async function getMission(req: Request, id: string) {
       },
     }), findMissionApproval(prisma, mission)]);
     const serialized = serializeMission(full ?? mission);
-    const canReview = Boolean(approval && (access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)));
+    const canReview = Boolean(approval && (extended || access.isSuperAdmin || canUserViewApproval(approval, req.user!.id)));
     const canSeeProgress = canReview || access.employeeId === owner.employeeId;
     // A teammate's record can share the main employee's approval and reporting line.
     const subject = approval && canSeeProgress && approval.employee_id && approval.employee_id !== mission.employee_id
@@ -151,7 +153,8 @@ export async function getMission(req: Request, id: string) {
 
 export async function getComments(req: Request, id: string) {
     const access = await getRequestAccess(req, 'missions');
-    await loadMission(id, await missionReadScope(prisma, access, req.user!.id));
+    const extended = await canReadRequests(prisma, 'mission', access.employeeId);
+    await loadMission(id, await missionReadScope(prisma, access, req.user!.id, 'read', extended));
 
     const row = await prisma.system_settings.findUnique({
       where: { key: `mission_comments:${id}` },

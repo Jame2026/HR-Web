@@ -1,3 +1,4 @@
+import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { Button } from "@/shared/components/ui/button";
@@ -89,6 +90,7 @@ export const LeaveHeader = memo(function LeaveHeader({
                   {$ui("Leave Setting")}
                 </DropdownMenuItem>
               )}
+              <StatusStyleMenuItem />
               {onOpenHolidaysModal && (
                 <DropdownMenuItem onSelect={() => onOpenHolidaysModal()}>
                   <i className="ri-calendar-event-line text-muted-foreground text-base" />

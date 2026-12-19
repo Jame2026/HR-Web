@@ -1,3 +1,4 @@
+import { useRecordColumns } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { MissionRecord } from "../types";
@@ -53,6 +54,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
   rowOffset = 0,
 }) => {
   const $ui = useAppUiText();
+  const { columnProps, headingText } = useRecordColumns();
   const [decision, setDecision] = useState<{ id: string; missions: MissionRecord[]; action: MissionDecision } | null>(null);
   const [actioningId, setActioningId] = useState<string | null>(null);
 
@@ -71,13 +73,13 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
         <table className="w-full min-w-[1040px] border-collapse text-left">
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-white">
-              <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
-              <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
-              <th className={`${headerCell} min-w-[170px]`}>{$ui("Mission Type")}</th>
-              <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
-              <th className={`${headerCell} min-w-[200px]`}>{$ui("Subject")}</th>
-              <th className={`${headerCell} min-w-[160px]`}>{$ui("Remark")}</th>
-              <th className={`${headerCell} w-36 text-center`}>{$ui("Status")}</th>
+              <th {...columnProps("No.")} className={`${headerCell} w-14`}>{headingText("No.")}</th>
+              <th {...columnProps("Employee")} className={`${headerCell} min-w-[200px]`}>{headingText("Employee")}</th>
+              <th {...columnProps("Mission Type")} className={`${headerCell} min-w-[170px]`}>{headingText("Mission Type")}</th>
+              <th {...columnProps("Date")} className={`${headerCell} min-w-[160px]`}>{headingText("Date")}</th>
+              <th {...columnProps("Subject")} className={`${headerCell} min-w-[200px]`}>{headingText("Subject")}</th>
+              <th {...columnProps("Remark")} className={`${headerCell} min-w-[160px]`}>{headingText("Remark")}</th>
+              <th {...columnProps("Status")} className={`${headerCell} w-36 text-center`}>{headingText("Status")}</th>
               <th className="w-16 px-2 py-3">
                 <span className="sr-only">{$ui("Actions")}</span>
               </th>
@@ -117,9 +119,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     key={groupId}
                     className="border-b border-[#EEF2F6] transition-colors last:border-0 hover:bg-[#F8FAFC]"
                   >
-                    <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowOffset + index + 1}</td>
+                    <td {...columnProps("No.")} className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowOffset + index + 1}</td>
 
-                    <td className={cell}>
+                    <td {...columnProps("Employee")} className={cell}>
                       <div className="flex items-center gap-2.5">
                         <EmployeeAvatar employee={mainEmployee} size={34} />
                         <div className="min-w-0">
@@ -136,7 +138,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       </div>
                     </td>
 
-                    <td className={cell}>
+                    <td {...columnProps("Mission Type")} className={cell}>
                       <div className="flex items-center gap-2">
                         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px] bg-[#0284C7]" />
                         <span className="text-[13px] font-medium text-[#0F172A]">{mission.mission_type || $ui("Official Mission")}</span>
@@ -144,12 +146,12 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       <p className="mt-0.5 pl-4 text-[11px] text-[#64748B]">{$ui(MISSION_FOR_LABELS[mission.mission_for || "daily"] || "Full Day")}</p>
                     </td>
 
-                    <td className={`${cell} whitespace-nowrap`}>
+                    <td {...columnProps("Date")} className={`${cell} whitespace-nowrap`}>
                       <div className="text-[13px] font-semibold tabular-nums text-[#0F172A]">{dateRange}</div>
                       <div className="mt-0.5 text-[11px] text-[#64748B]">{durationLine(mission, $ui)}</div>
                     </td>
 
-                    <td className={cell}>
+                    <td {...columnProps("Subject")} className={cell}>
                       <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={mission.title || undefined}>
                         {mission.title || "—"}
                       </p>
@@ -158,7 +160,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       )}
                     </td>
 
-                    <td className={cell}>
+                    <td {...columnProps("Remark")} className={cell}>
                       <p className={`max-w-[220px] truncate text-[13px] ${remark ? "text-[#0F172A]" : "text-[#64748B]"}`} title={remark || undefined}>
                         {remark || "—"}
                       </p>
@@ -169,7 +171,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       )}
                     </td>
 
-                    <td className={`${cell} text-center`}>
+                    <td {...columnProps("Status")} className={`${cell} text-center`}>
                       <MissionGroupStatus members={members} />
                     </td>
 

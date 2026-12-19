@@ -31,6 +31,7 @@ function fixture() {
     flow: { name: 'Lead flow', steps: [{ mode: 'OR', reviewers: [{ type: 'supervisor' }, { type: 'department_head' }] }] },
   }];
   const tx = {
+    system_settings: { findMany: async () => [] },
     departments: { findMany: () => [{ head_of_department_id: 'head' }] },
     approval_flow_assignments: { findMany: () => assignments },
     employees: {

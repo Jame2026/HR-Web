@@ -3,6 +3,7 @@ import { employeeDisplayName, resolveReviewerAccounts, type ReviewerSubject } fr
 import { flowSchema, findPendingApprovalStage, type ApprovalModule, type FlowSnapshot, type FlowStage } from './approval-policy.js';
 import { findMatchingApprovalAssignment } from './approval-assignment-matching.js';
 import { resolveStepReviewers } from './approval-reviewer-resolution.js';
+import { notifyRequestCc } from './request-access.js';
 import { getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
 import type { ApprovalSummary, Tx } from './approval-flow.types.js';
 
@@ -117,5 +118,6 @@ export async function startRequestApproval(tx: Tx, prepared: PreparedRequestAppr
   await notifyApprovalUsers(tx, instance, stage.userIds, summary.title, 'Approval required');
   const initialCc = getCcUserIdsBetweenSteps(prepared.snapshot, 0, prepared.snapshot.orderedCc ? stage.number : Infinity);
   await notifyApprovalUsers(tx, instance, initialCc.filter(id => !stage.userIds.includes(id)), summary.title, 'Submitted (CC)');
+  await notifyRequestCc(tx, instance.module, requestId, instance.branch_id, 'Submitted', [...stage.userIds, ...initialCc, ...instance.requester_user_ids]);
   return instance;
 }

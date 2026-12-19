@@ -1,6 +1,7 @@
+import { useRecordColumns } from "../requestAppearance";
 import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/shared/components/ui/avatar";
+import { RequestEmployee, RequestStatus } from "../RequestRecordCells";
 import { getUiLocale } from "@/i18n/locale";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { formatYMDToDMY } from "../../hooks/attendanceDateRangeUtils";
@@ -40,45 +41,6 @@ function PunchRemarks({ value }: { value?: string | null }) {
     })}
   </div>;
 }
-const statuses = {
-  record: { label: "Recorded", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
-  pending: { label: "Pending", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
-  approved: { label: "Approved", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400" },
-  rejected: { label: "Rejected", dot: "bg-rose-500", text: "text-rose-700 dark:text-rose-400" },
-  voided: { label: "Voided", dot: "bg-slate-400", text: "text-muted-foreground" },
-  cancelled: { label: "Cancelled", dot: "bg-slate-400", text: "text-muted-foreground" },
-};
-
-/**
- * Show the translated status dot and label, defaulting to Pending styling.
- */
-function RequestStatus({ status }: Readonly<{ status: TimeRequest["status"] }>) {
-  const $ui = useUiText();
-  const style = statuses[status] || statuses.pending;
-  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className={`size-2 rounded-full ${style.dot}`} /><span className={`text-xs font-medium ${style.text}`}>{$ui(style.label)}</span></span>;
-}
-
-/**
- * Show employee identity with avatar fallback and a link to details.
- */
-function RequestEmployee({ request, onInspect }: Readonly<{ request: TimeRequest; onInspect?: () => void }>) {
-  const $ui = useUiText();
-  const name = getAttendanceEmployeeName(request.employees);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
-  return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <Avatar className="size-[34px] ring-1 ring-inset ring-border">
-        <AvatarImage src={request.employees?.avatar_url || undefined} alt="" className="object-cover" />
-        <AvatarFallback className="bg-slate-100 text-slate-600">{initials}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0">
-        <button type="button" onClick={onInspect} className="block max-w-full cursor-pointer truncate text-left text-[13px] font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{name}</button>
-        {request.employees?.employee_code && <div className="mt-0.5 inline-flex rounded-none border border-border bg-white px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-slate-600">{$ui("ID")} {request.employees.employee_code}</div>}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Format request timestamps in Cambodia time and the current locale.
  */
@@ -123,24 +85,25 @@ function RequestReviewer({ request: r }: { request: TimeRequest }) {
  * Render one desktop request row using its paginated row number.
  */
 export const TimeRequestTableRow = memo(function TimeRequestTableRow(props: TimeRequestTableRowProps) {
+  const { columnProps } = useRecordColumns();
   const $ui = useUiText();
   const { request: r, index, onViewDetails } = props;
   return (
     <tr className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
-      <td className={`${cell} text-xs tabular-nums text-muted-foreground`}>{index + 1}</td>
-      <td className={cell}><RequestEmployee request={r} onInspect={() => onViewDetails?.(r)} /></td>
-      <td className={`${cell} whitespace-nowrap`}>
+      <td {...columnProps("No.")} className={`${cell} text-xs tabular-nums text-muted-foreground`}>{index + 1}</td>
+      <td {...columnProps("Employee")} className={cell}><RequestEmployee employee={r.employees} onInspect={() => onViewDetails?.(r)} /></td>
+      <td {...columnProps("Adjustment Date")} className={`${cell} whitespace-nowrap`}>
         <button type="button" onClick={() => onViewDetails?.(r)} className="cursor-pointer text-[13px] font-semibold tabular-nums text-foreground hover:text-primary">{formatYMDToDMY(r.date?.slice(0, 10))}</button>
       </td>
-      <td className={cell}>
+      <td {...columnProps("Requested Time")} className={cell}>
         <div className="whitespace-nowrap text-[13px] font-medium tabular-nums text-foreground">{requestTimes(r)}</div>
         <div className="mt-0.5 text-[11px] text-muted-foreground">{$ui(r.request_type === "in" ? "Clock In" : r.request_type === "out" ? "Clock Out" : "Clock In / Out")}</div>
       </td>
-      <td className={cell}>
+      <td {...columnProps("Remark")} className={cell}>
         <div className="max-w-[220px] text-[13px] leading-5 text-muted-foreground" title={r.remark || undefined}><PunchRemarks value={r.remark} /></div>
         <RequestReviewer request={r} />
       </td>
-      <td className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
+      <td {...columnProps("Status")} className={`${cell} text-center`}><RequestStatus status={r.status} /></td>
       <td className="px-2 py-1 text-right"><RequestActions {...props} /></td>
     </tr>
   );
@@ -155,7 +118,7 @@ export const TimeRequestCard = memo(function TimeRequestCard(props: TimeRequestT
   return (
     <article className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0"><RequestEmployee request={r} onInspect={() => onViewDetails?.(r)} /></div>
+        <div className="min-w-0"><RequestEmployee employee={r.employees} onInspect={() => onViewDetails?.(r)} /></div>
         <RequestActions {...props} />
       </div>
       <button type="button" onClick={() => onViewDetails?.(r)} className="mt-3 flex w-full cursor-pointer items-center justify-between gap-3 border-t border-border pt-3 text-left">

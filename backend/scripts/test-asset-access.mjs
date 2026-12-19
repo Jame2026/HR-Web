@@ -392,15 +392,20 @@ function workflowFixture(t, { kind = 'purchase', status = 'pending_approval', ap
         },
         notifications: { create: async () => ({}), createMany: async () => ({ count: 1 }) },
         branches: { findFirst: async () => ({ id: branch }) },
-        system_settings: { findUnique: async () => ({ value: JSON.stringify({ categories: [{ id: 'equipment', name: 'Equipment' }] }) }) },
+        system_settings: {
+            findUnique: async () => ({ value: JSON.stringify({ categories: [{ id: 'equipment', name: 'Equipment' }] }) }),
+            findMany: async () => [],
+        },
         work_locations: { findMany: async () => [{ name: 'Office' }] },
     };
     db.it_asset_requests = transaction.it_asset_requests;
     db.approval_instances = transaction.approval_instances;
+    db.system_settings = transaction.system_settings;
     db.$transaction = async callback => callback(transaction);
     t.after(() => {
         delete db.it_asset_requests;
         delete db.approval_instances;
+        delete db.system_settings;
         delete db.$transaction;
     });
     function decide(user, action, extra = {}) {
@@ -694,3 +699,20 @@ for (const kind of ['purchase', 'repair']) {
         }
     });
 }
+
+test('request access viewers see every request of their granted kind, read-only', async t => {
+    const { transaction } = workflowFixture(t);
+    const viewer = identity({ ...staff, name: 'Employee', category: 'employee', allowed_modules: [] });
+    const grants = new Map();
+    transaction.system_settings.findMany = async ({ where }) => where.key.in.map(key => ({ key, value: grants.get(key) ?? null }));
+    transaction.approval_instances.findMany = async () => [];
+    await api(viewer).get('/assets/requests').expect(403);
+    grants.set('asset_repair_record_viewer_ids', JSON.stringify([viewer.employeeId]));
+    assert.deepEqual((await api(viewer).get('/assets/requests?scope=approvals').expect(200)).body.data, []);
+    grants.set('asset_purchase_record_viewer_ids', JSON.stringify([viewer.employeeId]));
+    const [row] = (await api(viewer).get('/assets/requests').expect(200)).body.data;
+    assert.equal(row.kind, 'purchase');
+    assert.deepEqual(row.actions, []);
+    assert.equal(row.can_view_approval, true);
+    await api(viewer).get('/assets/requests?scope=management&branchId=' + branch).expect(403);
+});

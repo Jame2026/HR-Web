@@ -112,10 +112,13 @@ export default function AttendancePage() {
     return overlayView;
   }
 
+  const timeRequests = activeMainTab === "attendance" && activeSubView === "time-requests";
   return (
     <AttendanceMissionDaysProvider days={data.missionDays}>
     <ShiftCatalog value={shiftsManager}>
-    <StatusStyleProvider key={user?.id} userId={user?.id} enabled={activeSubView === "records" || activeMainTab === "attendance-schedule"}>
+    <StatusStyleProvider key={`${user?.id}:${timeRequests}`} userId={user?.id}
+      module={timeRequests ? "timeRequest" : undefined}
+      enabled={timeRequests || activeSubView === "records" || activeMainTab === "attendance-schedule"}>
     <div className="attendance-hub min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
       {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader

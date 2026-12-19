@@ -1,3 +1,4 @@
+import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { Button } from "@/shared/components/ui/button";
@@ -85,26 +86,27 @@ export const MissionsHeader: React.FC<MissionsHeaderProps> = ({
           </DropdownMenu>
         )}
 
-        {canManageSettings && onOpenSettings && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={$ui("Mission settings")}
-              >
-                <AppIcon className="ri-more-line" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-lg">
-              <DropdownMenuItem onSelect={() => onOpenSettings?.()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={$ui("Mission settings")}
+            >
+              <AppIcon className="ri-more-line" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 rounded-lg">
+            {canManageSettings && onOpenSettings && (
+              <DropdownMenuItem onSelect={onOpenSettings}>
                 <i className="ri-settings-3-line text-muted-foreground text-base" />
                 {$ui("Setting")}
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+            )}
+            <StatusStyleMenuItem />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

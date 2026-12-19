@@ -1,3 +1,4 @@
+import { RecordStatus } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
@@ -107,10 +108,7 @@ export const LeaveCardView = memo(function LeaveCardView({
               <p className="min-w-0 truncate text-[11px] tabular-nums text-muted-foreground">
                 {$ui("No.")} {rowOffset + idx + 1} · {formatDMY(r.start_date)} · {formatLeaveDays(r.days)}
               </p>
-              <span className="inline-flex shrink-0 items-center gap-1.5">
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${status.dot}`} />
-                <span className={`text-[11px] font-medium ${status.text}`}>{$ui(status.label)}</span>
-              </span>
+              <RecordStatus {...status} compact />
             </div>
 
             <div className="mt-2.5 flex items-center justify-between gap-2">

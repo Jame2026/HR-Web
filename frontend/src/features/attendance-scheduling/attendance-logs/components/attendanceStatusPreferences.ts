@@ -1,13 +1,24 @@
 import type { ActiveCategory } from "./filters/filterFlyoutTypes";
 import { filterCategories, hiddenItems, scheduleActions, type ScheduleAction } from "./recordVisibility";
 import { createContext, useContext, type CSSProperties } from "react";
-import { cleanColumns, cleanFilters, relativeLuminance, type ColumnStyles, type FilterStyle } from "./recordAppearance";
+import { allColumns, cleanColumns, cleanFilters, relativeLuminance, type ColumnName, type ColumnStyles, type FilterStyle } from "./recordAppearance";
 
-export const statusColors = {
+const attendanceColors = {
   Late: "#dc2626", Early: "#dc2626", Miss: "#7f1d1d", Absent: "#be123c",
   "Outside Checkout": "#047857", Leave: "#3b82f6", Mission: "#f97316",
   Holiday: "#8b5cf6", "Not Working": "#000000",
 };
+export const statusColors = {
+  ...attendanceColors,
+  Pending: "#b45309", Approved: "#15803d", Rejected: "#be123c", Cancelled: "#64748b",
+  Voided: "#475569", Record: "#0369a1", Recorded: "#0369a1", "No Approval": "#64748b",
+};
+export const requestStatuses = {
+  overtime: ["Pending", "Approved", "Rejected", "Voided", "Cancelled"],
+  timeRequest: ["Pending", "Approved", "Recorded", "Rejected", "Voided", "Cancelled"],
+  leave: ["Pending", "Approved", "Recorded", "Rejected", "Cancelled"],
+  mission: ["Pending", "Approved", "Record", "Rejected", "No Approval"],
+} as const;
 export type Status = keyof typeof statusColors;
 const accent = "var(--badge-accent)";
 const clear = { backgroundColor: "transparent", color: "hsl(var(--foreground))", borderWidth: 0 };
@@ -43,17 +54,23 @@ export type Preferences = Partial<Record<Status, BadgePreference>> & {
   columns?: ColumnStyles;
   filters?: FilterStyle;
   hiddenFilters?: ActiveCategory[];
+  hiddenColumns?: ColumnName[];
+  hiddenControls?: ColumnName[];
   hiddenActions?: ScheduleAction[];
 };
 
 export function normalizePreferences(input: Preferences): Preferences {
-  const { columns, filters, labels, hiddenFilters, hiddenActions, ...badges } = input;
+  const { columns, filters, labels, hiddenFilters, hiddenActions, hiddenColumns, hiddenControls, ...badges } = input;
   const cleaned: Preferences = badges;
+  const excludedColumns = hiddenItems(hiddenColumns, allColumns);
+  const excludedControls = hiddenItems(hiddenControls, allColumns);
+  if (excludedColumns) cleaned.hiddenColumns = excludedColumns;
+  if (excludedControls) cleaned.hiddenControls = excludedControls;
   const excludedFilters = hiddenItems(hiddenFilters, filterCategories.map(item => item.id));
   const excludedActions = hiddenItems(hiddenActions, scheduleActions);
   if (excludedFilters) cleaned.hiddenFilters = excludedFilters;
   if (excludedActions) cleaned.hiddenActions = excludedActions;
-  for (const status of statuses) {
+  for (const status of allStatuses) {
     const text = labels?.[status];
     if (typeof text === "string" && text.trim()) {
       cleaned.labels ??= {};
@@ -67,7 +84,8 @@ export function normalizePreferences(input: Preferences): Preferences {
   return cleaned;
 }
 
-export const statuses = Object.keys(statusColors) as Status[];
+export const statuses = Object.keys(attendanceColors) as (keyof typeof attendanceColors)[];
+const allStatuses = Object.keys(statusColors) as Status[];
 
 export function isShape(value: unknown): value is Shape {
   return typeof value === "string" && Object.hasOwn(shapes, value);
@@ -79,12 +97,14 @@ export function readPreferences(key: string): Preferences {
     const raw = localStorage.getItem(key);
     if (!raw || raw.length > 8192) return result;
     const parsed = JSON.parse(raw);
+    result.hiddenColumns = parsed?.hiddenColumns;
+    result.hiddenControls = parsed?.hiddenControls;
     result.hiddenFilters = parsed?.hiddenFilters;
     result.hiddenActions = parsed?.hiddenActions;
     result.labels = parsed?.labels;
     result.columns = parsed?.columns;
     result.filters = parsed?.filters;
-    for (const status of statuses) {
+    for (const status of allStatuses) {
       const entry = parsed?.[status];
       if (typeof entry?.color === "string" && /^#[0-9a-f]{6}$/i.test(entry.color)
         && isShape(entry.shape)) {

@@ -2,9 +2,14 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { canReadRequests, notifyRequestCc } from '../../approval-flows/request-access.js';
 import { authorizeAttendanceEmployee, getAttendanceScope } from '../../../middleware/guards/attendance-access.middleware.js';
 import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { canAccessRecord } from '../../../services/module-access-policy.js';
+import { loadApprovalListFields } from '../../approval-flows/approval-list-fields.js';
 import { calcOvertimeHours } from '../../../services/overtime-hours.js';
+import { cacheService } from '../../../services/cache.service.js';
+import { isLineSupervisor, voidOvertime } from '../services/overtime-void.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 
 import { prisma } from '../../../config/database.js';
@@ -24,27 +29,79 @@ function overtimeTime(value: string) {
   return new Date(`1970-01-01T${time}Z`);
 }
 
+function creatorName(metadata: unknown) {
+  if (!metadata || typeof metadata !== 'object') return null;
+  const profile = metadata as Record<string, unknown>;
+  for (const value of [profile.display_name, profile.full_name, profile.name]) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
 router.get('/overtime', async (req, res, next) => {
   try {
     const parsed = z.object({ branchId: z.uuid().optional(), employeeId: z.uuid().optional() }).strict().safeParse(req.query);
     if (!parsed.success) throw new ValidationError('Invalid overtime filters');
     const input = parsed.data;
     const scope = await getAttendanceScope(req);
-    if (input.branchId && !scope.global && input.branchId !== scope.branchId) throw new ForbiddenError('Overtime access to another branch is not permitted');
-    if (input.employeeId) await authorizeAttendanceEmployee(req, input.employeeId, false);
-    const employeeScope = overtimeEmployeeScope(scope);
-    const rows = await attendanceOperationsService.findMany('overtime_records', {
+    const extended = await canReadRequests(prisma, 'overtime', scope.employeeId);
+    if (!extended && input.branchId && !scope.global && input.branchId !== scope.branchId) throw new ForbiddenError('Overtime access to another branch is not permitted');
+    if (!extended && input.employeeId) await authorizeAttendanceEmployee(req, input.employeeId, false);
+    const employeeScope = extended ? {} : overtimeEmployeeScope(scope);
+    const rows = await prisma.overtime_records.findMany({
       where: { deleted_at: null, ...(input.employeeId ? { employee_id: input.employeeId } : {}),
-        ...(scope.global && input.branchId ? { branch_id: input.branchId } : {}),
+        ...((scope.global || extended) && input.branchId ? { branch_id: input.branchId } : {}),
         employees_overtime_records_employee_idToemployees: employeeScope },
       orderBy: [{ from_date: 'desc' }, { created_at: 'desc' }], take: 500,
-      include: { employees_overtime_records_employee_idToemployees: { select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true, department: true, role: true, avatar_url: true, branch_id: true, branches: { select: { id: true, name: true } } } } },
+      include: {
+        employees_overtime_records_employee_idToemployees: { select: {
+          id: true, first_name: true, last_name: true, display_name: true, full_name: true, department: true,
+          role: true, avatar_url: true, branch_id: true, reports_to: true, line_manager: true,
+          branches: { select: { id: true, name: true } },
+        } },
+        employees_overtime_records_approved_byToemployees: { select: { first_name: true, last_name: true, display_name: true } },
+        users: { select: { raw_user_meta_data: true } },
+      },
     });
-    return res.json({ success: true, data: rows.map((row: any) => { const { employees_overtime_records_employee_idToemployees: employee, ...record } = row; return ({
-      ...record, employees: employee, overtime_hours: Number(record.overtime_hours),
-      from_date: record.from_date.toISOString().slice(0, 10), to_date: record.to_date.toISOString().slice(0, 10),
-      time_in: record.time_in.toISOString().slice(11, 19), time_out: record.time_out.toISOString().slice(11, 19),
-    }); }) });
+    if (!rows.length) return res.json({ success: true, data: [] });
+    const access = await getModuleAccess(req, 'attendance');
+    const approvals = await loadApprovalListFields(prisma, 'overtime', rows.map(row => row.id), {
+      userId: req.user!.id, employeeId: access.employeeId, canReadRequests: extended, isSuperAdmin: Boolean(access.isSuperAdmin),
+    });
+    return res.json({ success: true, data: rows.map(row => {
+      const {
+        employees_overtime_records_employee_idToemployees: employee,
+        employees_overtime_records_approved_byToemployees: approver,
+        users, ...record
+      } = row;
+      const approval = approvals.get(record.id);
+      const own = record.employee_id === access.employeeId;
+      const pending = record.status === 'pending';
+      const canManage = canAccessRecord(access, {
+        employeeId: record.employee_id, branchId: employee?.branch_id,
+      }, { allowOwn: false });
+      const canReview = approval
+        ? Boolean(approval.approval_instance_id && approval.approval_decision_version !== undefined)
+        : canManage;
+      const canVoid = approval ? canReview : isLineSupervisor(employee, access.employeeId);
+      const { reports_to, line_manager, ...profile } = employee;
+      return {
+        ...record, employees: profile, overtime_hours: Number(record.overtime_hours),
+        // The existing decision reason column stores either a rejection or a void reason.
+        rejection_reason: record.status === 'voided' ? null : record.rejection_reason,
+        void_reason: record.status === 'voided' ? record.rejection_reason : null,
+        from_date: record.from_date.toISOString().slice(0, 10), to_date: record.to_date.toISOString().slice(0, 10),
+        time_in: record.time_in.toISOString().slice(11, 19), time_out: record.time_out.toISOString().slice(11, 19),
+        can_decide: pending && !own && canReview,
+        can_void: pending && !own && canVoid,
+        can_delete: !(pending && approval) && (canManage || (pending && own)),
+        creator_name: creatorName(users?.raw_user_meta_data),
+        approver,
+        managed_by_global_approval: Boolean(approval),
+        approval_instance_id: approval?.approval_instance_id ?? null,
+        approval_decision_version: approval?.approval_decision_version,
+      };
+    }) });
   } catch (error) { next(error); }
 });
 
@@ -70,12 +127,11 @@ const overtimeStatusSchema = z.object({
   rejection_reason: z.string().trim().max(2000).nullable().optional(),
 }).strict();
 
-async function auditOvertime(req: Request, action: string, recordId: string, branchId: string | null, details: string) {
-  const user = (req as any).user;
+async function auditOvertime(req: Request, action: 'created' | 'updated' | 'deleted', recordId: string, branchId: string | null, details: string) {
   await attendanceOperationsService.auditOvertime({
-        module: 'attendance', action: `overtime_${action}`, entity_type: 'overtime_records', entity_id: recordId, branch_id: branchId,
-        actor_name: user?.email, description: details, metadata: { summary: details }, created_at: new Date(),
-      });
+    module: 'attendance', action, entity_type: 'overtime_records', entity_id: recordId, branch_id: branchId,
+    actor_name: req.user?.email, description: details, metadata: { summary: details }, created_at: new Date(),
+  });
 }
 
 async function loadOvertime(id: string) {
@@ -138,11 +194,34 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
           ],
           attachments: input.attachment_url ? [{ name: input.attachment_name || 'Attachment', url: input.attachment_url }] : [],
         });
+      } else {
+        await notifyRequestCc(tx, 'overtime', saved.id, target.branch_id, input.status, [req.user!.id]);
       }
       return saved;
     });
     await auditOvertime(req, 'created', created.id, target.branch_id, `Created overtime request for employee ${input.employee_id} (${hours}h)`);
     return res.status(201).json({ success: true, data: { ...created, overtime_hours: hours } });
+  } catch (error) { next(error); }
+});
+
+const voidSchema = z.object({
+  remark: z.string().trim().min(1).max(2000),
+  version: z.number().int().nonnegative().optional(),
+}).strict();
+
+router.post('/overtime/:id/void', validateBody(voidSchema), async (req, res, next) => {
+  try {
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success) throw new ValidationError('Invalid overtime ID');
+    const scope = await getAttendanceScope(req);
+    await voidOvertime({
+      id: id.data, actor: { userId: req.user!.id, employeeId: scope.employeeId ?? null },
+      actorName: req.user!.email || 'Employee', employeeScope: overtimeEmployeeScope(scope),
+      remark: req.body.remark, version: req.body.version,
+    });
+    cacheService.invalidatePrefix('attendance:');
+    cacheService.invalidatePrefix('http:');
+    return res.json({ success: true, data: { id: id.data, status: 'voided' } });
   } catch (error) { next(error); }
 });
 
@@ -165,6 +244,7 @@ router.post('/overtime/:id/status', validateBody(overtimeStatusSchema), async (r
         : { status: 'rejected', rejection_reason: input.rejection_reason || null, updated_at: new Date() },
     });
     if (!count) throw new ConflictError('Overtime request was decided by someone else');
+    await notifyRequestCc(prisma, 'overtime', record.id, record.branchId, input.status, [req.user!.id]);
     await auditOvertime(req, 'updated', record.id, record.branchId, `Updated overtime request #${record.id} to ${input.status}`);
     return res.json({ success: true, data: { id: record.id, status: input.status } });
   } catch (error) { next(error); }

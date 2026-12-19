@@ -1,3 +1,6 @@
+import { useAuth } from "@/features/auth";
+import { requestColumns, type RequestModule } from "./recordAppearance";
+import "./recordFilters.css";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { RecordVisibilityFields } from "./RecordVisibilityFields";
@@ -11,9 +14,16 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { BORDERED_STATUS_CLASS, NOT_WORKING_CHIP_CLASS, STATUS_CHIP_CLASS } from "./attendanceStatusChipStyles";
 import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 import {
-  badgeStyle, isShape, normalizePreferences, readPreferences, shapes, statusColors, statuses, statusTextLimit, StatusPreferences,
+  badgeStyle, isShape, normalizePreferences, readPreferences, requestStatuses, shapes, statusColors, statuses, statusTextLimit, StatusPreferences,
   type BadgePreference, type Preferences, type Status,
 } from "./attendanceStatusPreferences";
+
+const searchHints: Record<RequestModule, string> = {
+  overtime: "Search...",
+  timeRequest: "Search employee or reason...",
+  leave: "Search employee or reason...",
+  mission: "Search employee or subject...",
+};
 
 const recordTabs = [
   ["columns", "Columns"],
@@ -44,26 +54,36 @@ export function RecordSettingsButton() {
   );
 }
 
-export function StatusStyleMenuItem() {
+export function StatusStyleMenuItem({ compact = false }: Readonly<{ compact?: boolean }>) {
   const open = useContext(OpenEditor);
   const $ui = useUiText();
   if (!open) return null;
   return (
-    <DropdownMenuItem onSelect={open} className="gap-2.5 px-3.5 py-2 text-xs font-medium">
-      <i className="ri-settings-3-line text-sm text-muted-foreground" aria-hidden="true" />
+    <DropdownMenuItem onSelect={open} className={compact ? "gap-2.5 px-3.5 py-2 text-xs font-medium" : undefined}>
+      <i className={`ri-settings-3-line text-muted-foreground ${compact ? "text-sm" : "text-base"}`} aria-hidden="true" />
       {$ui("Record Settings")}
     </DropdownMenuItem>
   );
 }
 
+export function RequestSettingsProvider({ module, children }: Readonly<{ module: RequestModule; children: ReactNode }>) {
+  const { user } = useAuth();
+  return (
+    <StatusStyleProvider key={`${module}:${user?.id}`} module={module} userId={user?.id} enabled>
+      {children}
+    </StatusStyleProvider>
+  );
+}
+
 interface ProviderProps {
+  module?: RequestModule;
   children: ReactNode;
   userId?: string;
   enabled: boolean;
 }
 
-export function StatusStyleProvider({ children, userId, enabled }: Readonly<ProviderProps>) {
-  const key = `attendance.statusStyles.v1:${userId}`;
+export function StatusStyleProvider({ children, userId, enabled, module }: Readonly<ProviderProps>) {
+  const key = `${module ?? "attendance"}.statusStyles.v1:${userId}`;
   const [saved, setSaved] = useState<Preferences>(() => userId ? readPreferences(key) : {});
   const [open, setOpen] = useState(false);
   const openEditor = useCallback(() => setOpen(true), []);
@@ -82,18 +102,19 @@ export function StatusStyleProvider({ children, userId, enabled }: Readonly<Prov
       <OpenEditor value={active ? openEditor : null}>
         <div className={editing ? "hidden" : "contents"} inert={editing}>{children}</div>
       </OpenEditor>
-      {editing && <StyleEditor initial={saved} onCancel={() => setOpen(false)} onSave={save} />}
+      {editing && <StyleEditor module={module} initial={saved} onCancel={() => setOpen(false)} onSave={save} />}
     </StatusPreferences>
   );
 }
 
 interface EditorProps {
+  module?: RequestModule;
   initial: Preferences;
   onCancel: () => void;
   onSave: (next: Preferences) => void;
 }
 
-function StyleEditor({ initial, onCancel, onSave }: Readonly<EditorProps>) {
+function StyleEditor({ module, initial, onCancel, onSave }: Readonly<EditorProps>) {
   const $ui = useUiText();
   const [draft, setDraft] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -148,7 +169,7 @@ function StyleEditor({ initial, onCancel, onSave }: Readonly<EditorProps>) {
           </TabsList>
           <div className="flex flex-wrap items-center gap-3">
             <Dialog.Description className="mr-auto text-sm text-muted-foreground">
-              {$ui("Changes apply to your attendance view in this browser.")}
+              {$ui(module ? "Changes apply to this list in this browser." : "Changes apply to your attendance view in this browser.")}
             </Dialog.Description>
             <Button type="button" size="sm" variant="outline" onClick={() => setDraft({})}>
               {$ui("Reset All")}
@@ -159,13 +180,16 @@ function StyleEditor({ initial, onCancel, onSave }: Readonly<EditorProps>) {
           </div>
           {failed && <p role="alert" className="text-xs text-destructive">{$ui("Could not save styles. Allow browser storage and try again.")}</p>}
           <TabsContent value="visibility" className="rounded-xl border bg-card text-card-foreground">
-            <RecordVisibilityFields draft={draft} change={setDraft} />
+            <RecordVisibilityFields module={module} draft={draft} change={setDraft} />
           </TabsContent>
           <TabsContent value="columns" className="rounded-xl border bg-card text-card-foreground">
-            <ColumnFields value={draft.columns} change={columns => setDraft({ ...draft, columns })} />
+            <ColumnFields options={module ? requestColumns[module] : undefined} value={draft.columns} change={columns => setDraft({ ...draft, columns })} />
           </TabsContent>
           <TabsContent value="filters" className="rounded-xl border bg-card text-card-foreground">
-            <FilterFields value={draft.filters} change={filters => setDraft({ ...draft, filters })} />
+            <FilterFields
+              module={module}
+              searchHint={module && searchHints[module]}
+              value={draft.filters} change={filters => setDraft({ ...draft, filters })} />
           </TabsContent>
           <TabsContent value="status" className="rounded-xl border bg-card text-card-foreground">
             <div className={`${columns} rounded-t-xl border-b bg-muted px-4 py-3 text-sm font-medium sm:px-6`}>
@@ -175,7 +199,7 @@ function StyleEditor({ initial, onCancel, onSave }: Readonly<EditorProps>) {
               <span>{$ui("Shape")}</span>
             </div>
             <div className="divide-y px-4 sm:px-6">
-              {statuses.map(status => (
+              {(module ? requestStatuses[module] : statuses).map(status => (
                 <StatusStyleRow
                   key={status}
                   status={status}

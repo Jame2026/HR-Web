@@ -4,6 +4,7 @@ import { assertStorageUrl } from '../../../documents-storage/services/storage-ur
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
+import { notifyRequestCc } from '../../../approval-flows/request-access.js';
 import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
@@ -83,6 +84,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         };
         const description = `${autoApprove ? 'Created, automatically approved and synced' : 'Created'} Time Request for employee on ${fields.date} (${fields.request_type})`;
         await tx.audit_logs.create({ data: { ...timeRequestAuditData(req, 'created', created, description), metadata } });
+        if (!approval) await notifyRequestCc(tx, 'time_request', created.id, created.branch_id, created.status, [req.user!.id]);
         return { request: created, approvalId: approval?.id ?? null, metadata };
       });
       return res.status(201).json({ success: true, data: { ...serialize(request), ...metadata, approval_instance_id: approvalId, can_view_approval: Boolean(approvalId) } });

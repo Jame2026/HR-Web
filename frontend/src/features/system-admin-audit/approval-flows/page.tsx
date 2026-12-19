@@ -4,6 +4,7 @@ import { usePermissions } from "@/features/auth";
 import { confirmAction } from "@/shared/components/ui/confirmation";
 import { approvalApi, numberApprovalSteps, type ApprovalAssignment, type ApprovalSettings } from "./api";
 import { removeReviewerFromStep } from "./approvalStepHelpers";
+import { RequestAccessTab } from './RequestAccessTab';
 import { ApprovalModulesTab } from "./ApprovalModulesTab";
 import { ApprovalStepDialog } from "./ApprovalStepDialog";
 import { AssignmentDetailsDialog } from "./AssignmentDetailsDialog";
@@ -16,7 +17,7 @@ import type { RemoveAction, SaveAction } from "./settingsActions";
 import { primaryClass, secondaryClass } from "./styles";
 import { useApprovalSettingsUrl, type SettingsTab } from "./useApprovalSettingsUrl";
 
-const tabs: [SettingsTab, string][] = [["flows", "Flows"], ["assignments", "Assignments"], ["modules", "Modules"]];
+const tabs: [SettingsTab, string][] = [["flows", "Flows"], ["assignments", "Assignments"], ["modules", "Modules"], ["reviewers", "Reviewers"]];
 
 /** Approval Flows settings: Flows, Assignments and Modules tabs, with the open tab and editor kept in the URL. */
 function ApprovalFlowsSettings() {
@@ -91,6 +92,7 @@ function ApprovalFlowsSettings() {
 
   /** The open tab's content: a list, or the editor the URL asks for. */
   function renderTab(settings: ApprovalSettings) {
+    if (url.tab === "reviewers") return <RequestAccessTab />;
     if (url.tab === "modules") {
       return <ApprovalModulesTab editing={url.moduleParam} setEditing={value => url.setEditorParam("module", value)}
         modules={settings.approvalModules} moduleChoices={settings.moduleChoices} busy={busy} mutate={mutate} remove={remove} />;
@@ -114,7 +116,7 @@ function ApprovalFlowsSettings() {
 
   return <div className="space-y-5">
     <h1 className="text-2xl font-bold text-foreground">{$ui("Approval Flows")}</h1>
-    <div className="flex gap-2 border-b border-border pb-3" aria-label={$ui("Approval flow settings")}>
+    <div className="flex flex-wrap gap-2 border-b border-border pb-3" aria-label={$ui("Approval flow settings")}>
       {tabs.map(([key, label]) => (
         <button key={key} type="button" className={url.tab === key ? primaryClass : secondaryClass} aria-pressed={url.tab === key}
           disabled={busy} onClick={() => selectTab(key)}>{$ui(label)}</button>

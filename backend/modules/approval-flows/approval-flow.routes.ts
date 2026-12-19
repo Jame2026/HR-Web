@@ -10,6 +10,7 @@ import { getAssetAccess, requireAssetManagement } from '../it-management/assets/
 import { canAccessEmployeeInOrg } from '../it-management/assets/services/asset-org-scope.js';
 import { cacheService } from '../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
+import { accessChange, canReadRequests, changeRequestAccess, listRequestAccess, readableRequestModules } from './request-access.js';
 import { loadApprovalSettings } from './approval-settings.service.js';
 import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadReviewerProfiles } from './approval-review.service.js';
 import { legacyTimeRequestVoids } from '../attendance/services/time-request-voids.js';
@@ -67,6 +68,13 @@ const requireGlobalSuperAdmin: RequestHandler = async (req, _res, next) => {
 
 /** Everything the Approval Flows page needs (flows, assignments, roles, modules, reviewer names). */
 approvalFlowRoutes.get('/settings', requireGlobalSuperAdmin, jsonRouteHandler(() => loadApprovalSettings()));
+
+approvalFlowRoutes.get('/request-access/me', jsonRouteHandler(req => readableRequestModules(prisma, req.user!.employeeId)));
+approvalFlowRoutes.get('/request-access', requireGlobalSuperAdmin, jsonRouteHandler(() => listRequestAccess()));
+approvalFlowRoutes.put('/request-access', requireGlobalSuperAdmin, jsonRouteHandler(async req => {
+  await changeRequestAccess(accessChange.parse(req.body), req.user!.id);
+  return listRequestAccess();
+}));
 
 const moduleRegistrationSchema = z.object({ code: moduleSchema, name: moduleName }).strict();
 
@@ -265,7 +273,8 @@ approvalFlowRoutes.get('/preview', jsonRouteHandler(async req => {
 approvalFlowRoutes.get('/reviews/:id', jsonRouteHandler(async req => {
   const instance = await prisma.approval_instances.findUnique({ where: { id: z.uuid().parse(req.params.id) } });
   const user = req.user!;
-  const visible = instance && (canUserViewApproval(instance, user.id) || (await getRequestAccess(req, 'admin')).isSuperAdmin);
+  const visible = instance && (canUserViewApproval(instance, user.id) || (await getRequestAccess(req, 'admin')).isSuperAdmin
+    || await canReadRequests(prisma, instance.module, user.employeeId));
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
   const review = {
     ...buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null }),
@@ -273,9 +282,12 @@ approvalFlowRoutes.get('/reviews/:id', jsonRouteHandler(async req => {
       reviewerProfiles: await loadReviewerProfiles(prisma, instance),
     }),
   };
-  if (instance.module === 'time_request' && instance.status === 'cancelled') {
-    const request = await prisma.time_requests.findUnique({ where: { id: instance.request_id }, select: { status: true } });
-    const voided = request?.status === 'voided' || (request?.status === 'cancelled' &&
+  if (['time_request', 'overtime'].includes(instance.module) && instance.status === 'cancelled') {
+    const query = { where: { id: instance.request_id }, select: { status: true } } as const;
+    const request = instance.module === 'overtime'
+      ? await prisma.overtime_records.findUnique(query)
+      : await prisma.time_requests.findUnique(query);
+    const voided = request?.status === 'voided' || (instance.module === 'time_request' && request?.status === 'cancelled' &&
       (await legacyTimeRequestVoids([instance.request_id])).has(instance.request_id));
     if (voided) {
       return {

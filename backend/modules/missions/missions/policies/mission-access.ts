@@ -23,9 +23,12 @@ export function assertMissionManager(access: RequestAccess, branchId: string | n
 
 // Only explicit approval membership extends visibility to a whole group. A reporting
 // relationship with one member never grants access to the other employee records.
-export async function missionReadScope(db: Prisma.TransactionClient, access: RequestAccess, userId: string, mode: 'read' | 'comment' = 'read'): Promise<Prisma.missionsWhereInput> {
+export async function missionReadScope(db: Prisma.TransactionClient, access: RequestAccess, userId: string, mode: 'read' | 'comment' = 'read', extended = false): Promise<Prisma.missionsWhereInput> {
   if (access.isSuperAdmin) return {};
   const OR: Prisma.missionsWhereInput[] = [];
+  if (mode === 'read' && extended) {
+    OR.push({ mission_type: { notIn: ['outside work', 'outside work / mission', 'working outside'], mode: 'insensitive' } });
+  }
   if (access.employeeId) OR.push({ employee_id: access.employeeId });
   if (access.hasModule && access.branchId && (access.branchAdmin || (mode === 'read' && access.employeeId))) {
     OR.push({ employees_missions_employee_idToemployees: {

@@ -49,6 +49,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
     return null;
   }
 
+  const hasTimeRequestMenu = Boolean(onOpenCreateTimeRequest || onOpenCreateTimeRequestFor || onOpenCreateNewTimeRequest);
+  const hasAttendanceMenu = Boolean(canSyncAttendance && onSyncFromDevice);
+
   return (
     <PageHeader
       title={activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
@@ -70,8 +73,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {activeSubView === "records" && !(canSyncAttendance && onSyncFromDevice) && <RecordSettingsButton />}
-          {canSyncAttendance && activeSubView === "records" && onSyncFromDevice && (
+          {activeSubView === "time-requests" && !hasTimeRequestMenu && <RecordSettingsButton />}
+          {activeSubView === "records" && !hasAttendanceMenu && <RecordSettingsButton />}
+          {hasAttendanceMenu && activeSubView === "records" && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -91,11 +95,11 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   <i className={`ri-refresh-line text-sm text-muted-foreground ${isSyncing ? "animate-spin" : ""}`} aria-hidden="true" />
                   {$ui("Sync From Device")}
                 </DropdownMenuItem>
-                <StatusStyleMenuItem />
+                <StatusStyleMenuItem compact />
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {(onOpenCreateTimeRequest || onOpenCreateTimeRequestFor || onOpenCreateNewTimeRequest) && activeSubView !== "records" && (
+          {hasTimeRequestMenu && activeSubView !== "records" && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -125,6 +129,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                     {$ui("Create Time Request for Member")}
                   </DropdownMenuItem>
                 )}
+                {activeSubView === "time-requests" && <StatusStyleMenuItem />}
               </DropdownMenuContent>
             </DropdownMenu>
           )}

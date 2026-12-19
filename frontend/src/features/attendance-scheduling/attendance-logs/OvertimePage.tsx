@@ -1,3 +1,5 @@
+import { useRecordControls } from "./components/requestAppearance";
+import { RequestSettingsProvider, RecordSettingsButton } from "./components/StatusStyleProvider";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -10,38 +12,25 @@ import { OvertimeActionDropdown } from "./components/overtime/OvertimeActionDrop
 import { OvertimeSettingsView } from "./components/overtime/OvertimeSettingsView";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useCanSubmitOvertime } from "./hooks/useCreateOvertime";
-import type { Employee } from "./types";
-import type { OvertimeStatus } from "./types/overtimeTypes";
 
-interface OvertimeRecord {
-  id: string;
-  employees: Employee | null;
-  from_date: string;
-  to_date: string;
-  time_in: string;
-  time_out: string;
-  overtime_type: string;
-  overtime_hours: number;
-  reason: string;
-  status: OvertimeStatus | "cancelled";
-}
+import { Pagination } from "./components/Pagination";
+import { FilterDropdown } from "@/shared/components/ui/filter-dropdown";
+import { LeaveDateRangeFilter } from "@/features/leave-holidays/leave/components/requests/LeaveDateRangeFilter";
+import { OvertimeRecords, type OvertimeRecord, type SortField } from "./components/overtime/OvertimeRecords";
+import { OvertimeDetailView } from "./components/overtime/OvertimeDetailView";
+import { getAttendanceEmployeeName } from "./utils/employeeNameUtils";
 
-const statuses = {
-  cancelled: { label: "Cancelled", color: "bg-muted text-muted-foreground" },
-  pending: { label: "Pending", color: "bg-amber-500/10 text-amber-800 dark:text-amber-300" },
-  approved: { label: "Approved", color: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" },
-  rejected: { label: "Rejected", color: "bg-red-500/10 text-red-700 dark:text-red-300" },
-};
-const pageSize = 20;
-const headers = ["Employee", "Date", "Overtime Type", "Time In", "Time Out", "Hours", "Reason", "Status"];
+const statusOptions: { value: OvertimeRecord["status"]; label: string }[] = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+  { value: "voided", label: "Voided" },
+  { value: "cancelled", label: "Cancelled" },
+];
 
-function formatOvertimeDate(date: string) {
-  return date.split("-").reverse().join("-");
-}
-
-function employeeName(employee: Employee | null) {
-  return employee?.display_name || employee?.full_name ||
-    [employee?.first_name, employee?.last_name].filter(Boolean).join(" ") || "—";
+function sortValue(row: OvertimeRecord, field: SortField) {
+  if (field === "employee") return getAttendanceEmployeeName(row.employees);
+  return row[field];
 }
 
 function useOvertimeData<T>(url: string) {
@@ -77,51 +66,16 @@ function useOvertimeData<T>(url: string) {
 function LoadState({ failed, reload }: Readonly<{ failed: boolean; reload: () => void }>) {
   const ui = useUiText();
   return (
-    <div role="status" className="flex items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
-      {failed ? ui("An unexpected error occurred.") : ui("Loading...")}
+    <div className="flex items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
+      <output>{failed ? ui("An unexpected error occurred.") : ui("Loading...")}</output>
       {failed && <Button variant="outline" onClick={reload}>{ui("Try again")}</Button>}
-    </div>
-  );
-}
-
-function OvertimeTable({ records, highlight }: Readonly<{ records: OvertimeRecord[]; highlight: string | null }>) {
-  const ui = useUiText();
-  return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="w-full whitespace-nowrap text-left text-sm">
-        <thead className="bg-muted">
-          <tr>{headers.map(header => <th key={header} scope="col" className="px-4 py-3 font-medium">{ui(header)}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y">
-          {records.map(record => {
-            const status = statuses[record.status];
-            return (
-              <tr key={record.id} className={record.id === highlight ? "bg-primary/10" : "hover:bg-muted/40"}>
-                <th scope="row" className="px-4 py-4 font-medium">{employeeName(record.employees)}</th>
-                <td className="px-4">
-                  {formatOvertimeDate(record.from_date)}
-                  {record.to_date !== record.from_date && ` – ${formatOvertimeDate(record.to_date)}`}
-                </td>
-                <td className="px-4">{ui(record.overtime_type)}</td>
-                <td className="px-4">{record.time_in.slice(0, 5)}</td>
-                <td className="px-4">{record.time_out.slice(0, 5)}</td>
-                <td className="px-4 tabular-nums">{record.overtime_hours}</td>
-                <td className="min-w-40 max-w-xs whitespace-normal break-words px-4 py-3">{record.reason}</td>
-                <td className="px-4"><span className={`rounded-full px-3 py-1 text-xs font-medium ${status?.color ?? "bg-muted"}`}>
-                  {ui(status?.label ?? record.status)}
-                </span></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {!records.length && <p className="p-8 text-center text-sm text-muted-foreground">{ui("No records found")}</p>}
     </div>
   );
 }
 
 function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
   const ui = useUiText();
+  const { attributes, filters: appearance, hiddenControls } = useRecordControls();
   const [params] = useSearchParams();
   const highlight = params.get("highlight");
   const canSubmit = useCanSubmitOvertime();
@@ -130,19 +84,37 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
   const [action, setAction] = useState<"direct" | "request" | "request_for" | "settings" | null>(null);
   const close = () => setAction(null);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(0);
+  const [detailId, setDetailId] = useState<string>();
+  const [status, setStatus] = useState("all");
+  const [dateRange, setDateRange] = useState<{ start: string; end: string } | null>(null);
+  const hideDate = hiddenControls?.includes("Date");
+  const hideStatus = hiddenControls?.includes("Status");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sort, setSort] = useState<{ field: SortField; ascending: boolean }>({ field: "from_date", ascending: false });
   // The picker spans branches. Let the server apply the viewer's attendance scope.
   const { data, failed, reload } = useOvertimeData<OvertimeRecord[]>("/attendance/overtime");
 
+  useEffect(() => {
+    if (hideDate) setDateRange(null);
+    if (hideStatus) setStatus("all");
+    if (hideDate || hideStatus) setPage(1);
+  }, [hideDate, hideStatus]);
+
   function refresh() {
-    setPage(0);
+    setPage(1);
     reload();
   }
 
-  function showSavedRecords() {
+  function clearFilters() {
     setSearch("");
-    setStatus("");
+    setStatus("all");
+    setDateRange(null);
+    setPage(1);
+  }
+
+  function showSavedRecords() {
+    clearFilters();
     refresh();
   }
 
@@ -156,47 +128,92 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
   if (canSubmit && action === "settings") {
     return <OvertimeSettingsView onBack={close} canManage={isSuperAdmin} />;
   }
+  const detail = detailId && data?.find(row => row.id === detailId);
+  if (detail) {
+    return <OvertimeDetailView key={detail.id} record={detail}
+      onBack={() => setDetailId(undefined)}
+      onSaved={() => { setDetailId(undefined); reload(); }} />;
+  }
   const term = search.trim().toLowerCase();
-  const filtered = (data ?? []).filter(row => (!status || row.status === status) &&
-    [employeeName(row.employees), row.overtime_type, row.reason].join(" ").toLowerCase().includes(term));
+  const filtered = (data ?? []).filter(row => {
+    if (status !== "all" && row.status !== status) return false;
+    if (dateRange?.start && row.to_date < dateRange.start) return false;
+    if (dateRange?.end && row.from_date > dateRange.end) return false;
+    const employee = row.employees;
+    return [getAttendanceEmployeeName(employee), employee?.display_name, employee?.full_name,
+      employee?.first_name, employee?.last_name, row.overtime_type, row.reason, row.remark]
+      .join(" ").toLowerCase().includes(term);
+  });
+  filtered.sort((a, b) => {
+    const comparison = sortValue(a, sort.field).localeCompare(sortValue(b, sort.field));
+    return sort.ascending ? comparison : -comparison;
+  });
   const highlightedIndex = highlight ? filtered.findIndex(row => row.id === highlight) : -1;
   if (highlightedIndex > 0) filtered.unshift(...filtered.splice(highlightedIndex, 1));
-  const pages = Math.ceil(filtered.length / pageSize);
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const offset = (currentPage - 1) * pageSize;
 
   return (
     <div className="w-full space-y-5 p-3 font-sans sm:p-4 lg:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <h1 className="text-xl font-normal tracking-tight sm:text-2xl">{ui("Overtime")}</h1>
-        {canSubmit && <OvertimeActionDropdown
-          canRequestSelf={Boolean(employee)}
-          onCreateNew={() => setAction("direct")}
-          onCreateRequest={() => setAction("request")}
-          onCreateRequestFor={() => setAction("request_for")}
-          onOpenSettings={() => setAction("settings")}
-        />}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <input type="search" aria-label={ui("Search")} placeholder={ui("Search...")}
-          className="mr-auto h-10 w-full rounded-lg border bg-card px-3 text-sm sm:w-72"
-          value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
-        <select aria-label={ui("Status")} className="h-10 rounded-lg border bg-card px-3 text-sm"
-          value={status} onChange={event => { setStatus(event.target.value); setPage(0); }}>
-          <option value="">{ui("All Statuses")}</option>
-          {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{ui(value.label)}</option>)}
-        </select>
-        <Button variant="outline" disabled={!data} onClick={refresh}>{ui("Refresh")}</Button>
-      </div>
-      {data ? <>
-        <OvertimeTable highlight={highlight} records={filtered.slice(page * pageSize, (page + 1) * pageSize)} />
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="mr-auto text-muted-foreground">{ui("Overtime Logs")} · {filtered.length} / {data.length}</span>
-          {pages > 1 && <>
-            <Button size="sm" variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>{ui("Previous page")}</Button>
-            {page + 1} / {pages}
-            <Button size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{ui("Next page")}</Button>
-          </>}
+        <div className="flex items-center gap-2">
+          {!canSubmit && <RecordSettingsButton />}
+          {canSubmit && <OvertimeActionDropdown
+            canRequestSelf={Boolean(employee)}
+            onCreateNew={() => setAction("direct")}
+            onCreateRequest={() => setAction("request")}
+            onCreateRequestFor={() => setAction("request_for")}
+            onOpenSettings={() => setAction("settings")}
+          />}
         </div>
-      </> : <LoadState failed={failed} reload={refresh} />}
+      </div>
+      <div className="rounded-xl border border-border bg-card">
+        <section {...attributes} aria-label={ui("Overtime Logs")} className="flex flex-col gap-2.5 border-b border-border p-4 md:flex-row md:flex-wrap md:items-center">
+          <div className="relative w-full md:max-w-sm md:flex-1">
+            <i aria-hidden="true" className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground" />
+            <input type="search" aria-label={ui("Search")} placeholder={appearance?.placeholder ?? ui("Search...")}
+              className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm focus-visible:ring-2 focus-visible:ring-primary md:h-10"
+              value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} />
+          </div>
+          <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+            {!hideDate && <LeaveDateRangeFilter
+              emptyLabel={appearance?.dateLabel}
+              dateFrom={dateRange?.start ?? ""}
+              dateTo={dateRange?.end ?? ""}
+              onChange={(start, end) => {
+                setDateRange(start || end ? { start, end } : null);
+                setPage(1);
+              }}
+            />}
+            {!hideStatus && <FilterDropdown
+              label={appearance?.label ?? ui("Status")}
+              value={status}
+              options={[
+                { value: "all", label: appearance?.label ?? ui("All Statuses") },
+                ...statusOptions.map(option => ({ ...option, label: ui(option.label) })),
+              ]}
+              onChange={value => { setStatus(value); setPage(1); }}
+            />}
+            <Button type="button" variant="outline" size="sm" className="h-9 rounded-full shadow-none md:h-10 md:rounded-lg" disabled={!data} onClick={refresh}>
+              <i aria-hidden="true" className="ri-refresh-line" />{ui("Refresh")}
+            </Button>
+            {Boolean(search || status !== "all" || dateRange) && (
+              <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>{ui("Clear filters")}</Button>
+            )}
+          </div>
+        </section>
+        {data ? <>
+          <OvertimeRecords records={filtered.slice(offset, offset + pageSize)} offset={offset} highlight={highlight}
+            onView={setDetailId} onSaved={reload} sort={sort} onSort={field => {
+              setSort(previous => ({ field, ascending: previous.field !== field || !previous.ascending }));
+              setPage(1);
+            }} />
+          <Pagination totalCount={filtered.length} pageSize={pageSize} setPageSize={setPageSize}
+            page={currentPage} setPage={setPage} totalPages={pages} recordLabel="Overtime Logs" embedded />
+        </> : <LoadState failed={failed} reload={refresh} />}
+      </div>
     </div>
   );
 }
@@ -204,9 +221,13 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
 export default function OvertimePage() {
   const { loading, targetBranch, isPartnerBranchBlocked, userBranchName, userBranchId } = useBranchScope();
   const ui = useUiText();
-  if (loading) return <p role="status" className="p-5">{ui("Loading...")}</p>;
+  if (loading) return <output className="block p-5">{ui("Loading...")}</output>;
   if (isPartnerBranchBlocked) {
     return <PartnerBranchPrivacyShield moduleName="Time & Attendance" userBranchName={userBranchName} hasNoBranch={!userBranchId} />;
   }
-  return <OvertimeList key={targetBranch} branchId={targetBranch} />;
+  return (
+    <RequestSettingsProvider module="overtime">
+      <OvertimeList key={targetBranch} branchId={targetBranch} />
+    </RequestSettingsProvider>
+  );
 }

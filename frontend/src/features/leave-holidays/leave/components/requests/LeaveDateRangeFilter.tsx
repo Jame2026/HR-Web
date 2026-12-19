@@ -12,6 +12,7 @@ import {
 } from "@/features/attendance-scheduling/attendance-logs/hooks/attendanceDateRangeUtils";
 
 interface LeaveDateRangeFilterProps {
+  emptyLabel?: string;
   dateFrom: string;
   dateTo: string;
   onChange: (from: string, to: string) => void;
@@ -28,10 +29,11 @@ const PRESET_OPTIONS: { id: DatePreset; label: string }[] = [
 ];
 
 export const LeaveDateRangeFilter = memo(function LeaveDateRangeFilter({
+  emptyLabel,
   dateFrom,
   dateTo,
   onChange,
-}: LeaveDateRangeFilterProps) {
+}: Readonly<LeaveDateRangeFilterProps>) {
   const $ui = useAppUiText();
   const today = todayYMD();
   const [isOpen, setIsOpen] = useState(false);
@@ -48,7 +50,7 @@ export const LeaveDateRangeFilter = memo(function LeaveDateRangeFilter({
     ? currentBounds.start === currentBounds.end
       ? formatYMDToDMY(currentBounds.start)
       : `${formatYMDToDMY(currentBounds.start)} - ${formatYMDToDMY(currentBounds.end)}`
-    : $ui("All Dates");
+    : emptyLabel ?? $ui("All Dates");
 
   const handleShift = (direction: "prev" | "next") => {
     const bounds = currentBounds || { start: today, end: today };

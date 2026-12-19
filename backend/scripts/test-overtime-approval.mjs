@@ -14,7 +14,9 @@ let assigned = true;
 let instance;
 let overtime;
 const notices = [];
+const audits = [];
 const db = {
+    system_settings: { findMany: async () => [] },
   employees: {
     findFirst: async ({ where }) => ({ id: where.id, branch_id: branch, reports_to: manager }),
     findMany: async () => [{ id: manager, display_name: 'Team Manager' }],
@@ -29,19 +31,32 @@ const db = {
     }] : [],
   },
   approval_instances: {
+    findMany: async ({ where }) => instance && where.request_id.in.includes(record) ? [instance] : [],
     create: async ({ data }) => {
       instance = { ...data, id: review, decisions: [], status: 'pending', version: 0 };
       return instance;
     },
     findUnique: async () => instance,
-    updateMany: async () => ({ count: 1 }),
+    updateMany: async ({ data }) => {
+      Object.assign(instance, data, { version: instance.version + 1 });
+      return { count: 1 };
+    },
   },
   overtime_records: {
+    findMany: async ({ take }) => {
+      assert.equal(take, 500);
+      return [{
+        ...overtime,
+        employees_overtime_records_employee_idToemployees: { branch_id: branch, reports_to: manager },
+        users: { raw_user_meta_data: { display_name: 'Test creator', other: 'Private field' } },
+      }];
+    },
     create: async ({ data }) => {
       overtime = { ...data, id: record };
       return overtime;
     },
-    findFirst: async () => ({ ...overtime, employees_overtime_records_employee_idToemployees: { branch_id: branch } }),
+    findUnique: async () => overtime,
+    findFirst: async () => ({ ...overtime, employees_overtime_records_employee_idToemployees: { branch_id: branch, reports_to: manager } }),
     updateMany: async ({ data, where }) => {
       assert.equal(where.status, 'pending');
       assert.equal(where.employee_id, employee);
@@ -50,7 +65,13 @@ const db = {
     },
   },
   notifications: { createMany: async ({ data }) => notices.push(...data) },
-  audit_logs: { create: async () => ({}) },
+  audit_logs: { create: async ({ data }) => {
+    if (data.entity_type === 'overtime_records') {
+      assert.ok(['created', 'updated', 'deleted'].includes(data.action), 'Unexpected overtime audit action');
+      audits.push(data);
+    }
+    return {};
+  } },
   $transaction: async callback => callback(db),
 };
 globalThis.prisma = db;
@@ -101,12 +122,80 @@ for (const [mode, creator, action, expected] of [
     assert.ok(instance.requester_user_ids.includes(creator));
     assert.ok(instance.requester_user_ids.includes(employee));
     assert.equal(notices[0].recipient_user_id, manager);
+    const reviewer = (await api(manager).get(path).expect(200)).body.data[0];
+    assert.equal(reviewer.can_decide, true);
+    assert.equal(reviewer.approval_decision_version, 0);
+    assert.equal(reviewer.approval_instance_id, review);
+    assert.equal(reviewer.can_delete, false);
+    const own = (await api(employee).get(path).expect(200)).body.data[0];
+    assert.equal(own.can_decide, false);
+    assert.equal(own.can_delete, false);
     await api(manager).post(path + '/' + record + '/status').send({ status: 'approved' }).expect(409);
     await api(creator).delete(path + '/' + record).expect(409);
     const payload = { action, version: 0, remark: 'Reviewed' };
     await api(employee).post(decision).send({ ...payload, action: 'approve' }).expect(403);
     await api(action === 'cancel' ? creator : manager).post(decision).send(payload).expect(200);
     assert.equal(overtime.status, expected);
+    const completed = (await api(manager).get(path).expect(200)).body.data[0];
+    assert.equal(completed.approval_instance_id, review);
+    assert.equal(completed.can_decide, false);
+    assert.equal(completed.can_delete, true);
+    assert.equal(completed.creator_name, 'Test creator');
+    assert.equal(completed.users, undefined);
     assert.equal(overtime.approved_by, action === 'approve' ? manager : null);
+  });
+}
+
+test('direct overtime actions respect ownership and pending status', async () => {
+  instance = undefined;
+  await api(manager).post(path).send({ ...body, mode: 'direct' }).expect(201);
+  const own = (await api(employee).get(path).expect(200)).body.data[0];
+  assert.equal(own.can_decide, false);
+  assert.equal(own.can_delete, true);
+  const reviewer = (await api(manager).get(path).expect(200)).body.data[0];
+  assert.equal(reviewer.can_decide, true);
+  assert.equal(reviewer.can_delete, true);
+  assert.equal(reviewer.approval_instance_id, null);
+  overtime.status = 'approved';
+  assert.equal((await api(manager).get(path).expect(200)).body.data[0].can_decide, false);
+});
+
+const voidPath = path + '/' + record + '/void';
+for (const mode of ['request_for', 'direct']) {
+  test(mode + ' requires a supervisor, a pending request and a trimmed void reason', async () => {
+    instance = undefined;
+    await api(filer).post(path).send({ ...body, mode }).expect(201);
+    assert.equal(audits.at(-1)?.action, 'created');
+    const auditCount = audits.length;
+    const row = (await api(manager).get(path).expect(200)).body.data[0];
+    assert.equal(row.can_void, true);
+    assert.equal((await api(employee).get(path).expect(200)).body.data[0].can_void, false);
+    assert.equal((await api(filer).get(path).expect(200)).body.data[0].can_void, false);
+    const payload = { version: row.approval_decision_version, remark: '  Duplicate shift  ' };
+    await api(employee).post(voidPath).send(payload).expect(403);
+    await api(filer).post(voidPath).send(payload).expect(403);
+    for (const remark of [undefined, '   ', 'x'.repeat(2001)]) {
+      await api(manager).post(voidPath).send({ ...payload, remark }).expect(400);
+    }
+    await api(manager).post(voidPath).send({ ...payload, version: 99 }).expect(409);
+    assert.equal(overtime.status, 'pending');
+    await api(manager).post(voidPath).send(payload).expect(200);
+    assert.equal(audits.length, auditCount + 1);
+    assert.equal(audits.at(-1).action, 'updated');
+    assert.equal(audits.at(-1).entity_id, record);
+    const saved = (await api(manager).get(path).expect(200)).body.data[0];
+    assert.equal(saved.status, 'voided');
+    assert.equal(saved.reason, body.reason);
+    assert.equal(saved.void_reason, 'Duplicate shift');
+    assert.equal(saved.rejection_reason, null);
+    assert.equal(saved.can_void, false);
+    assert.equal(saved.can_decide, false);
+    await api(manager).post(voidPath).send(payload).expect(409);
+    if (instance) {
+      const result = (await api(manager).get('/approvals/reviews/' + review).expect(200)).body.data;
+      assert.equal(result.status, 'voided');
+      assert.equal(result.decisions[0].action, 'void');
+      assert.equal(result.decisions[0].remark, 'Duplicate shift');
+    }
   });
 }

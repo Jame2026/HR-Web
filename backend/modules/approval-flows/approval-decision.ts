@@ -1,6 +1,7 @@
 import type { approval_instances } from '@prisma/client';
 import { ConflictError, ForbiddenError } from '../../utils/http-error.js';
 import { decisionSchema, findPendingApprovalStage, snapshotSchema, type ApprovalModule, type FlowSnapshot } from './approval-policy.js';
+import { notifyRequestCc } from './request-access.js';
 import { getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
 import type { Actor, Tx } from './approval-flow.types.js';
 
@@ -30,7 +31,9 @@ export async function recordApprovalDecision(
   if (action === 'cancel' && !reviewerVoid) {
     if (!instance.requester_user_ids.includes(actor.userId)) throw new ForbiddenError('Only the requester can cancel this approval');
   } else {
-    if (!role || (reviewerVoid && instance.module !== 'time_request')) throw new ForbiddenError('You cannot decide this approval step');
+    if (!role || (reviewerVoid && !['time_request', 'overtime'].includes(instance.module))) {
+      throw new ForbiddenError('You cannot decide this approval step');
+    }
     const active = await tx.employees.findFirst({ where: { id: actor.employeeId!, deleted_at: null, status: 'active' }, select: { id: true } });
     if (!active) throw new ForbiddenError('An active employee account is required');
   }
@@ -40,8 +43,8 @@ export async function recordApprovalDecision(
   const nextDecisions = [...decisions, { step, userId: actor.userId, employeeId: actor.employeeId, action, remark, at: now.toISOString() }];
   // A CC decision is final: the remaining approval steps are skipped, even for AND flows.
   const next = action === 'approve' && !byCc ? findPendingApprovalStage(snapshot, nextDecisions) : null;
-  const status: 'pending' | 'approved' | 'rejected' | 'cancelled' =
-    next ? 'pending' : action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
+  const finalStatuses = { approve: 'approved', reject: 'rejected', cancel: 'cancelled' } as const;
+  const status = next ? 'pending' : finalStatuses[action];
   const saved = await tx.approval_instances.updateMany({
     where: { id: instance.id, version: instance.version, status: 'pending' },
     data: { current_step: next?.number ?? null, status, decisions: nextDecisions, version: { increment: 1 }, completed_at: next ? null : now },
@@ -61,6 +64,7 @@ export async function recordApprovalDecision(
     const closedByOther = byCc || (action === 'cancel' && !instance.requester_user_ids.includes(actor.userId));
     const waitingApprovers = closedByOther ? stage.userIds.filter(id => id !== actor.userId) : [];
     const recipients = [...instance.requester_user_ids, ...finalCc, ...waitingApprovers];
+    await notifyRequestCc(tx, instance.module, instance.request_id, instance.branch_id, reviewerVoid ? 'voided' : status, [...recipients, actor.userId]);
     await notifyApprovalUsers(tx, instance, recipients, message, reviewerVoid ? 'Voided' : status[0].toUpperCase() + status.slice(1));
   }
   return { status, step, nextStep: next?.number ?? null, at: now, decisions: nextDecisions, byCc } as const;

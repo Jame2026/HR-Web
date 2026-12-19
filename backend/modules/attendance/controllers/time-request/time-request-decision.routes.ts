@@ -84,7 +84,6 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
           return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
         });
         await audit(req, 'updated', updated, `Voided Time Request through the approval flow. Remark: ${body.data.remark}`);
-        await notifyTimeRequestHrReviewers(updated, 'voided', req.user?.id);
         return res.json({ success: true, data: serialize(updated) });
       }
       const access = await getRequestAccess(req, 'attendance');

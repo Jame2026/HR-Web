@@ -3,7 +3,7 @@ import { AssetRouteLoadingSkeleton } from './components/AssetRouteLoadingSkeleto
 import { useUiText } from '@/hooks/useUiText';
 import { AssetRequests } from './components/assignments/AssetRequests';
 import './asset-ui.css';
-export default function AssetApprovalsPage() {
+export default function AssetApprovalsPage({ assetViewer = false }: Readonly<{ assetViewer?: boolean }>) {
     const { loading, isEmployee, can } = usePermissions();
     const $ui = useUiText();
     if (loading) return <AssetRouteLoadingSkeleton />;
@@ -17,7 +17,7 @@ export default function AssetApprovalsPage() {
                     </a>
                 )}
             </div>
-            {isEmployee ? (
+            {isEmployee && !assetViewer ? (
                 <p>
                     {$ui(
                         'Employees have view-only asset access. Approval access is assigned to BU and Finance accounts.',

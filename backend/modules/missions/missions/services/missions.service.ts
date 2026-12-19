@@ -1,6 +1,7 @@
 import { assertMissionManager, canIncludeMissionMember, canManageMission, missionReadScope } from '../policies/mission-access.js';
 import { canFileForEmployee, type RequestAccess } from '../../../../services/request-access-policy.js';
 import { randomUUID } from 'node:crypto';
+import { canReadRequests, notifyRequestCc } from '../../../approval-flows/request-access.js';
 import { notifyMissionAssignees, notifyMissionManagers, readMissionTeamNotice } from './mission-team-notices.js';
 import { getMissionTypes, saveMissionTypes } from './mission-types.service.js';
 import { getMission, getComments, addComment } from './mission-details.service.js';
@@ -175,6 +176,7 @@ export class MissionsService {
           } });
           return { ...mission, approval_instance_id: null };
         }));
+        await notifyRequestCc(tx, 'mission', records[0].id, input.branchId, 'Recorded', creator ? [creator] : []);
         await notifyMissionAssignees(tx, records[0], employeeIds);
         await notifyMissionManagers(tx, records[0], records.slice(1), MissionStatus.Record);
         return records;
@@ -188,6 +190,7 @@ export class MissionsService {
 
   async listMissions(req: Request, query: ListMissionsQuery) {
     const access = await getRequestAccess(req, 'missions');
+    const extended = await canReadRequests(prisma, 'mission', access.employeeId);
     const resolvedId = query.employeeId ? await resolveEmployeeId(query.employeeId) : undefined;
     const include = {
       employees_missions_employee_idToemployees: { select: EMPLOYEE_SELECT },
@@ -198,7 +201,7 @@ export class MissionsService {
         deleted_at: null,
         ...(resolvedId ? { employee_id: resolvedId } : {}),
         ...(query.status ? { status: query.status } : {}),
-        AND: await missionReadScope(prisma, access, req.user!.id),
+        AND: await missionReadScope(prisma, access, req.user!.id, 'read', extended),
       },
       orderBy: { created_at: 'desc' }, take: 500, include,
     });
@@ -210,7 +213,7 @@ export class MissionsService {
     }) : [];
     const countByGroup = new Map(teamCounts.map(team => [team.mission_group_id, team._count._all]));
     // Same approval fields as the Time Request list: review link, approver names, and a decision version for those who can act.
-    const user = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
+    const user = { canReadRequests: extended, userId: req.user!.id, employeeId: req.user!.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin) };
     const approvals = await loadApprovalListFields(prisma, 'mission', rows.map(row => row.id), user);
     // One approval per mission: the other employees' records show the first employee's approval.
     const leads = await findMissionApprovalLeads(prisma, rows.filter(row => !approvals.get(row.id)?.managed_by_global_approval));

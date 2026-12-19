@@ -17,6 +17,36 @@ import {
 
 export { normalizeLeaveRequest };
 
+function findEmployee(team: Employee[], email: string) {
+  return team.find(employee => isPhoneSyntheticEmail(email)
+    ? !employee.email || isPhoneSyntheticEmail(employee.email)
+    : employee.email?.toLowerCase() === email.toLowerCase()) ?? null;
+}
+
+async function fetchManagedData(email: string, currentMe: Employee | null, branchQuery: string, leavesQuery: string, canAll: boolean) {
+  const [teamRes, fetchedLeaves, currentEmployee, directory] = await Promise.all([
+    api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
+    api.get<LeaveRequest[]>(`/leaves${leavesQuery}`),
+    getCurrentUserEmployee(email),
+    // Global leave access reads the same employee directory as the Employees and
+    // Change Status pages, so the picker lists every employee, not just the branch
+    // chosen in the topbar. Falls back to the leave-scoped team when the caller has
+    // no 'employees' module access.
+    canAll ? api.get<Employee[]>("/employees/directory").catch(() => null) : Promise.resolve(null),
+  ]);
+  const allTeam = directory && directory.length > 0 ? directory : teamRes.employees;
+
+  const me = (currentEmployee as unknown as Employee | null) || currentMe || findEmployee(allTeam, email);
+  const manager = me?.reports_to ? allTeam.find(e => e.id === me.reports_to) || teamRes.manager : null;
+  const hrStaff = allTeam.filter(e => [e.department, e.role].some(field => field?.toLowerCase().includes("hr")));
+  return { allTeam, me, manager, hrStaff, fetchedLeaves };
+}
+
+function restrictToTeam(rows: LeaveRequest[], team: Employee[]) {
+  const ids = new Set(team.map(e => e.id));
+  return rows.filter(row => ids.has(row.employee_id));
+}
+
 export function useLeaveData() {
   const { user } = useAuth();
   const { role, isAdmin, isSuperAdmin: isSuperRole, isLineManager: isLineManagerRole, loading: permsLoading } = usePermissions();
@@ -111,30 +141,40 @@ export function useLeaveData() {
       setLoading(true);
     }
 
-    try {
+    async function loadRecords(email: string) {
       // 1. Synchronize HR Reviewer Setting from DB (using deduped cache)
-      const activeHrIds = await fetchHrReviewerIds();
+      const [activeHrIds, recordViewer] = await Promise.all([
+        fetchHrReviewerIds(),
+        flagsRef.current.canViewAll ? false : api.get<boolean>("/reference/leave-record-viewers/me", {
+          signal: AbortSignal.timeout(10000), cache: "no-store",
+        }).catch(() => false),
+      ]);
       setHrReviewerIds(activeHrIds);
 
       // 2. Check permissions first to avoid redundant current-user employee query
       const { canViewAll: canAll, canViewOwnBranch: canBranch, isSuperAdmin: isSuper, targetBranch: curBranch } = flagsRef.current;
       let shouldLoadFull = Boolean(canAll || canBranch || isSuper || isLineManager);
 
-      let currentMe = flagsRef.current.myEmployee || (getSynchronousCurrentUserEmployee(user?.email) as unknown as Employee | null);
-      if (!shouldLoadFull && !currentMe && user?.email) {
-        currentMe = (await getCurrentUserEmployee(user.email)) as unknown as Employee;
+      let currentMe = flagsRef.current.myEmployee || (getSynchronousCurrentUserEmployee(email) as unknown as Employee | null);
+      if (!shouldLoadFull && !currentMe) {
+        currentMe = (await getCurrentUserEmployee(email)) as unknown as Employee;
         if (currentMe) setMyEmployee(currentMe);
       }
 
       const isUserHrReviewer = isEmployeeHrReviewer(currentMe?.id, currentMe?.employee_code, activeHrIds);
       if (isUserHrReviewer) shouldLoadFull = true;
 
-      // 3. Optimized Branch / Full Team View
       if (shouldLoadFull) {
+        await loadManaged();
+      } else {
+        await loadIndividual(email, activeHrIds, recordViewer);
+      }
+
+      async function loadManaged() {
         const branchQuery = curBranch ? `?branchId=${encodeURIComponent(curBranch)}` : "";
         // Global leave administrators see every request, including ones they
         // created on behalf of employees outside the topbar-selected branch.
-        const leavesQuery = canAll ? "" : branchQuery;
+        const leavesQuery = canAll || recordViewer ? "" : branchQuery;
         const cachedTeam =
           isSilent &&
           loadedTeamRef.current &&
@@ -144,58 +184,30 @@ export function useLeaveData() {
             : null;
 
         let allTeam: Employee[];
-        let lrRes: any[];
+        let lrRes: LeaveRequest[];
         let me: Employee | null;
 
         if (cachedTeam) {
-          lrRes = await api.get<any[]>(`/leaves${leavesQuery}`);
+          lrRes = await api.get<LeaveRequest[]>(`/leaves${leavesQuery}`);
           allTeam = cachedTeam.team;
           me = cachedTeam.me;
         } else {
-          const [teamRes, fetchedLeaves, currentEmployee, directory] = await Promise.all([
-            api.get<{ employees: Employee[]; manager: Employee | null }>(`/leaves/team${branchQuery}`),
-            api.get<any[]>(`/leaves${leavesQuery}`),
-            getCurrentUserEmployee(user.email),
-            // Global leave access reads the same employee directory as the Employees and
-            // Change Status pages, so the picker lists every employee, not just the branch
-            // chosen in the topbar. Falls back to the leave-scoped team when the caller has
-            // no 'employees' module access.
-            canAll ? api.get<Employee[]>("/employees/directory").catch(() => null) : Promise.resolve(null),
-          ]);
-          lrRes = fetchedLeaves;
-          allTeam = directory && directory.length > 0 ? directory : teamRes.employees;
-
-          me =
-            (currentEmployee as unknown as Employee | null) ||
-            currentMe ||
-            allTeam.find((r: any) =>
-              isPhoneSyntheticEmail(user.email!)
-                ? !r.email || isPhoneSyntheticEmail(r.email)
-                : r.email?.toLowerCase() === user.email!.toLowerCase()
-            ) ||
-            null;
+          const data = await fetchManagedData(email, currentMe, branchQuery, leavesQuery, canAll);
+          allTeam = data.allTeam;
+          me = data.me;
+          lrRes = data.fetchedLeaves;
+          setMyApproverName(data.manager ? getLeaveEmployeeName(data.manager) : "");
+          setHrApprovers(data.hrStaff);
           setMyEmployee(me);
           if (allTeam.length > 0) {
             loadedTeamRef.current = { branch: curBranch, canAll, team: allTeam, me };
           }
-
-          // In-memory resolution of manager
-          if (me?.reports_to) {
-            const mgr = allTeam.find((e) => e.id === me.reports_to) || teamRes.manager;
-            setMyApproverName(mgr ? getLeaveEmployeeName(mgr) : "");
-          } else {
-            setMyApproverName("");
-          }
-
-          // In-memory resolution of HR Staff
-          const hrStaff = allTeam.filter((e) => {
-            const dept = (e.department || "").toLowerCase();
-            const empRole = (e.role || "").toLowerCase();
-            return dept.includes("hr") || empRole.includes("hr");
-          });
-          setHrApprovers(hrStaff);
         }
 
+        showManagedRecords(allTeam, me, lrRes);
+      }
+
+      function showManagedRecords(allTeam: Employee[], me: Employee | null, lrRes: LeaveRequest[]) {
         let scopedTeam = allTeam;
         const isSupervisorOnly = Boolean((isLineManagerRole || isLineManager) && !isSuper && !isAdmin && !isUserHrReviewer);
         if (isSupervisorOnly && me) {
@@ -203,29 +215,14 @@ export function useLeaveData() {
         }
         setEmployees(scopedTeam);
 
-        // Normalize requests
-        let lrData = (Array.isArray(lrRes) ? lrRes : (lrRes as any)?.data) || [];
-        if (!canAll) {
-          const idsSet = new Set(scopedTeam.map((e) => e.id));
-          lrData = lrData.filter((r) => idsSet.has(r.employee_id));
-        }
-
-        const empMap = new Map(allTeam.map((e) => [e.id, e]));
-        const allReqs = lrData.map((x: any) => {
-          const rawEmp = Array.isArray(x.employees) ? x.employees[0] : x.employees || null;
-          const fullEmp = (x.employee_id && empMap.get(x.employee_id)) || rawEmp;
-          return normalizeLeaveRequest({
-            ...x,
-            employees: fullEmp ? { ...rawEmp, ...fullEmp } : rawEmp,
-          });
-        });
-        setRequests(allReqs);
-        setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
-        return;
+        showRecords(canAll || recordViewer ? lrRes : restrictToTeam(lrRes, scopedTeam), allTeam);
       }
 
+    }
+
+    async function loadIndividual(email: string, activeHrIds: string[], recordViewer: boolean) {
       // 3. Fallback for individual employee scope
-      const me: any = await getCurrentUserEmployee(user.email);
+      const me = await getCurrentUserEmployee(email) as unknown as Employee | null;
       setMyEmployee(me);
 
       if (!me) {
@@ -237,16 +234,7 @@ export function useLeaveData() {
 
       const isMeHr = isEmployeeHrReviewer(me.id, me.employee_code, activeHrIds);
       if (isMeHr) {
-        const allLr = await api.get<any[]>("/leaves");
-
-        const allReqs = (allLr || []).map((x: any) =>
-          normalizeLeaveRequest({
-            ...x,
-            employees: Array.isArray(x.employees) ? x.employees[0] : x.employees || null,
-          })
-        );
-        setRequests(allReqs);
-        setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
+        showRecords(await api.get<LeaveRequest[]>("/leaves"), []);
         return;
       }
 
@@ -258,19 +246,25 @@ export function useLeaveData() {
       setEmployees(combinedTeam);
 
       const targetIds = combinedTeam.map((e) => e.id);
-      const lr = await api.get<any[]>(`/leaves?employeeId=${encodeURIComponent(targetIds.join(","))}&includeReviewing=true`);
+      const lr = await api.get<LeaveRequest[]>(recordViewer ? "/leaves" :
+        `/leaves?employeeId=${encodeURIComponent(targetIds.join(","))}&includeReviewing=true`);
 
-      const empMap = new Map(combinedTeam.map((e) => [e.id, e]));
-      const allReqs = (lr || []).map((x: any) => {
-        const rawEmp = Array.isArray(x.employees) ? x.employees[0] : x.employees || null;
-        const fullEmp = (x.employee_id && empMap.get(x.employee_id)) || rawEmp;
-        return normalizeLeaveRequest({
-          ...x,
-          employees: fullEmp ? { ...rawEmp, ...fullEmp } : rawEmp,
-        });
+      showRecords(lr, combinedTeam);
+    }
+
+    function showRecords(rows: LeaveRequest[], team: Employee[]) {
+      const byId = new Map(team.map(employee => [employee.id, employee]));
+      const requests = rows.map(row => {
+        const raw = Array.isArray(row.employees) ? row.employees[0] : row.employees;
+        const full = byId.get(row.employee_id);
+        return normalizeLeaveRequest({ ...row, employees: full ? { ...raw, ...full } : raw ?? null });
       });
-      setRequests(allReqs);
-      setCalendarRequests(allReqs.filter((r) => isConfirmedLeaveStatus(r.status)));
+      setRequests(requests);
+      setCalendarRequests(requests.filter(row => isConfirmedLeaveStatus(row.status)));
+    }
+
+    try {
+      await loadRecords(user.email);
     } catch (err) {
       console.error("Error loading leave data:", err);
     } finally {
@@ -280,7 +274,7 @@ export function useLeaveData() {
       }
       const queued = queuedReloadRef.current;
       queuedReloadRef.current = null;
-      if (queued) void loadData(queued.silent);
+      if (queued) loadData(queued.silent).catch(() => setLoading(false));
     }
   }, [user?.email, isAdmin, isLineManager, isLineManagerRole]);
 

@@ -1,3 +1,4 @@
+import type { LeaveEmployeeMenu } from "../../hooks/useLeaveFilters";
 import { memo, useMemo, type ReactNode } from "react";
 import type { LeaveRequest } from "../../types";
 import { LeaveFilterBar } from "./LeaveFilterBar";
@@ -21,18 +22,7 @@ interface LeaveRequestsTabContentProps {
   dateFrom: string;
   dateTo: string;
   setDateRange: (from: string, to: string) => void;
-  buFilter: string;
-  setBuFilter: (value: string) => void;
-  siteFilter: string;
-  setSiteFilter: (value: string) => void;
-  divisionFilter: string;
-  setDivisionFilter: (value: string) => void;
-  positionFilter: string;
-  setPositionFilter: (value: string) => void;
-  buOptions: string[];
-  siteOptions: string[];
-  divisions: string[];
-  positions: string[];
+  employeeMenu: LeaveEmployeeMenu;
   pageSize: number;
   setPageSize: (size: number) => void;
   page: number;
@@ -121,6 +111,7 @@ export const LeaveRequestsTabContent = memo(function LeaveRequestsTabContent(pro
           setStatusFilter={setStatusFilter}
           leaveTypeFilter={leaveTypeFilter}
           setLeaveTypeFilter={setLeaveTypeFilter}
+          employeeMenu={props.employeeMenu}
           employeeFilter={employeeFilter}
           setEmployeeFilter={setEmployeeFilter}
           dateFrom={dateFrom}

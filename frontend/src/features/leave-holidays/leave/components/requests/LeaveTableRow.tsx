@@ -1,3 +1,4 @@
+import { RecordStatus, useRecordColumns } from "@/features/attendance-scheduling/attendance-logs/components/requestAppearance";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
@@ -48,6 +49,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   onCancel,
   onDelete,
 }: LeaveTableRowProps) {
+  const { columnProps } = useRecordColumns();
   const $ui = useAppUiText();
   const type = resolveLeaveType(r.leave_type, leaveTypes);
   const status = leaveStatusStyle(r.status);
@@ -66,9 +68,9 @@ export const LeaveTableRow = memo(function LeaveTableRow({
       id={`leave-request-desktop-${r.id}`}
       className="border-b border-[#EEF2F6] transition-colors last:border-0 hover:bg-[#F8FAFC]"
     >
-      <td className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowNumber}</td>
+      <td {...columnProps("No.")} className={`${cell} text-xs tabular-nums text-[#64748B]`}>{rowNumber}</td>
 
-      <td className={cell}>
+      <td {...columnProps("Employee")} className={cell}>
         <div className="flex items-center gap-2.5">
           <EmployeeAvatar employee={r.employees} size={34} />
           <div className="min-w-0">
@@ -78,7 +80,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         </div>
       </td>
 
-      <td className={cell}>
+      <td {...columnProps("Leave Type")} className={cell}>
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: safeLeaveColor(type.color) }} />
           <span className="text-[13px] font-medium text-[#0F172A]">{type.name}</span>
@@ -88,19 +90,19 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         )}
       </td>
 
-      <td className={`${cell} whitespace-nowrap`}>
+      <td {...columnProps("Date")} className={`${cell} whitespace-nowrap`}>
         <div className="text-[13px] font-semibold tabular-nums text-[#0F172A]">{dateRange}</div>
         <div className="mt-0.5 text-[11px] text-[#64748B]">{formatLeaveDurationLine(r)}</div>
       </td>
 
-      <td className={cell}>
+      <td {...columnProps("Reason")} className={cell}>
         <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={cleanReason}>{cleanReason}</p>
         {requestedAt && (
           <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {requestedAt}</div>
         )}
       </td>
 
-      <td className={cell}>
+      <td {...columnProps("Remark")} className={cell}>
         <p className={`max-w-[220px] truncate text-[13px] ${cleanRemark === "—" ? "text-[#64748B]" : "text-[#0F172A]"}`}>
           {cleanRemark}
         </p>
@@ -109,11 +111,8 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         </div>
       </td>
 
-      <td className={`${cell} whitespace-nowrap text-center`}>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${status.dot}`} />
-          <span className={`text-xs font-medium ${status.text}`}>{$ui(status.label)}</span>
-        </span>
+      <td {...columnProps("Status")} className={`${cell} whitespace-nowrap text-center`}>
+        <RecordStatus {...status} />
       </td>
 
       <td className="px-2 py-1 text-right">

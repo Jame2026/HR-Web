@@ -22,6 +22,7 @@ import { activeAssetApprover } from './asset-approval-settings.js';
 import { recordApprovalDecision, findRequestApproval, findMatchingApprovalAssignment, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
 import { applyAssetApproval, assetApprovalModule, assetApprovalTransitions, matchesAssetApproval } from './asset-global-approval.js';
 import { itAssetService } from './it-asset.service.js';
+import { notifyRequestCc, readableRequestModules } from '../../../approval-flows/request-access.js';
 import type { getAssetAccess } from './it-asset-access.js';
 import type {
     AssetWorkflowRequest,
@@ -205,19 +206,27 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         select: { id: true, request_id: true, module: true, branch_id: true, employee_id: true, status: true, flow_snapshot: true, decisions: true },
     });
     const approvalByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
+    const readableKinds = query.scope === 'management' ? new Set<string>()
+        : new Set((await readableRequestModules(prisma, user.employeeId)).flatMap(module => {
+            if (module === 'asset_purchase') return ['purchase'];
+            return module === 'asset_repair' ? ['repair'] : [];
+        }));
+    const readable = (row: AssetWorkflowRequest) => Boolean(row.kind && readableKinds.has(row.kind));
+    const ownScope = access.employeeOnly ? { id: { in: [...approvalByRequest.keys()] } } : {
+        OR: [
+            { employee_id: user.employeeId || '00000000-0000-0000-0000-000000000000' },
+            { value: { contains: user.id } },
+            ...(approvalByRequest.size ? [{ id: { in: [...approvalByRequest.keys()] } }] : []),
+        ],
+    };
+    const personalScope = readableKinds.size ? {} : ownScope;
     const records = await prisma.it_asset_requests.findMany({
         where:
             query.scope === 'management'
                 ? allBranches
                     ? {}
                     : { branch_id: query.branchId! }
-                : access.employeeOnly ? { id: { in: [...approvalByRequest.keys()] } } : {
-                      OR: [
-                          { employee_id: user.employeeId || '00000000-0000-0000-0000-000000000000' },
-                          { value: { contains: user.id } },
-                          ...(approvalByRequest.size ? [{ id: { in: [...approvalByRequest.keys()] } }] : []),
-                      ],
-                  },
+                : personalScope,
     });
     let scopedAssetIds: Set<string> | null = null;
     if (access.scopedByOrg && query.branchId) {
@@ -265,7 +274,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
         .filter((row) =>
             query.scope === 'management'
                 ? inOrg(row) || row.created_by === user.id
-                : linkedApproval(row) || row.created_by === user.id || legacyReviewer(row)
+                : linkedApproval(row) || row.created_by === user.id || legacyReviewer(row) || readable(row)
         );
     const permitted = rows.map((row) => {
         const approval = linkedApproval(row);
@@ -278,7 +287,7 @@ export async function listAssetRequests(query: AssetRequestFilters, access: Asse
             const transitions = assetApprovalTransitions(approval, { userId: user.id, employeeId: user.employeeId ?? null });
             return { ...view, transitions, actions: Object.keys(transitions) as AssetRequestAction[], can_view_approval: true };
         }
-        return { ...view, can_view_approval: !!access.isSuperAdmin || !!approval };
+        return { ...view, can_view_approval: !!access.isSuperAdmin || !!approval || (readable(row) && !!row.approval_instance_id) };
     });
     return permitted.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
@@ -570,6 +579,7 @@ export async function createAssetRequest(input: AssetRequestInput, access: Asset
                 value: JSON.stringify(row),
             },
         });
+        if (approvers) await notifyRequestCc(tx, assetApprovalModule(input.kind), row.id, row.branch_id, 'Submitted', [user.id]);
         if (approvers) await notifyRequestUsers(
             tx,
             row,
@@ -792,6 +802,7 @@ export async function applyAssetRequestDecision(
             data: { value: JSON.stringify(updated) },
         });
         if (saved.count !== 1) throw new ConflictError('Request changed. Refresh and try again');
+        await notifyRequestCc(tx, assetApprovalModule(row.kind), row.id, row.branch_id, updated.status.replace(/_/g, ' '), [user.id, row.created_by]);
         await notifyRequestUsers(
             tx,
             updated,

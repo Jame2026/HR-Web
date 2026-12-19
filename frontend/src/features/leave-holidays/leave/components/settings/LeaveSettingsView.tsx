@@ -3,7 +3,6 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import React, { useState } from "react";
 import { type LeaveTypeSetting } from "../../services/leaveSettingsService";
 import { LeaveEntitlementRulesTabContent } from "./LeaveEntitlementRulesTabContent";
-import { LeaveHrReviewerSetting } from "./LeaveHrReviewerSetting";
 import { LeaveTypeTabContent } from "./LeaveTypeTabContent";
 import { LeavePlaceholderRuleTab } from "./LeavePlaceholderRuleTab";
 import { Button } from "@/shared/components/ui/button";
@@ -29,8 +28,7 @@ type LeaveSystemTab =
   | "entitlement_rule"
   | "blackout_date"
   | "compensatory_rule"
-  | "leave_hourly"
-  | "settings";
+  | "leave_hourly";
 
 const VALID_SETTINGS_TABS = new Set<LeaveSystemTab>([
   "leave_type",
@@ -38,7 +36,6 @@ const VALID_SETTINGS_TABS = new Set<LeaveSystemTab>([
   "blackout_date",
   "compensatory_rule",
   "leave_hourly",
-  "settings",
 ]);
 
 const LEAVE_SETTINGS_TABS: { id: LeaveSystemTab; label: string }[] = [
@@ -47,7 +44,6 @@ const LEAVE_SETTINGS_TABS: { id: LeaveSystemTab; label: string }[] = [
   { id: "blackout_date", label: "Blackout Date Rule" },
   { id: "compensatory_rule", label: "Compensatory Rule" },
   { id: "leave_hourly", label: "Leave Hourly Rule" },
-  { id: "settings", label: "Settings" },
 ];
 
 function getInitialSettingsTab(): LeaveSystemTab {
@@ -140,7 +136,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
             onClick={() => handleSelectTab(tab.id)}
             className={`pb-2.5 pt-0.5 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm ${
               activeTab === tab.id
-                ? "text-foreground font-bold"
+                ? "text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground font-medium"
             }`}
           >
@@ -229,23 +225,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         />
       )}
 
-      {/* TAB 6: SETTINGS */}
-      {activeTab === "settings" && (
-        <div className="space-y-4 font-sans">
-          <div className="bg-white rounded-xl border border-border shadow-xs overflow-visible">
-            <div className="px-4 py-3 border-b border-border flex items-center gap-2">
-              <i className="ri-settings-4-line text-primary text-sm" />
-              <h2 className="text-xs font-bold text-foreground uppercase tracking-wider">
-                {$ui("General System Configurations")}
-              </h2>
-            </div>
 
-            <div className="divide-y divide-border text-xs">
-              <LeaveHrReviewerSetting canModify={canModify} employees={employees} />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -1,7 +1,17 @@
+import { filterCategories } from "./recordVisibility";
+import type { ActiveCategory } from "./filters/filterFlyoutTypes";
 import type { CSSProperties } from "react";
 
 export const columnNames = ["No.", "Date", "Employee", "Position", "Division", "Department", "Schedules", "Clock In-Out", "Status"] as const;
-export type ColumnName = typeof columnNames[number];
+export const requestColumns = {
+  overtime: ["No.", "Employee", "Date", "Overtime Type", "Time In", "Time Out", "Hours", "Reason", "Status"],
+  timeRequest: ["No.", "Employee", "Adjustment Date", "Requested Time", "Remark", "Status"],
+  leave: ["No.", "Employee", "Leave Type", "Date", "Reason", "Remark", "Status"],
+  mission: ["No.", "Employee", "Mission Type", "Date", "Subject", "Remark", "Status"],
+} as const;
+export type RequestModule = keyof typeof requestColumns;
+export type ColumnName = typeof columnNames[number] | typeof requestColumns[RequestModule][number];
+export const allColumns = [...new Set<ColumnName>([...columnNames, ...Object.values(requestColumns).flat()])];
 export const textSizes = ["11", "12", "13", "14", "15", "16"];
 export const weights = { Normal: 400, Medium: 500, Bold: 700 };
 export const controlHeights = { Compact: 34, Standard: 40, Comfortable: 46 };
@@ -15,6 +25,12 @@ export interface ColumnStyle {
 }
 export type ColumnStyles = Partial<Record<ColumnName, ColumnStyle>>;
 export interface FilterStyle {
+  categoryLabels?: Partial<Record<ActiveCategory, string>>;
+  dateLabel?: string;
+  statusLabel?: string;
+  typeLabel?: string;
+  employeeLabel?: string;
+  menuLabel?: string;
   placeholder?: string;
   label?: string;
   size?: string;
@@ -22,6 +38,31 @@ export interface FilterStyle {
   shape?: string;
   border?: string;
 }
+
+interface FilterField {
+  key: "menuLabel" | "label" | "dateLabel" | "statusLabel" | "typeLabel" | "employeeLabel";
+  name: ColumnName | "Filters";
+  placeholder: string;
+}
+
+const date: FilterField = { key: "dateLabel", name: "Date", placeholder: "All Dates" };
+const status: FilterField = { key: "statusLabel", name: "Status", placeholder: "Status" };
+const employeeFilters: FilterField = { key: "label", name: "Filters", placeholder: "Filters" };
+
+// Keep the original "label" preference tied to each page's existing button.
+export const filterFields: Record<RequestModule | "attendance", FilterField[]> = {
+  attendance: [{ ...status, placeholder: "All Statuses" }, date, employeeFilters],
+  overtime: [date, { ...status, key: "label", placeholder: "All Statuses" }],
+  timeRequest: [date, status, employeeFilters],
+  leave: [
+    { key: "label", name: "Status", placeholder: "All statuses" },
+    date,
+    { key: "typeLabel", name: "Leave Type", placeholder: "All leave types" },
+    { key: "employeeLabel", name: "Employee", placeholder: "All employees" },
+    { ...employeeFilters, key: "menuLabel" },
+  ],
+  mission: [date, status, { key: "typeLabel", name: "Mission Type", placeholder: "All mission types" }, employeeFilters],
+};
 
 function option(options: Record<string, number>, key?: string) {
   return key && Object.hasOwn(options, key) ? options[key] : undefined;
@@ -93,7 +134,7 @@ function choice(value: unknown, options: string[]) {
 
 export function cleanColumns(input?: ColumnStyles): ColumnStyles {
   const result: ColumnStyles = {};
-  for (const name of columnNames) {
+  for (const name of allColumns) {
     const item = input?.[name];
     if (!item) continue;
     const style = {
@@ -109,8 +150,19 @@ export function cleanColumns(input?: ColumnStyles): ColumnStyles {
 
 export function cleanFilters(input?: FilterStyle): FilterStyle | undefined {
   if (!input) return undefined;
+  const categoryLabels: FilterStyle["categoryLabels"] = {};
+  for (const { id } of filterCategories) {
+    const text = label(input.categoryLabels?.[id]);
+    if (text) categoryLabels[id] = text;
+  }
   const style = {
+    categoryLabels: Object.keys(categoryLabels).length ? categoryLabels : undefined,
     label: label(input.label),
+    dateLabel: label(input.dateLabel),
+    statusLabel: label(input.statusLabel),
+    typeLabel: label(input.typeLabel),
+    employeeLabel: label(input.employeeLabel),
+    menuLabel: label(input.menuLabel),
     placeholder: label(input.placeholder),
     height: choice(input.height, Object.keys(controlHeights)),
     shape: choice(input.shape, Object.keys(corners)),

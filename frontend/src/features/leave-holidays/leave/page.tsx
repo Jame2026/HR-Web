@@ -3,6 +3,7 @@ import { useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LeaveHeader } from "./components/LeaveHeader";
 import { LeaveHubView } from "./components/LeaveHubView";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { LeaveLoadingSkeleton } from "./components/LeaveLoadingSkeleton";
 import { CreateLeaveForm } from "./components/form/CreateLeaveForm";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -202,7 +203,7 @@ export default function Leave() {
     );
   }
 
-  return (
+  const hub = (
     <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
       {l.toast && <LeaveToast toast={l.toast} />}
 
@@ -232,4 +233,5 @@ export default function Leave() {
       />
     </div>
   );
+  return <RequestSettingsProvider module="leave">{hub}</RequestSettingsProvider>;
 }

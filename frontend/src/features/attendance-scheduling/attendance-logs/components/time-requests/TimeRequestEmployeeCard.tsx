@@ -4,8 +4,11 @@ import type { TimeRequest, Employee } from "../../types";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { api } from "@/shared/lib/apiClient";
 
+export type EmployeeCardRequest = Pick<TimeRequest,
+  "employee_id" | "employees" | "work_locations" | "branches" | "supervisor_name" | "department_head_name">;
+
 interface TimeRequestEmployeeCardProps {
-  request: TimeRequest;
+  request: EmployeeCardRequest;
   employee?: Employee | null;
   headerActions?: ReactNode;
 }
@@ -33,7 +36,7 @@ function formatDMY(dateStr?: string | null): string {
 /**
  * Build avatar initials from display or first/last names.
  */
-function getInitials(emp?: any) {
+function getInitials(emp?: Employee | null) {
   if (!emp) return "—";
   if (emp.display_name) {
     const parts = emp.display_name.trim().split(/\s+/);
@@ -52,31 +55,30 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   request: r,
   employee,
   headerActions,
-}: TimeRequestEmployeeCardProps) {
+}: Readonly<TimeRequestEmployeeCardProps>) {
   const $ui = useAppUiText();
-  const [empData, setEmpData] = useState<any>(employee || r.employees || null);
+  const [empData, setEmpData] = useState<Employee | null>(employee || r.employees || null);
 
   /**
    * Use the supplied profile or fetch missing employee details.
    */
   useEffect(() => {
-    if (employee && (employee as any).join_date) {
+    if (employee?.join_date) {
       setEmpData(employee);
       return;
     }
     if (!r.employee_id) return;
-    let active = true;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
     api
-      .get<any>(`/employees/${encodeURIComponent(r.employee_id)}`)
+      .get<Employee>(`/employees/${encodeURIComponent(r.employee_id)}`, { signal })
       .then((res) => {
-        if (active && res) {
-          setEmpData((prev: any) => ({ ...prev, ...res }));
+        if (!signal.aborted && res) {
+          setEmpData(prev => ({ ...prev, ...res }));
         }
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+      .catch(() => { /* Keep the employee summary supplied with the request. */ });
+    return () => controller.abort();
   }, [r.employee_id, employee]);
 
   const emp = empData || r.employees;
@@ -85,13 +87,13 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   const empCode = emp?.employee_code || emp?.biometric_user_id || "—";
   const department = emp?.department || "—";
   const site = emp?.site || r.work_locations?.name || emp?.branches?.name || "—";
-  const position = emp?.position || emp?.role || "Staff";
-  const businessUnit = emp?.bu_full_name || emp?.branches?.name || r.branches?.name || "OPS SOLUTIONS CO., LTD";
+  const position = emp?.position || emp?.role || "—";
+  const businessUnit = emp?.bu_full_name || emp?.branches?.name || r.branches?.name || "—";
   const joiningDate = formatDMY(emp?.join_date || emp?.start_date);
   const division = emp?.division || "—";
   const supervisor = r.supervisor_name || emp?.line_manager || "—";
   const headOfDepartment = r.department_head_name || emp?.head_of_department || "—";
-  const employeeType = (emp?.employment_type || "FULL TIME").toUpperCase();
+  const employeeType = emp?.employment_type?.toUpperCase() || "—";
 
   return (
     <div className="border border-border rounded-lg bg-white p-4 sm:p-5 shadow-2xs">
@@ -108,7 +110,11 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
               <span className="text-2xl sm:text-3xl font-bold text-foreground">{empInitials}</span>
             )}
           </div>
-          <span className="mt-2.5 px-3 py-0.5 rounded bg-[#10b981] text-white text-[10px] font-bold tracking-wide shadow-2xs">{$ui("Employed")}</span>
+          {emp?.status && (
+            <span className={`mt-2.5 rounded px-3 py-0.5 text-[10px] font-bold tracking-wide shadow-2xs ${emp.status === "active" ? "bg-[#10b981] text-white" : "bg-muted text-muted-foreground"}`}>
+              {$ui(emp.status === "active" ? "Employed" : emp.status)}
+            </span>
+          )}
         </div>
 
         <div className="flex-1 min-w-0 w-full text-left">

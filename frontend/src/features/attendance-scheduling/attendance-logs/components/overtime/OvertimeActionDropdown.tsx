@@ -1,3 +1,4 @@
+import { StatusStyleMenuItem } from "../StatusStyleProvider";
 import { useUiText } from "@/hooks/useUiText";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
@@ -51,6 +52,7 @@ export function OvertimeActionDropdown({
             <AppIcon className="ri-settings-3-line size-4" />{ui("Overtime Setting")}
           </DropdownMenuItem>
         )}
+        <StatusStyleMenuItem />
       </DropdownMenuContent>
     </DropdownMenu>
   );

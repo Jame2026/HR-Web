@@ -30,6 +30,7 @@ test('reviewer void and approval using the same version produce one decision and
   let version = request.version;
   let notices = 0;
   const tx = {
+    system_settings: { findMany: async () => [] },
     employees: { findFirst: async () => ({ id: actor.employeeId }) },
     approval_instances: { updateMany: async ({ where }: { where: { version: number; status: string } }) => {
       assert.equal(where.status, 'pending');

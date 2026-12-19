@@ -13,6 +13,7 @@ import { prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-a
 import { loadApprovalListFields } from '../../approval-flows/approval-list-fields.js';
 
 export interface LeaveListViewer {
+  canReadRequests?: boolean;
   userId: string;
   employeeId: string | null;
   isSuperAdmin: boolean;

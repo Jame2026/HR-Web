@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { ForbiddenError, ConflictError, ValidationError } from '../../../../utils/http-error.js';
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../services/it-asset-access.js';
+import { prisma } from '../../../../config/database.js';
+import { readableRequestModules } from '../../../approval-flows/request-access.js';
 import { validateRecordFiles } from '../services/asset-files.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 
@@ -225,7 +227,9 @@ export async function assetRequests(req: Request, res: Response, next: NextFunct
             .strict()
             .parse(req.query);
         const access = req.method === 'GET' ? await getAssetAccess(req) : await requireAssetManagement(req);
-        if (access.employeeOnly) throw new ForbiddenError('Employees have view-only asset access');
+        const assetViewer = req.method === 'GET' && query.scope !== 'management' && access.employeeOnly &&
+            (await readableRequestModules(prisma, req.user!.employeeId)).some(module => module.startsWith('asset_'));
+        if (access.employeeOnly && !assetViewer) throw new ForbiddenError('Employees have view-only asset access');
         if (req.method === 'GET') {
             const data = await listAssetRequests(query, access, req.user!);
             res.json({ success: true, data });

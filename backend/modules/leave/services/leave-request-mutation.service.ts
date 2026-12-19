@@ -6,6 +6,7 @@ import { leaveRepository } from '../repositories/leave.repository.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 import type { Actor } from '../../approval-flows/approval-flow.service.js';
+import { notifyRequestCc } from '../../approval-flows/request-access.js';
 import { cancelLeaveFlowApproval, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
 
 export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };
@@ -64,6 +65,7 @@ export class LeaveRequestMutationService {
         ...period,
       } as any });
       if (prepared) await startLeaveFlowApproval(tx, prepared, created);
+      else await notifyRequestCc(tx, 'leave', created.id, approval.branchId, status, approval.creatorUserId ? [approval.creatorUserId] : []);
       return created;
     }, { maxWait: 10_000, timeout: 15_000 });
   }

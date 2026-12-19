@@ -2,7 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { filterAttributes } from "./recordAppearance";
 import "./recordFilters.css";
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
 import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
@@ -59,7 +59,19 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   scheduleTemplates = [],
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
-  const { filters } = useStatusPreferences();
+  const { filters, hiddenControls } = useStatusPreferences();
+  const hideStatus = hiddenControls?.includes("Status");
+  const hideDate = hiddenControls?.includes("Date");
+  useEffect(() => {
+    if (hideStatus && filterStatus !== "all") setFilterStatus("all");
+    if (hideDate && filterDatePreset !== "today") {
+      setFilterDatePreset("today");
+      setSingleDate(todayYMD);
+      setFromDate("");
+      setToDate("");
+    }
+  }, [hideStatus, hideDate, filterStatus, filterDatePreset, todayYMD, setFilterStatus,
+    setFilterDatePreset, setSingleDate, setFromDate, setToDate]);
   const hasAdvancedFilter = [
     filterBranch && filterBranch !== "all",
     filterDivision && filterDivision !== "all",
@@ -71,10 +83,10 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   ].some(Boolean);
   const hasDateFilter = Boolean(filterDatePreset && filterDatePreset !== "today");
 
-  const isFiltered = Boolean(searchQuery) || hasAdvancedFilter || hasDateFilter;
+  const isFiltered = Boolean(searchQuery) || hasAdvancedFilter || hasDateFilter || filterStatus !== "all";
 
   const statusOptions = [
-    { value: "all", label: $ui("All Statuses") },
+    { value: "all", label: filters?.statusLabel ?? $ui("All Statuses") },
     ...Object.entries(STATUS_CONFIG).map(([key, status]) => ({ value: key, label: $ui(status.label) })),
   ];
 
@@ -114,13 +126,14 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
           </div>
 
           <div className="record-filter-actions hidden items-center gap-2 sm:flex sm:flex-wrap md:ml-auto">
-            <FilterDropdown
-              label={$ui("Status")}
+            {!hideStatus && <FilterDropdown
+              label={filters?.statusLabel ?? $ui("Status")}
               value={filterStatus}
               options={statusOptions}
               onChange={setFilterStatus}
-            />
-            <AttendanceDateRangePicker
+            />}
+            {!hideDate && <AttendanceDateRangePicker
+              emptyLabel={filters?.dateLabel}
               filterDatePreset={filterDatePreset}
               setFilterDatePreset={setFilterDatePreset}
               singleDate={singleDate}
@@ -130,7 +143,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               toDate={toDate}
               setToDate={setToDate}
               todayYMD={todayYMD}
-            />
+            />}
             <FilterFlyoutMenu
               buttonLabel={filters?.label ?? "Filters"}
               buttonClassName={`${filterTriggerClassName} md:min-w-0 shadow-none ${hasAdvancedFilter ? "border-primary text-primary" : ""}`}

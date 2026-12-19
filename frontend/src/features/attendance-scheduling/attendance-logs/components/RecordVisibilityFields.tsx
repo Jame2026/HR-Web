@@ -1,3 +1,4 @@
+import { filterFields, requestColumns, type RequestModule, type ColumnName } from "./recordAppearance";
 import { useUiText } from "@/hooks/useUiText";
 import type { Preferences } from "./attendanceStatusPreferences";
 import { filterCategories, scheduleActions } from "./recordVisibility";
@@ -36,13 +37,32 @@ function VisibilityGroup<T extends string>({ title, items, hidden = [], change }
   );
 }
 
-export function RecordVisibilityFields({ draft, change }: Readonly<{
+export function RecordVisibilityFields({ draft, change, module }: Readonly<{
+  module?: RequestModule;
   draft: Preferences;
   change: (value: Preferences) => void;
 }>) {
+  const controls = filterFields[module ?? "attendance"].map(field => field.name).filter(name => name !== "Filters");
+  const items = (names: readonly ColumnName[]) => names.map(id => ({ id, label: id }));
+  if (module) {
+    return (
+      <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
+        <VisibilityGroup title="Columns" items={items(requestColumns[module].filter(name => name !== "Employee"))}
+          hidden={draft.hiddenColumns} change={hiddenColumns => change({ ...draft, hiddenColumns })} />
+        <VisibilityGroup title="Filters" items={items(controls)} hidden={draft.hiddenControls}
+          change={hiddenControls => change({ ...draft, hiddenControls })} />
+        {filterFields[module].some(field => field.name === "Filters") && (
+          <VisibilityGroup title="Employee Filters" items={filterCategories} hidden={draft.hiddenFilters}
+            change={hiddenFilters => change({ ...draft, hiddenFilters })} />
+        )}
+      </div>
+    );
+  }
   return (
     <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
-      <VisibilityGroup title="Filters" items={filterCategories} hidden={draft.hiddenFilters}
+      <VisibilityGroup title="Filters" items={items(controls)} hidden={draft.hiddenControls}
+        change={hiddenControls => change({ ...draft, hiddenControls })} />
+      <VisibilityGroup title="Employee Filters" items={filterCategories} hidden={draft.hiddenFilters}
         change={hiddenFilters => change({ ...draft, hiddenFilters })} />
       <VisibilityGroup title="Schedule actions" items={scheduleActions.map(id => ({ id, label: id }))} hidden={draft.hiddenActions}
         change={hiddenActions => change({ ...draft, hiddenActions })} />
