@@ -3,7 +3,6 @@ import type { AttendanceRecord } from "../types";
 import { formatTime } from "../constants";
 import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { OutsideWorkChip } from "./OutsideWorkChip";
-import { AutoCheckoutChip } from "./AutoCheckoutChip";
 
 interface AttendanceCardPunchesProps {
   record: AttendanceRecord;
@@ -52,7 +51,6 @@ export function AttendanceCardPunches({ record: r, isWorkingNow }: AttendanceCar
         </p>
         <OutsideCheckoutChip record={r} />
         <OutsideWorkChip record={r} />
-        <AutoCheckoutChip record={r} />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { AvailableShiftItem } from "./types";
+import type { ScheduleTemplate } from "../schedule-templates/types";
 
 export function formatTime12(timeStr?: string | null): string {
   if (!timeStr) return "";
@@ -72,7 +73,25 @@ export function resolveShiftCode(shift: any): string {
   return deriveShiftCode(shift?.name, meta.code || shift?.code, shift?.start_time, shift?.end_time);
 }
 
-export function buildAvailableShiftList(rawShifts: any[] = []): AvailableShiftItem[] {
+function indexTemplateTitles(templates: readonly ScheduleTemplate[]) {
+  const titles = new Map<string, Set<string>>();
+  for (const template of templates) {
+    const title = template.title?.trim();
+    if (!title || template.status === "Disabled" || !template.days) continue;
+    for (const value of Object.values(template.days)) {
+      if (typeof value !== "string") continue;
+      const key = value.trim().toLowerCase();
+      if (!key || key === "off") continue;
+      const names = titles.get(key) ?? new Set<string>();
+      names.add(title);
+      titles.set(key, names);
+    }
+  }
+  return titles;
+}
+
+export function buildAvailableShiftList(rawShifts: any[] = [], templates: readonly ScheduleTemplate[] = []): AvailableShiftItem[] {
+  const titles = indexTemplateTitles(templates);
   const list: AvailableShiftItem[] = [];
   const seenCodes = new Set<string>();
 
@@ -89,11 +108,16 @@ export function buildAvailableShiftList(rawShifts: any[] = []): AvailableShiftIt
     const timeDisplay = meta.time_display || s.time_display || (timeStart && timeEnd ? `${timeStart} - ${timeEnd}` : "Flexible");
     const cleanName = s.name?.replace(/^\(.*?\)\s*/, "").trim() || "Shift";
 
+    const names = [code, s.id, s.name, cleanName]
+      .filter(Boolean)
+      .flatMap(key => Array.from(titles.get(key.trim().toLowerCase()) ?? []));
+    const templateNames = [...new Set(names)].join(", ");
     list.push({
       id: s.id,
       code,
       name: cleanName,
-      label: `${code} - ${timeDisplay} (${cleanName})`,
+      templateNames,
+      label: `${code} - ${timeDisplay} (${cleanName}) ${templateNames}`.trim(),
       timeDisplay,
       startTime: s.start_time,
       endTime: s.end_time,

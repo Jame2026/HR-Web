@@ -18,6 +18,11 @@ function parseTypes(value: string | null): OvertimeTypeEntry[] {
   return entries;
 }
 
+export async function loadOvertimeTypes(signal: AbortSignal) {
+  const result = await api.get<{ value: string | null }>("/attendance/settings/overtime_types", { signal });
+  return parseTypes(result.value);
+}
+
 export function useOvertimeTypes(enabled = true) {
   const [types, setTypes] = useState<OvertimeTypeEntry[]>();
   const [failed, setFailed] = useState(false);
@@ -27,8 +32,8 @@ export function useOvertimeTypes(enabled = true) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
     const timer = setTimeout(async () => {
       try {
-        const result = await api.get<{ value: string | null }>("/attendance/settings/overtime_types", { signal });
-        if (!controller.signal.aborted) setTypes(parseTypes(result.value));
+        const entries = await loadOvertimeTypes(signal);
+        if (!controller.signal.aborted) setTypes(entries);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }

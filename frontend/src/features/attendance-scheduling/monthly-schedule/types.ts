@@ -44,6 +44,7 @@ export interface EmployeeRosterRow {
 export interface AvailableShiftItem {
   id: string;
   code: string;
+  templateNames?: string;
   name: string;
   label: string;
   timeDisplay: string;

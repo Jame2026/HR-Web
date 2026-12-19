@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
 import { useTopBar } from "./topbar/useTopBar";
@@ -9,6 +10,21 @@ import ProfileDropdown from "./topbar/ProfileDropdown";
 
 export default function TopBar() {
   const $ui = useUiText();
+  const headerRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const style = document.documentElement.style;
+    const measure = () => style.setProperty("--app-topbar-height", `${header.getBoundingClientRect().height}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      style.removeProperty("--app-topbar-height");
+    };
+  }, []);
 
   const {
     user,
@@ -52,7 +68,8 @@ export default function TopBar() {
       />
 
       <header
-        className="sticky top-0 z-40 border-b border-[#eef0f3] bg-card transition-colors duration-200 dark:border-border/70 md:border-border/70"
+        ref={headerRef}
+        className="app-topbar sticky top-0 z-40 border-b border-[#eef0f3] bg-card transition-colors duration-200 dark:border-border/70 md:border-border/70"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="flex h-14 items-center gap-2 px-4 py-0 md:h-auto md:min-h-20 md:gap-5 md:px-6 md:py-4 lg:px-8">

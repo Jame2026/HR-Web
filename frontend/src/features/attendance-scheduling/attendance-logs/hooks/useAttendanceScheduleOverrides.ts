@@ -3,6 +3,7 @@ import { toast } from "@/components/Toast";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { buildAvailableShiftList } from "@/features/attendance-scheduling/monthly-schedule/matrixShiftHelper";
 import type { ManagedShift } from "../components/shifts-manager/types";
+import type { ScheduleTemplate } from "../../schedule-templates/types";
 import type { AttendanceScheduleOverride } from "../types";
 import { attendanceCache } from "../services/attendanceCacheService";
 import {
@@ -13,17 +14,19 @@ import {
 
 interface UseAttendanceScheduleOverridesParams {
   shifts: ManagedShift[];
+  templates: ScheduleTemplate[];
   overrides: AttendanceScheduleOverride[];
   setScheduleOverrides: React.Dispatch<React.SetStateAction<AttendanceScheduleOverride[]>>;
 }
 
 export function useAttendanceScheduleOverrides({
   shifts,
+  templates,
   overrides,
   setScheduleOverrides,
 }: UseAttendanceScheduleOverridesParams) {
   const $ui = useAppUiText();
-  const availableShifts = useMemo(() => buildAvailableShiftList(shifts), [shifts]);
+  const availableShifts = useMemo(() => buildAvailableShiftList(shifts, templates), [shifts, templates]);
 
   const saving = useRef(new Set<string>());
   const [pending, setPending] = useState<AttendanceScheduleOverride[]>([]);

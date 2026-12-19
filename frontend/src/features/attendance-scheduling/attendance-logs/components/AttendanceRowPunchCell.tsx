@@ -6,7 +6,6 @@ import type { AttendanceRecord } from "../types";
 import { formatTime, calcNetHours } from "../constants";
 import { OutsideCheckoutChip } from "./OutsideCheckoutChip";
 import { OutsideWorkChip } from "./OutsideWorkChip";
-import { AutoCheckoutChip } from "./AutoCheckoutChip";
 import { attendancePunchReasons, attendanceRequestedPunches } from "../utils/attendancePunchReasons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
@@ -76,7 +75,6 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
       <div className="flex flex-wrap items-center gap-1 empty:hidden">
         <OutsideCheckoutChip record={r} />
         <OutsideWorkChip record={r} />
-        <AutoCheckoutChip record={r} />
       </div>
         {hasClockIn && hasClockOut && (
           <span className="text-[10px] font-semibold text-muted-foreground">

@@ -5,9 +5,7 @@ import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
 
 /**
  * Marks a normal attendance row whose punch was taken outside the office
- * (Working Outside / mission check-in). Sits next to the sibling chips
- * (Outside checkout, Auto checkout) so the reason for the odd punch is
- * readable straight from the log.
+ * (Working Outside / mission check-in).
  */
 export function OutsideWorkChip({ record }: { record: AttendanceRecord }) {
   const $ui = useUiText();

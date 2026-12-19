@@ -92,9 +92,8 @@ export default function CreateMissionPage() {
   const formContent = (
     <div ref={panelRef} tabIndex={-1}
       role="dialog"
-      aria-modal={true}
       aria-label={$ui(pageTitle)}
-      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
+      className="request-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
       {/* Top Header — same as Create Change Status */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-white px-3 py-2.5 sm:px-4 lg:px-5">
         <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
@@ -262,9 +261,6 @@ export default function CreateMissionPage() {
   );
 
   return typeof document !== "undefined"
-    ? createPortal(<>
-        <div aria-hidden="true" className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel" />
-        {formContent}
-      </>, document.body)
+    ? createPortal(formContent, document.body)
     : formContent;
 }

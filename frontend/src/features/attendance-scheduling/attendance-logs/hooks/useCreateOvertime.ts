@@ -7,7 +7,7 @@ import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { Employee } from "../types";
 import type { NewOvertimeForm, OvertimeStatus } from "../types/overtimeTypes";
 import { calcOvertimeHours, createOvertimeRecord } from "../services/overtimeService";
-import { matchAttendanceEmployee } from "../searchUtils";
+import { matchLeaveEmployee } from "@/features/leave-holidays/leave/components/form/leaveEmployeeMatch";
 import { todayYMD } from "@/lib/date";
 
 export function useCanSubmitOvertime() {
@@ -37,6 +37,7 @@ export function useCanSubmitOvertime() {
 
 interface UseCreateOvertimeProps {
   initialType: string;
+  formMode?: "direct" | "request" | "request_for";
   employees: Employee[];
   initialDate?: string;
   initialEmployeeId?: string;
@@ -48,6 +49,7 @@ interface UseCreateOvertimeProps {
 
 export function useCreateOvertime({
   initialType,
+  formMode = "direct",
   employees,
   initialDate,
   initialEmployeeId,
@@ -62,7 +64,9 @@ export function useCreateOvertime({
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState("");
   const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
 
-  const [overtimeType, setOvertimeType] = useState(initialType);
+  // The default may arrive after the shell mounts. An explicit selection always wins.
+  const [selectedType, setSelectedType] = useState<string>();
+  const overtimeType = selectedType ?? initialType;
   const [fromDate, setFromDate] = useState<string>(today);
   const [toDate, setToDate] = useState<string>(today);
 
@@ -110,11 +114,9 @@ export function useCreateOvertime({
     return employees.find((e) => e.id === employeeId) || null;
   }, [employees, employeeId]);
 
-  const filteredEmployees = useMemo(() => {
-    return employees.filter((e) =>
-      matchAttendanceEmployee(e, employeeSearchQuery, activeBranchId)
-    );
-  }, [employees, employeeSearchQuery, activeBranchId]);
+  const filteredEmployees = useMemo(() =>
+    employees.filter(employee => matchLeaveEmployee(employee, employeeSearchQuery)),
+  [employees, employeeSearchQuery]);
 
 
   const handleSave = useCallback(async () => {
@@ -157,6 +159,7 @@ export function useCreateOvertime({
 
       const res = await createOvertimeRecord({
         form,
+        mode: formMode,
         branchId: selectedEmployee?.branch_id || activeBranchId || null,
         file: attachmentFile,
       });
@@ -176,7 +179,7 @@ export function useCreateOvertime({
       setSaving(false);
     }
   }, [
-    employeeId, reason, calculatedHours, overtimeType, fromDate, toDate, timeIn24, timeOut24,
+    formMode, employeeId, reason, calculatedHours, overtimeType, fromDate, toDate, timeIn24, timeOut24,
     breakMinutes, remark, selectedEmployee, activeBranchId, attachmentFile, onSaved, onBack,
     canSubmit, saving, approvalStatus, approverEmployeeId,
     rejectionReason, approvalDate,
@@ -185,7 +188,7 @@ export function useCreateOvertime({
   return {
     employeeId, setEmployeeId, employeeSearchQuery, setEmployeeSearchQuery,
     isEmployeeDropdownOpen, setIsEmployeeDropdownOpen, selectedEmployee, filteredEmployees,
-    overtimeType, setOvertimeType, fromDate, setFromDate, toDate, setToDate,
+    overtimeType, setOvertimeType: setSelectedType, fromDate, setFromDate, toDate, setToDate,
     inHour, setInHour, inMinute, setInMinute, inPeriod, setInPeriod,
     outHour, setOutHour, outMinute, setOutMinute, outPeriod, setOutPeriod,
     breakMinutes, setBreakMinutes, calculatedHours, reason, setReason,

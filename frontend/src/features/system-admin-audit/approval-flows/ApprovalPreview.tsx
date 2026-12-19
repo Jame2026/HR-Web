@@ -1,14 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { useUiText } from "@/hooks/useUiText";
+import { Button } from "@/shared/components/ui/button";
 import { ApproversCardsView } from "@/features/leave-holidays/leave/components/form/ApproversCardsView";
 import { ApproversTableView } from "@/features/leave-holidays/leave/components/form/ApproversTableView";
 import type { ComponentProps } from "react";
 import { approvalApi, expandApprovalDisplaySteps, reviewerTypeLabels, type ApprovalModule, type ApprovalPreviewData } from "./api";
 
 /** "Approvers Info" section that shows approval steps as a table or as cards. */
-export function ApprovalPreviewViews({ steps, name }: {
+export function ApprovalPreviewViews({ steps, name }: Readonly<{
   steps: ComponentProps<typeof ApproversTableView>["steps"]; name?: string;
-}) {
+}>) {
   const $ui = useUiText();
   const [view, setView] = useState<"table" | "cards">("table");
 
@@ -33,25 +34,56 @@ export function ApprovalPreviewViews({ steps, name }: {
 }
 
 /** Loads the approval flow a new request would use and shows it; renders `children` when no global flow applies. */
-export function ApprovalPreview({ module, employeeId, leaveDays, children }: {
-  module: ApprovalModule; employeeId: string; leaveDays?: number; children: ReactNode;
-}) {
+export function ApprovalPreview({ module, employeeId, leaveDays, initialFlow, allowRetry, onReady, children }: Readonly<{
+  module: ApprovalModule; employeeId: string; leaveDays?: number; children: ReactElement; onReady?: (employeeId: string) => void;
+  initialFlow?: ApprovalPreviewData | null;
+  allowRetry?: boolean;
+}>) {
   const $ui = useUiText();
   const key = `${module}:${employeeId}:${leaveDays ?? ""}`;
-  const [result, setResult] = useState<{ key: string; flow?: ApprovalPreviewData | null; error?: string }>();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; flow?: ApprovalPreviewData | null; error?: string }>(
+    initialFlow === undefined ? undefined : { key, flow: initialFlow }
+  );
   useEffect(() => {
     if (!employeeId) return;
+    if (initialFlow !== undefined) {
+      onReady?.(initialFlow ? employeeId : "");
+      return;
+    }
     let active = true;
-    void approvalApi.getPreview(module, employeeId, leaveDays)
-      .then(flow => { if (active) setResult({ key, flow }); })
-      .catch((cause: Error) => { if (active) setResult({ key, error: cause.message }); });
-    return () => { active = false; };
-  }, [key, module, employeeId, leaveDays]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const start = setTimeout(() => {
+      approvalApi.getPreview(module, employeeId, leaveDays, controller.signal)
+        .then(flow => {
+          if (!active) return;
+          setResult({ key, flow });
+          onReady?.(flow ? employeeId : "");
+        })
+        .catch((cause: Error) => { if (active) setResult({ key, error: cause.message }); })
+        .finally(() => clearTimeout(timer));
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(start);
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [key, module, employeeId, leaveDays, initialFlow, onReady, attempt]);
 
-  if (!employeeId) return <>{children}</>;
+  if (!employeeId) return children;
   if (result?.key !== key) return <p role="status" className="text-sm text-muted-foreground">{$ui("Loading approver...")}</p>;
-  if (result.error) return <p role="alert" className="text-sm text-destructive">{result.error}</p>;
-  if (!result.flow) return <>{children}</>;
+  if (result.error) return (
+    <p role="alert" className="text-sm text-destructive">
+      {result.error}
+      {allowRetry && <Button type="button" className="ml-3" variant="outline" onClick={() => {
+        setResult(undefined);
+        setAttempt(value => value + 1);
+      }}>{$ui("Retry")}</Button>}
+    </p>
+  );
+  if (!result.flow) return children;
   const steps = result.flow.reviewerRows?.map((row, index) => ({
     id: `${row.number}-${index}`,
     approvalCondition: row.mode,
@@ -67,7 +99,7 @@ export function ApprovalPreview({ module, employeeId, leaveDays, children }: {
     description: row.reviewers.join(", "),
   }));
   const preview = <ApprovalPreviewViews steps={steps} name={result.flow.name} />;
-  return module === "leave"
+  return module === "leave" || module === "overtime"
     ? <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">{preview}</div>
     : preview;
 }

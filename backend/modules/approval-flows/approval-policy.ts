@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-export const moduleSchema = z.enum(['time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair']);
+export const moduleSchema = z.enum(['overtime', 'time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair']);
 /** Modules whose submissions start a Global Approval when an active assignment matches. */
-export const requestStartModules: ReadonlySet<string> = new Set(['time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave']);
+export const requestStartModules: ReadonlySet<string> = new Set(['overtime', 'time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave']);
 export type ApprovalModule = z.infer<typeof moduleSchema>;
 export const moduleLabels: Record<ApprovalModule, string> = {
+  overtime: 'Overtime',
   time_request: 'Time Request',
   leave: 'Leave Request',
   mission: 'Mission',
@@ -21,7 +22,7 @@ const reviewerSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('supervisor'), ...reviewerOptions }),
   z.object({ type: z.literal('department_head'), ...reviewerOptions }),
   z.object({ type: z.literal('employee'), target: z.uuid(), ...reviewerOptions }),
-  z.object({ type: z.literal('role'), target: z.string().regex(/^[1-9][0-9]{0,17}$/), ...reviewerOptions }),
+  z.object({ type: z.literal('role'), target: z.string().regex(/^[1-9]\d{0,17}$/), ...reviewerOptions }),
 ]);
 
 const stageSchema = z.object({

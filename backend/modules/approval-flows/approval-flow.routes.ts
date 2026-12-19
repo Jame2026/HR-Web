@@ -24,7 +24,8 @@ function runWithModuleLocks<T>(codes: string[], action: (tx: Prisma.TransactionC
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended(${approvalModuleStorageLock}, 0))`;
     for (const code of [...codes].sort()) {
-      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${`approval_flow_module:${code}`}, 0))`;
+      const lockKey = 'approval_flow_module:' + code;
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
     }
     return action(tx);
   });
@@ -229,7 +230,7 @@ const decisionBodySchema = z.object({
 }).strict();
 /** Module permission a user needs to preview the approval of a request for an employee. */
 const previewModuleAccess = {
-  leave: 'leave', time_request: 'attendance', mission: 'missions', asset_purchase: 'it-management', asset_repair: 'it-management',
+  overtime: 'attendance', leave: 'leave', time_request: 'attendance', mission: 'missions', asset_purchase: 'it-management', asset_repair: 'it-management',
 } as const;
 
 /** Shows the flow and approvers a new request for this employee would get. */

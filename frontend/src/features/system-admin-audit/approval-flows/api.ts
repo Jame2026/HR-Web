@@ -36,10 +36,10 @@ async function loadScopeOptions(): Promise<Record<AssignmentScope, string[]>> {
 
 const APPROVAL_FLOWS_API_PATH = "/approval-flows";
 export const approvalApi = {
-  getPreview: (module: ApprovalModule, employeeId: string, leaveDays?: number) =>
+  getPreview: (module: ApprovalModule, employeeId: string, leaveDays?: number, signal?: AbortSignal) =>
     api.get<ApprovalPreviewData | null>(`${APPROVAL_FLOWS_API_PATH}/preview?${new URLSearchParams({
       module, employeeId, ...(leaveDays !== undefined && { leaveDays: String(leaveDays) }),
-    })}`),
+    })}`, { signal }),
   getSettings: () => api.get<ApprovalSettings>(`${APPROVAL_FLOWS_API_PATH}/settings`),
   createModule: (code: string, name: string) => api.post(`${APPROVAL_FLOWS_API_PATH}/modules`, { code, name }),
   createModules: (modules: { code: ApprovalModule; name: string }[]) => api.post(`${APPROVAL_FLOWS_API_PATH}/modules/bulk`, modules),

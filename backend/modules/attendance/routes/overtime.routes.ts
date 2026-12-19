@@ -7,6 +7,9 @@ import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/
 import { calcOvertimeHours } from '../../../services/overtime-hours.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 
+import { prisma } from '../../../config/database.js';
+import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/approval-flow.service.js';
+
 const router = Router();
 
 function overtimeEmployeeScope(scope: Awaited<ReturnType<typeof getAttendanceScope>>) {
@@ -47,6 +50,7 @@ router.get('/overtime', async (req, res, next) => {
 
 const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const overtimeCreateSchema = z.object({
+  mode: z.enum(['direct', 'request', 'request_for']).optional(),
   employee_id: z.uuid(),
   overtime_type: z.string().trim().min(1).max(100),
   from_date: z.iso.date(), to_date: z.iso.date(),
@@ -92,23 +96,50 @@ router.post('/overtime', validateBody(overtimeCreateSchema), async (req, res, ne
     if (!target) throw new NotFoundError('Employee not found');
     assertRecordAccess(access, { employeeId: input.employee_id, branchId: target.branch_id }, { allowOwn: true });
     if (isOwn && input.status !== 'pending') throw new ForbiddenError('Employees may only submit pending overtime requests');
+    if (input.mode === 'request' && !isOwn) throw new ForbiddenError('Self requests must be for your own employee record');
+    const needsFlow = input.mode === 'request' || input.mode === 'request_for' || (isOwn && !access.hasModule);
+    if (needsFlow && (input.status !== 'pending' || input.approver_employee_id || input.approval_date || input.rejection_reason)) {
+      throw new ValidationError('Overtime requests must start pending without a decision');
+    }
     const from = new Date(`${input.from_date}T00:00:00.000Z`);
     const to = new Date(`${input.to_date}T00:00:00.000Z`);
     const timeIn = overtimeTime(input.time_in);
     const timeOut = overtimeTime(input.time_out);
     const hours = calcOvertimeHours(input.from_date, input.to_date, input.time_in, input.time_out, input.break_minutes);
-    const created = await attendanceOperationsService.create('overtime_records', {
-      data: {
-        employee_id: input.employee_id, overtime_type: input.overtime_type,
-        from_date: from, to_date: to, time_in: timeIn, time_out: timeOut,
-        break_minutes: input.break_minutes, overtime_hours: hours,
-        reason: input.reason, remark: input.remark ?? null,
-        attachment_url: input.attachment_url ?? null, attachment_name: input.attachment_name ?? null,
-        status: input.status, approved_by: input.approver_employee_id ?? null,
-        approved_at: input.approval_date ? new Date(`${input.approval_date}T00:00:00.000Z`) : null,
-        rejection_reason: input.rejection_reason ?? null, branch_id: target.branch_id,
-        created_at: new Date(), updated_at: new Date(),
-      },
+    const created = await prisma.$transaction(async tx => {
+      const prepared = needsFlow ? await prepareRequestApproval(tx, {
+        module: 'overtime', employeeId: input.employee_id, branchId: target.branch_id, creator: req.user!.id,
+      }) : null;
+      if (needsFlow && !prepared) throw new ConflictError('No overtime approval flow is assigned to this employee');
+      const saved = await tx.overtime_records.create({
+        data: {
+          employee_id: input.employee_id, overtime_type: input.overtime_type,
+          from_date: from, to_date: to, time_in: timeIn, time_out: timeOut,
+          break_minutes: input.break_minutes, overtime_hours: hours,
+          reason: input.reason, remark: input.remark ?? null,
+          attachment_url: input.attachment_url ?? null, attachment_name: input.attachment_name ?? null,
+          status: input.status, approved_by: input.approver_employee_id ?? null,
+          approved_at: input.approval_date ? new Date(`${input.approval_date}T00:00:00.000Z`) : null,
+          rejection_reason: input.rejection_reason ?? null, branch_id: target.branch_id,
+          created_at: new Date(), updated_at: new Date(),
+        },
+      });
+      if (prepared) {
+        await startRequestApproval(tx, prepared, saved.id, {
+          title: 'Overtime Request',
+          fields: [
+            { label: 'Overtime Type', value: input.overtime_type },
+            { label: 'Dates', value: input.from_date + ' - ' + input.to_date },
+            { label: 'Time', value: input.time_in + ' - ' + input.time_out },
+            { label: 'Break minutes', value: String(input.break_minutes) },
+            { label: 'Hours', value: String(hours) },
+            { label: 'Reason', value: input.reason },
+            ...(input.remark ? [{ label: 'Remark', value: input.remark }] : []),
+          ],
+          attachments: input.attachment_url ? [{ name: input.attachment_name || 'Attachment', url: input.attachment_url }] : [],
+        });
+      }
+      return saved;
     });
     await auditOvertime(req, 'created', created.id, target.branch_id, `Created overtime request for employee ${input.employee_id} (${hours}h)`);
     return res.status(201).json({ success: true, data: { ...created, overtime_hours: hours } });
@@ -123,6 +154,9 @@ router.post('/overtime/:id/status', validateBody(overtimeStatusSchema), async (r
     assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
     if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
     if (record.status !== 'pending') throw new ConflictError(`Overtime request is already ${record.status}`);
+    if (await findRequestApproval(prisma, 'overtime', record.id)) {
+      throw new ConflictError('Review this overtime request through Approval Flows');
+    }
     // Conditional update so two approvers acting at once cannot both succeed.
     const { count } = await attendanceOperationsService.updateMany('overtime_records', {
       where: { id: record.id, status: 'pending', deleted_at: null },
@@ -142,6 +176,9 @@ router.delete('/overtime/:id', async (req, res, next) => {
     const access = await getModuleAccess(req, 'attendance');
     const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
     if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
+    if (record.status === 'pending' && await findRequestApproval(prisma, 'overtime', record.id)) {
+      throw new ConflictError('Cancel this overtime request through Approval Flows before deleting it');
+    }
     await attendanceOperationsService.update('overtime_records', { where: { id: record.id }, data: { deleted_at: new Date(), updated_at: new Date() } });
     await auditOvertime(req, 'deleted', record.id, record.branchId, `Deleted overtime request #${record.id}`);
     return res.json({ success: true, data: { id: record.id } });

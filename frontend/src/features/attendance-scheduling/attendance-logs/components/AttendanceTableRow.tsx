@@ -99,7 +99,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
   const requestStatus = leave ? "Leave" : undefined;
   const badgeStatus = mission ? "Mission" : resolveBadgeStatus(badges[0]?.label ?? "");
   const status = requestStatus ?? badgeStatus;
-  const scheduleStyle = badgeStyle(status && preferences[status]);
+  const scheduleStyle = isDayOff ? undefined : badgeStyle(status && preferences[status]);
   const dayStatus = isDayOff ? "Not Working" : "Holiday";
   const nonWorkingDay = resolveNonWorkingDayDisplay(isDayOff, isHolidayRow, holidayMap?.get(r.date), $ui);
   const windowRepeatsTitle = windows.length === 1

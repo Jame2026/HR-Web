@@ -33,6 +33,7 @@ export function AttendancePageContent({
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
   const { scheduleOverrides, availableShifts, updateScheduleOverride } = useAttendanceScheduleOverrides({
     shifts: shiftsManager.catalogShifts,
+    templates: scheduleTemplates.templates,
     overrides: data.scheduleOverrides,
     setScheduleOverrides: data.setScheduleOverrides,
   });

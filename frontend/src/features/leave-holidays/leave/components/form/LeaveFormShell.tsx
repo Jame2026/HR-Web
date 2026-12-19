@@ -16,6 +16,7 @@ interface LeaveFormShellProps {
   detailHeader?: boolean;
   pageClassName?: string;
   hideMobileDrawerTab?: boolean;
+  disableEntrance?: boolean;
   formId?: string;
   headerRight?: ReactNode;
 }
@@ -33,6 +34,7 @@ export function LeaveFormShell({
   detailHeader = false,
   pageClassName,
   hideMobileDrawerTab = false,
+  disableEntrance = false,
   formId,
   headerRight,
 }: Readonly<LeaveFormShellProps>) {
@@ -87,7 +89,9 @@ export function LeaveFormShell({
     if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onBackRef.current();
+      if (event.key === "Escape" && !event.defaultPrevented && panelRef.current?.contains(event.target as Node)) {
+        onBackRef.current();
+      }
     };
     document.addEventListener("keydown", handleKeyDown);
     const focusFrame = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
@@ -114,32 +118,26 @@ export function LeaveFormShell({
   }
 
   const modalContent = (
-    <>
-      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
-      <div aria-hidden="true" className="fixed inset-0 z-[45] bg-[#f3f5f7] dark:bg-slate-950 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel" />
-      {/* A plain div, not <dialog>: the UA sets `height: fit-content` on dialogs, which
-          stops the flex column below from ever bounding the scrollable form. */}
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
+    <div
+      ref={panelRef}
+      data-motion={disableEntrance ? "none" : undefined}
+      role="dialog"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className={`change-status-form request-form-panel leave-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel ${pageClassName || ""}`}
+    >
+      <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
+      <form
+        id={formId}
+        ref={scrollRef}
         aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`change-status-form leave-form-panel fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#f3f5f7] dark:bg-slate-950 font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel ${pageClassName || ""}`}
+        onSubmit={onSubmit}
+        className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-3 py-4 pb-20 sm:px-4 sm:py-4 lg:px-5 md:pb-5"
       >
-        <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
-        <form
-          id={formId}
-          ref={scrollRef}
-          aria-labelledby={titleId}
-          onSubmit={onSubmit}
-          className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-3 py-4 pb-20 sm:px-4 sm:py-4 lg:px-5 md:pb-5"
-        >
-          <div className="w-full space-y-5">{children}</div>
-        </form>
-        <ScrollToTopButton scrollContainerRef={scrollRef} position="absolute" />
-      </div>
-    </>
+        <div className="w-full space-y-5">{children}</div>
+      </form>
+      <ScrollToTopButton scrollContainerRef={scrollRef} position="absolute" />
+    </div>
   );
 
   return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;

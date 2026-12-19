@@ -86,6 +86,7 @@ export function useAttendanceScheduleMatrix() {
     loading,
     rawEmployees,
     rawShifts,
+    rawTemplates,
     shiftAssignments,
     scheduleOverrides: overrides,
     setScheduleOverrides,
@@ -96,7 +97,7 @@ export function useAttendanceScheduleMatrix() {
   } = useMatrixDataLoader(targetBranch, currentDate, isSuperAdmin);
 
   const { scheduleOverrides, availableShifts, updateScheduleOverride: handleUpdateCell } = useAttendanceScheduleOverrides({
-    shifts: catalog?.catalogShifts ?? rawShifts, overrides, setScheduleOverrides,
+    shifts: catalog?.catalogShifts ?? rawShifts, templates: rawTemplates, overrides, setScheduleOverrides,
   });
 
   const shiftAssignmentsByEmpDate = useMemo(() => {

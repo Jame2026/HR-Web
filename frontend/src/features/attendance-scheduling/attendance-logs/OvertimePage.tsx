@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useBranchScope } from "@/context/BranchContext";
 import { useUiText } from "@/hooks/useUiText";
 import { Button } from "@/shared/components/ui/button";
 import { api } from "@/shared/lib/apiClient";
-import { CreateOvertimeForm } from "./components/overtime/CreateOvertimeForm";
+import { OvertimeRequest } from "./components/overtime/OvertimeRequest";
 import { OvertimeActionDropdown } from "./components/overtime/OvertimeActionDropdown";
-import { OvertimeSettingsModal } from "./components/overtime/OvertimeSettingsModal";
+import { OvertimeSettingsView } from "./components/overtime/OvertimeSettingsView";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { useCanSubmitOvertime } from "./hooks/useCreateOvertime";
 import type { Employee } from "./types";
@@ -22,16 +23,21 @@ interface OvertimeRecord {
   overtime_type: string;
   overtime_hours: number;
   reason: string;
-  status: OvertimeStatus;
+  status: OvertimeStatus | "cancelled";
 }
 
 const statuses = {
+  cancelled: { label: "Cancelled", color: "bg-muted text-muted-foreground" },
   pending: { label: "Pending", color: "bg-amber-500/10 text-amber-800 dark:text-amber-300" },
   approved: { label: "Approved", color: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" },
   rejected: { label: "Rejected", color: "bg-red-500/10 text-red-700 dark:text-red-300" },
 };
 const pageSize = 20;
 const headers = ["Employee", "Date", "Overtime Type", "Time In", "Time Out", "Hours", "Reason", "Status"];
+
+function formatOvertimeDate(date: string) {
+  return date.split("-").reverse().join("-");
+}
 
 function employeeName(employee: Employee | null) {
   return employee?.display_name || employee?.full_name ||
@@ -78,31 +84,7 @@ function LoadState({ failed, reload }: Readonly<{ failed: boolean; reload: () =>
   );
 }
 
-function NewRequest({ branchId, mode, onBack, onSaved }: Readonly<{
-  mode: "direct" | "request_for";
-  branchId: string | null;
-  onBack: () => void;
-  onSaved: () => void;
-}>) {
-  const ui = useUiText();
-  const query = new URLSearchParams({ limit: "1" });
-  if (branchId) query.set("branchId", branchId);
-  const { data, failed, reload } = useOvertimeData<{ employees: Employee[] }>(
-    `/attendance/employees-with-records?${query}`,
-  );
-  if (!data?.employees.length) {
-    return (
-      <div className="p-5">
-        <Button variant="outline" onClick={onBack}>{ui("Back")}</Button>
-        {data ? <p className="p-8 text-center">{ui("No employees found")}</p> : <LoadState failed={failed} reload={reload} />}
-      </div>
-    );
-  }
-  return <CreateOvertimeForm employees={data.employees} activeBranchId={branchId}
-    formMode={mode} onBack={onBack} onSaved={onSaved} />;
-}
-
-function OvertimeTable({ records }: Readonly<{ records: OvertimeRecord[] }>) {
+function OvertimeTable({ records, highlight }: Readonly<{ records: OvertimeRecord[]; highlight: string | null }>) {
   const ui = useUiText();
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
@@ -114,9 +96,12 @@ function OvertimeTable({ records }: Readonly<{ records: OvertimeRecord[] }>) {
           {records.map(record => {
             const status = statuses[record.status];
             return (
-              <tr key={record.id} className="hover:bg-muted/40">
+              <tr key={record.id} className={record.id === highlight ? "bg-primary/10" : "hover:bg-muted/40"}>
                 <th scope="row" className="px-4 py-4 font-medium">{employeeName(record.employees)}</th>
-                <td className="px-4">{record.from_date}{record.to_date !== record.from_date && ` – ${record.to_date}`}</td>
+                <td className="px-4">
+                  {formatOvertimeDate(record.from_date)}
+                  {record.to_date !== record.from_date && ` – ${formatOvertimeDate(record.to_date)}`}
+                </td>
                 <td className="px-4">{ui(record.overtime_type)}</td>
                 <td className="px-4">{record.time_in.slice(0, 5)}</td>
                 <td className="px-4">{record.time_out.slice(0, 5)}</td>
@@ -137,6 +122,8 @@ function OvertimeTable({ records }: Readonly<{ records: OvertimeRecord[] }>) {
 
 function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
   const ui = useUiText();
+  const [params] = useSearchParams();
+  const highlight = params.get("highlight");
   const canSubmit = useCanSubmitOvertime();
   const { employee } = useMyEmployee();
   const { isSuperAdmin } = useBranchScope();
@@ -145,24 +132,35 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
-  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
-  const { data, failed, reload } = useOvertimeData<OvertimeRecord[]>(`/attendance/overtime${query}`);
+  // The picker spans branches. Let the server apply the viewer's attendance scope.
+  const { data, failed, reload } = useOvertimeData<OvertimeRecord[]>("/attendance/overtime");
 
   function refresh() {
     setPage(0);
     reload();
   }
+
+  function showSavedRecords() {
+    setSearch("");
+    setStatus("");
+    refresh();
+  }
+
   if (canSubmit && action === "request" && employee) {
     const self = { ...employee, role: employee.role ?? "", department: employee.department ?? "" };
-    return <CreateOvertimeForm employees={[self]} initialEmployeeId={self.id} isEmployeeFixed
-      formMode="request" onBack={close} onSaved={refresh} />;
+    return <OvertimeRequest key={self.id} mode="request" employee={self} onBack={close} onSaved={showSavedRecords} />;
   }
-  if (canSubmit && (action === "direct" || action === "request_for")) {
-    return <NewRequest branchId={branchId} mode={action} onBack={close} onSaved={refresh} />;
+  if (canSubmit && (action === "request_for" || action === "direct")) {
+    return <OvertimeRequest key={action} mode={action} branchId={branchId} onBack={close} onSaved={showSavedRecords} />;
+  }
+  if (canSubmit && action === "settings") {
+    return <OvertimeSettingsView onBack={close} canManage={isSuperAdmin} />;
   }
   const term = search.trim().toLowerCase();
   const filtered = (data ?? []).filter(row => (!status || row.status === status) &&
     [employeeName(row.employees), row.overtime_type, row.reason].join(" ").toLowerCase().includes(term));
+  const highlightedIndex = highlight ? filtered.findIndex(row => row.id === highlight) : -1;
+  if (highlightedIndex > 0) filtered.unshift(...filtered.splice(highlightedIndex, 1));
   const pages = Math.ceil(filtered.length / pageSize);
 
   return (
@@ -177,9 +175,6 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
           onOpenSettings={() => setAction("settings")}
         />}
       </div>
-      {canSubmit && action === "settings" && (
-        <OvertimeSettingsModal isOpen onClose={close} canManage={isSuperAdmin} />
-      )}
       <div className="flex flex-wrap items-center gap-3">
         <input type="search" aria-label={ui("Search")} placeholder={ui("Search...")}
           className="mr-auto h-10 w-full rounded-lg border bg-card px-3 text-sm sm:w-72"
@@ -192,7 +187,7 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
         <Button variant="outline" disabled={!data} onClick={refresh}>{ui("Refresh")}</Button>
       </div>
       {data ? <>
-        <OvertimeTable records={filtered.slice(page * pageSize, (page + 1) * pageSize)} />
+        <OvertimeTable highlight={highlight} records={filtered.slice(page * pageSize, (page + 1) * pageSize)} />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="mr-auto text-muted-foreground">{ui("Overtime Logs")} · {filtered.length} / {data.length}</span>
           {pages > 1 && <>

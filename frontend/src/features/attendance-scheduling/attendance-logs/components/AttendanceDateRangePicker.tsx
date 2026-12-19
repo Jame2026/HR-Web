@@ -103,27 +103,12 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   };
 
   const isPlain = variant === "plain";
-  const highlighted = !isPlain && (isModalOpen || isActive);
-
-  const groupClassName = highlighted
-    ? "border-primary"
-    : isPlain && isModalOpen
-      ? "border-primary/60"
-    : "border-input hover:border-ring/40";
-  const labelClassName = highlighted
-    ? "bg-primary text-primary-foreground"
-    : isPlain
-      ? "bg-card font-semibold text-primary hover:bg-primary/5 dark:bg-secondary dark:hover:bg-accent"
-      : "bg-card text-foreground hover:bg-accent dark:bg-secondary dark:hover:bg-accent";
-  // The label turns solid primary while open; the arrows stay on the white group,
-  // so they must not inherit the primary-foreground (white) text colour.
-  const arrowClassName = highlighted
-    ? "text-primary hover:bg-primary/5"
-    : "text-muted-foreground hover:bg-accent hover:text-foreground dark:bg-secondary dark:text-slate-300 dark:hover:text-white";
+  const labelClassName = isModalOpen || (!isPlain && isActive) ? "bg-muted" : "bg-card dark:bg-secondary";
+  const arrowClassName = "text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
     <div className="relative inline-flex items-center">
-      <div className={`flex h-9 items-center overflow-hidden rounded-lg border shadow-sm transition-colors dark:bg-secondary md:h-10 ${highlighted ? "" : "dark:border-input"} ${groupClassName}`}>
+      <div className="flex h-9 items-center overflow-hidden rounded-lg border border-input bg-card shadow-sm dark:bg-secondary md:h-10">
         <button
           type="button"
           onClick={() => handleShift("prev")}
@@ -139,7 +124,7 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
           onClick={() => setIsModalOpen((prev) => !prev)}
           aria-haspopup="dialog"
           aria-expanded={isModalOpen}
-          className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium ${labelClassName}`}
+          className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${labelClassName}`}
         >
           <AppIcon className="ri-calendar-line size-4" />
           <span className="tabular-nums text-[11px]">{displayDateStr}</span>

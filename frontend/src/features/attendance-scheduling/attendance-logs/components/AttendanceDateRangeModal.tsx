@@ -103,7 +103,7 @@ export function AttendanceDateRangeModal({
     >
       {/* Header */}
       <div className="pb-2.5 border-b border-border">
-        <h4 className="text-[11px] font-bold uppercase tracking-wider text-primary">{$ui("Date Range")}</h4>
+        <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{$ui("Date Range")}</h4>
       </div>
 
       {/* Body: Period Frequency Selector */}
@@ -115,7 +115,7 @@ export function AttendanceDateRangeModal({
             <button
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className="flex min-w-[110px] cursor-pointer items-center justify-between gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+              className="flex min-w-[110px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <span>{$ui(currentLabel)}</span>
               <i className={`ri-arrow-down-s-fill text-xs transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
@@ -130,7 +130,7 @@ export function AttendanceDateRangeModal({
                     onClick={() => selectPreset(opt.id)}
                     className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                       selectedPreset === opt.id
-                        ? "bg-primary/10 font-semibold text-primary"
+                        ? "bg-muted font-semibold text-foreground"
                         : "text-foreground hover:bg-accent"
                     }`}
                   >

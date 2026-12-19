@@ -325,7 +325,6 @@ textarea {
 /* Create Leave mobile-only refinements: matches View Leave Detail. */
 @media (max-width: 767.98px) {
   .create-leave-page {
-    top: 0;
     padding: 0;
   }
 
@@ -333,7 +332,7 @@ textarea {
   .create-leave-page .create-leave-header {
     gap: 8px;
     height: auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+    padding: 12px 16px;
     border-bottom-color: #e2e8f0;
     background: #fff;
   }
@@ -462,10 +461,25 @@ html.leave-detail-open body {
   }
 }
 
+/* Portalled request forms leave the app navigation and its menus accessible. */
+body:has(> .request-form-panel) .app-topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 61;
+}
+
+@media (min-width: 768px) {
+  body:has(> .request-form-panel) .app-topbar {
+    left: var(--sidebar-width, 280px);
+  }
+}
+
+.sidebar-aware-panel.request-form-panel {
+  top: var(--app-topbar-height, 0px);
+}
+
 .leave-form-panel {
-  bottom: 0;
-  height: 100dvh;
-  height: var(--leave-form-viewport-height, 100dvh);
+  height: calc(var(--leave-form-viewport-height, 100dvh) - var(--app-topbar-height, 0px));
 }
 
 /* Match the sidebar's motion for both routed pages and full-screen panels. */
@@ -473,7 +487,8 @@ html.leave-detail-open body {
   html.sidebar-ready .app-content {
     transition: margin-left 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  html.sidebar-ready .sidebar-aware-panel {
+  html.sidebar-ready .sidebar-aware-panel,
+  html.sidebar-ready body:has(> .request-form-panel) .app-topbar {
     transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }

@@ -68,8 +68,7 @@ function MobilePresenceAttendanceContent({
         />
       )}
 
-      {/* Geofence warning */}
-      {(d.checkInStep === "denied" || d.checkInStep === "error") && (
+      {d.checkInStep === "error" && (
         <div role="alert" className="rounded-xl border-2 border-rose-200 bg-rose-50/40 dark:bg-rose-950/30 dark:border-rose-800/70 p-4 shadow-[0_8px_24px_rgba(225,29,72,0.10)]">
           <div className="flex items-start gap-3">
             <div className="w-11 h-11 rounded-full bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400">
@@ -77,7 +76,7 @@ function MobilePresenceAttendanceContent({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">{d.checkInStep === "denied" ? $ui("Outside Check-In Area") : $ui("Error")}</h4>
+                <h4 className="text-base font-extrabold uppercase tracking-tight text-rose-700 dark:text-rose-300">{$ui("Error")}</h4>
                 <button
                   type="button"
                   aria-label={$ui("Close")}

@@ -59,7 +59,7 @@ export function ScheduleMatrixContextMenu({
       onCloseLog={() => setLog(null)} onCloseLeave={() => setLeave(null)} onCloseMission={() => setMission(null)}
     />}
     {overtime && createPortal(
-      <div className="fixed inset-0 z-[1000] overflow-y-auto bg-background md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
+      <div className="request-form-panel fixed inset-0 z-[45] overflow-y-auto bg-background md:left-[var(--sidebar-width,280px)] sidebar-aware-panel">
         <CreateOvertimeForm employees={[overtime.employee]} initialEmployeeId={overtime.employee.id}
           initialDate={overtime.date} isEmployeeFixed formMode="request_for" onBack={() => setOvertime(null)} />
       </div>, document.body)}

@@ -55,8 +55,8 @@ function ShiftOptions({ availableShifts, onSelectShift }: Readonly<Pick<Props, "
     {matches.map(shift => <Menu.Item key={shift.id} className={row} onSelect={() => onSelectShift(shift.id)}>
       <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: shift.color }} />
       <span className="min-w-0 break-words">
-        <strong>{shift.code} - {shift.timeDisplay}</strong>
-        <span className="block truncate text-muted-foreground">{shift.name}</span>
+        <strong>{shift.code} - {shift.templateNames || shift.timeDisplay}</strong>
+        <span className="block text-muted-foreground">{shift.templateNames ? shift.timeDisplay : shift.name}</span>
       </span>
     </Menu.Item>)}
   </>;

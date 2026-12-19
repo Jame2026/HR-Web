@@ -30,6 +30,7 @@ export function calcOvertimeHours(
 
 export async function createOvertimeRecord(params: {
   form: NewOvertimeForm;
+  mode: "direct" | "request" | "request_for";
   branchId?: string | null;
   file?: File | null;
 }): Promise<{ ok: boolean; error?: string }> {
@@ -49,6 +50,7 @@ export async function createOvertimeRecord(params: {
     }
 
     await api.post("/attendance/overtime", {
+      mode: params.mode,
       employee_id: form.employee_id,
       overtime_type: form.overtime_type,
       from_date: form.from_date,
