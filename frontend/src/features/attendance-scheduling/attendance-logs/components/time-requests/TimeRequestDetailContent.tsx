@@ -1,3 +1,4 @@
+import { readRequestFiles } from "@/shared/lib/requestAttachments";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { TimeRequest } from "../../types";
 import type { ResolvedShiftSchedule } from "../../utils/scheduleTypes";
@@ -173,9 +174,9 @@ export function TimeRequestDetailContent(props: Readonly<TimeRequestDetailConten
       </div>
 
       {/* Attachment */}
-      {r.attachment_url && (
-        <AttachmentRow name={r.attachment_name} url={r.attachment_url} />
-      )}
+      {readRequestFiles(r.attachment_url, r.attachment_name).map(file => (
+        <AttachmentRow key={file.url} name={file.name} url={file.url} />
+      ))}
 
       {/* Rejection Reason */}
       {r.rejection_reason && (

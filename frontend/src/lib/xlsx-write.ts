@@ -45,7 +45,10 @@ function buildRowXml(rows: WorkSheet["data"], r: number, ws: WorkSheet, cols: No
   const wrapText = ws['!wrapText'] === true;
   const lineCount = Math.max(1, ...row.map((cell, column) => String(cell ?? '').split('\n')
     .reduce((lines, text) => lines + Math.max(1, Math.ceil(text.length / (cols[column]?.wch || 15))), 0)));
-  const height = wrapText ? ` ht="${Math.min(409, Math.max(isHeader ? 30 : 15, lineCount * 15))}" customHeight="1"` : '';
+  // Let Excel fit wrapped text using the actual font and word breaks on the user's machine.
+  const height = wrapText && !ws["!autoRowHeight"]
+    ? ` ht="${Math.min(409, Math.max(isHeader ? 30 : 15, lineCount * 15))}" customHeight="1"`
+    : "";
   let rowXml = `<row r="${rowIndex}"${height}>`;
 
   for (let c = 0; c < row.length; c++) {

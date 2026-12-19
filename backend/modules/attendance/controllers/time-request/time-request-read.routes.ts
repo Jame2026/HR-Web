@@ -1,3 +1,5 @@
+import { employeeDisplayName } from '../../../approval-flows/approval-account-lookup.js';
+import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
@@ -5,10 +7,44 @@ import { readApprovalState, getApprovalDecisionRole } from '../../../approval-fl
 import { loadAttendanceDay } from '../../services/self-attendance-context.js';
 import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
 import { adjustmentSchedule } from '../../services/time-request-calculation.js';
+import { legacyTimeRequestVoids } from '../../services/time-request-voids.js';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
+
+const creationMetadata = z.object({
+  original_punches: z.object({ in: z.string().nullable(), out: z.string().nullable() }),
+  direct_approver_role: z.enum(['supervisor', 'department_head']).nullable(),
+});
+
+const decisionPrefixes = ['Approved Time Request and synced attendance. Remark: ', 'Voided Time Request. Remark: '];
+
+async function loadReportHistory(ids: string[]) {
+  const history = new Map<string, Partial<z.infer<typeof creationMetadata>> & { decision_remark?: string }>();
+  if (!ids.length) return history;
+  const logs = await prisma.audit_logs.findMany({
+    where: {
+      module: 'attendance', entity_type: 'time_request', entity_id: { in: ids },
+      OR: [{ action: 'created' }, ...decisionPrefixes.map(startsWith => ({ action: 'updated', description: { startsWith } }))],
+    },
+    select: { entity_id: true, action: true, description: true, metadata: true },
+    orderBy: { created_at: 'asc' },
+  });
+  for (const log of logs) {
+    if (!log.entity_id) continue;
+    const record = history.get(log.entity_id) ?? {};
+    if (log.action === 'created') {
+      const parsed = creationMetadata.safeParse(log.metadata);
+      if (parsed.success) Object.assign(record, parsed.data);
+    } else {
+      const prefix = decisionPrefixes.find(value => log.description?.startsWith(value));
+      if (prefix) record.decision_remark = log.description?.slice(prefix.length);
+    }
+    history.set(log.entity_id, record);
+  }
+  return history;
+}
 
 function dateRangeWhere(startDate?: string, endDate?: string) {
   return {
@@ -26,16 +62,33 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const scope = await listScope(access, req.user!.id);
       const where: any = { deleted_at: null, ...scope };
       if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
-      if (input.data.status && input.data.status !== 'all') where.status = input.data.status;
+      const status = input.data.status;
+      if (status && status !== 'all') where.status = status === 'voided' ? { in: ['voided', 'cancelled'] } : status;
       if (input.data.startDate || input.data.endDate) where.date = dateRangeWhere(input.data.startDate, input.data.endDate);
-      const requests = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
-      const approvals = await prisma.approval_instances.findMany({
-        where: { module: 'time_request', request_id: { in: requests.map(request => request.id) } },
-        select: {
-          id: true, request_id: true, status: true, version: true, flow_snapshot: true, decisions: true,
-          participant_user_ids: true, requester_user_ids: true, module: true, employee_id: true,
-        },
-      });
+      const rows = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
+      const voids = await legacyTimeRequestVoids(rows.filter(row => row.status === 'cancelled').map(row => row.id));
+      const requests = rows.map(row => voids.has(row.id) ? { ...row, status: 'voided' } : row)
+        .filter(row => !status || status === 'all' || row.status === status);
+      const ids = requests.map(request => request.id);
+      const headIds = [...new Set(requests.flatMap(request => {
+        const id = request.employees_time_requests_employee_idToemployees.head_of_department_id;
+        return id ? [id] : [];
+      }))];
+      const [heads, history, approvals] = await Promise.all([
+        headIds.length ? prisma.employees.findMany({
+          where: { id: { in: headIds }, deleted_at: null },
+          select: { id: true, first_name: true, last_name: true, display_name: true },
+        }) : [],
+        loadReportHistory(ids),
+        prisma.approval_instances.findMany({
+          where: { module: 'time_request', request_id: { in: ids } },
+          select: {
+            created_at: true, id: true, request_id: true, status: true, version: true, flow_snapshot: true, decisions: true,
+            participant_user_ids: true, requester_user_ids: true, module: true, employee_id: true,
+          },
+        }),
+      ]);
+      const headNames = new Map(heads.map(head => [head.id, employeeDisplayName(head)]));
       const approvalsByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
       const user = req.user!;
       return res.json({ success: true, data: requests.map(request => {
@@ -43,10 +96,19 @@ export function registerTimeRequestReadRoutes(router: Router) {
         const state = approval?.status === 'pending' && request.status === 'pending' ? readApprovalState(approval) : null;
         const canDecide = Boolean(approval && state &&
           getApprovalDecisionRole(approval, state.snapshot, state.stage, { userId: user.id, employeeId: user.employeeId ?? null }));
+        const canReadReview = canViewApproval(approval, user.id, access);
         return {
           ...serialize(request),
+          department_head_name: headNames.get(request.employees_time_requests_employee_idToemployees.head_of_department_id ?? '') ?? null,
+          ...history.get(request.id),
+          ...(approval && request.status === 'approved' && {
+            decision_remark: canReadReview ? readApprovalState(approval).decisions.at(-1)?.remark : undefined,
+          }),
+          export_approvals: approval && (canReadReview || request.employee_id === access.employeeId)
+            ? exportApprovalReviewers(approval, request.employees_time_requests_employee_idToemployees, canReadReview)
+            : undefined,
           approval_instance_id: approval?.id ?? null,
-          can_view_approval: canViewApproval(approval, user.id, access),
+          can_view_approval: canReadReview,
           approval_approver_names: approval ? approvalApproverNames(approval) : [],
           ...(approval && canDecide && { approval_decision_version: approval.version }),
         };

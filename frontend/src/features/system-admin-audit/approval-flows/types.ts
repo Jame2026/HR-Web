@@ -21,8 +21,12 @@ export type ApprovalPreviewData = Pick<ApprovalReview, "name" | "stages"> & {
   reviewerRows?: { number: number; mode: ApprovalStep["mode"]; type: ReviewerType; title?: string; people: { name: string; position?: string | null }[] }[];
 };
 export type DisplayApprovalStep = { step: number; stageNumber: number; mode: ApprovalStep["mode"]; reviewers: string[] };
-export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "voided" | "cancelled";
 export type ApprovalReview = {
+  reviewerProfiles?: {
+    step: number; name: string; avatar_url?: string | null; position?: string | null;
+    division?: string | null; department?: string | null;
+  }[];
   id: string; module: ApprovalModule; requestId: string; status: ApprovalStatus; name: string;
   summary: { title: string; employeeName?: string; fields: { label: string; value: string }[]; attachments?: { name: string; url: string }[] };
   currentStep: number | null;
@@ -30,6 +34,6 @@ export type ApprovalReview = {
   decisions: { step: number | null; action: string; remark: string; at: string; reviewer: string }[];
   canDecide: boolean; canCancel: boolean; version: number;
 };
-export type ApprovalProgress = Pick<ApprovalReview, "name" | "status" | "currentStep" | "stages"> & {
+export type ApprovalProgress = Pick<ApprovalReview, "reviewerProfiles" | "name" | "status" | "currentStep" | "stages"> & {
   decisions: (Omit<ApprovalReview["decisions"][number], "remark"> & { remark?: string })[];
 };

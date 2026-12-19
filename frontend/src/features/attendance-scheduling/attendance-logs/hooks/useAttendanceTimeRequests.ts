@@ -92,10 +92,12 @@ export function useAttendanceTimeRequests({
         throw new Error(appUiText("The approval changed. Refresh and try again."));
       }
       const { status } = await approvalApi.submitDecision(request.approval_instance_id, action, remark, request.approval_decision_version);
-      setTimeRequests(previous => previous.map(row => row.id === request.id
-        ? { ...row, status, approval_decision_version: undefined }
-        : row));
-      return { ...request, status, approval_decision_version: undefined };
+      const changes = {
+        status, approval_decision_version: undefined,
+        ...(action === "approve" && status === "approved" && { decision_remark: remark.trim() }),
+      };
+      setTimeRequests(previous => previous.map(row => row.id === request.id ? { ...row, ...changes } : row));
+      return { ...request, ...changes };
     } finally {
       await loadTimeRequests();
     }

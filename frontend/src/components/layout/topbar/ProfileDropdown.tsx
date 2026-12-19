@@ -1,3 +1,4 @@
+import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { memo, useRef, useState } from "react";
@@ -77,10 +78,9 @@ const ProfileDropdown = memo(function ProfileDropdown({
         aria-label={$ui("{{value0}}: {{value1}}", { value0: (t("profile.myProfile")), value1: (displayName) })}
         aria-expanded={open}
       >
-        {avatarUrl
-          ? <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
-          : <div className="flex h-full w-full items-center justify-center rounded-full bg-accent text-primary text-xs font-semibold md:text-sm">{initials}</div>
-        }
+        <AvatarImageWithFallback src={avatarUrl} className="h-full w-full rounded-full object-cover">
+          <div className="flex h-full w-full items-center justify-center rounded-full bg-accent text-primary text-xs font-semibold md:text-sm">{initials}</div>
+        </AvatarImageWithFallback>
       </button>
 
       {open && (

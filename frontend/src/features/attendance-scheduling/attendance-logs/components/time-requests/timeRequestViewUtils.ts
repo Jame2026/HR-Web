@@ -1,4 +1,4 @@
-import type { Employee, WorkLocation } from "../../types";
+import type { Employee, TimeRequest, WorkLocation } from "../../types";
 
 export interface TimeRequestRowItem {
   id: string;
@@ -143,3 +143,8 @@ export const getShiftDetailsForDate = (_dateStr: string, schedule?: TimeRequestS
     ] : [],
   };
 };
+
+export function originalPunchLabel(request: TimeRequest) {
+  const punches = request.original_punches;
+  return punches ? `${punches.in ?? "N/A"} - ${punches.out ?? "N/A"}` : "—";
+}

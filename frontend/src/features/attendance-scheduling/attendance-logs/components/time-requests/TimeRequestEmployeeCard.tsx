@@ -89,8 +89,8 @@ export const TimeRequestEmployeeCard = memo(function TimeRequestEmployeeCard({
   const businessUnit = emp?.bu_full_name || emp?.branches?.name || r.branches?.name || "OPS SOLUTIONS CO., LTD";
   const joiningDate = formatDMY(emp?.join_date || emp?.start_date);
   const division = emp?.division || "—";
-  const supervisor = r.approvers ? `${r.approvers.first_name || ""} ${r.approvers.last_name || ""}`.trim() : (emp?.line_manager || emp?.reports_to || "—");
-  const headOfDepartment = emp?.head_of_department || "—";
+  const supervisor = r.supervisor_name || emp?.line_manager || "—";
+  const headOfDepartment = r.department_head_name || emp?.head_of_department || "—";
   const employeeType = (emp?.employment_type || "FULL TIME").toUpperCase();
 
   return (

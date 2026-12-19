@@ -7,6 +7,7 @@ import { formatDMY, formatRequestedOn, getCalendarDays } from "../utils/missionD
 import { MissionGroupStatus } from "./table/MissionGroupStatus";
 import { MissionActionMenu } from "./table/MissionActionMenu";
 import { MissionDecisionDialog, type MissionDecision } from "./table/MissionDecisionDialog";
+import { MissionStatus } from "../constants";
 import { missionsForAction } from "../utils/missionActions";
 import type { MissionGroup } from "../utils/missionGroups";
 
@@ -66,7 +67,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-white">
               <th className={`${headerCell} w-14`}>{$ui("No.")}</th>
-              <th className={`${headerCell} min-w-[200px]`}>{$ui("Created by")}</th>
+              <th className={`${headerCell} min-w-[200px]`}>{$ui("Employee")}</th>
               <th className={`${headerCell} min-w-[170px]`}>{$ui("Mission Type")}</th>
               <th className={`${headerCell} min-w-[160px]`}>{$ui("Date")}</th>
               <th className={`${headerCell} min-w-[200px]`}>{$ui("Subject")}</th>
@@ -89,9 +90,7 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
               </tr>
             ) : (
               groups.map(({ id: groupId, lead: mission, members }, index) => {
-                // assigned_by is the employee of whoever created the mission; the row shows them, the detail page lists the employees.
-                const creator = mission.assigned_by_employee ?? null;
-                const creatorName = creator ? formatKhmerFullName(creator as never) : "—";
+                const mainEmployee = mission.employees;
                 const employeeCount = mission.mission_employee_count ?? new Set(
                   members.flatMap(member => [member.assigned_to, ...(member.team_employee_ids ?? [])]).filter(Boolean)
                 ).size;
@@ -101,7 +100,12 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                     : formatDMY(mission.from_date || mission.to_date || mission.due_date);
                 const requestedOn = formatRequestedOn(mission.created_at);
                 const remark = mission.remark?.trim() || "";
-                const approverNames = [...new Set(members.flatMap((member) => member.approval_approver_names ?? []))].join(", ");
+                const pending = members.filter(member => member.status === MissionStatus.PendingApproval);
+                const approvers = pending.length ? pending : members;
+                const approverNames = [...new Set(approvers.flatMap(member => member.approval_approver_names ?? []))].join(", ");
+                const approverLabel = pending.length && approverNames
+                  ? $ui("Waiting for {{name}}", { name: approverNames })
+                  : approverNames;
 
                 return (
                   <tr
@@ -112,16 +116,16 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
 
                     <td className={cell}>
                       <div className="flex items-center gap-2.5">
-                        <EmployeeAvatar employee={creator as never} size={34} />
+                        <EmployeeAvatar employee={mainEmployee} size={34} />
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] font-semibold text-[#0F172A]">{creatorName}</div>
+                          <div className="truncate text-[13px] font-semibold text-[#0F172A]">{formatKhmerFullName(mainEmployee)}</div>
                           <button
                             type="button"
                             onClick={() => onSelectMission(mission)}
                             className="mt-0.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                           >
                             <i className="ri-group-line" aria-hidden="true" />
-                            {employeeCount === 1 ? $ui("1 employee") : $ui("{{value0}} employees", { value0: employeeCount })}
+                            {$ui("View team ({{value0}})", { value0: employeeCount })}
                           </button>
                         </div>
                       </div>
@@ -153,9 +157,9 @@ export const MissionsTableView: React.FC<MissionsTableViewProps> = ({
                       <p className={`max-w-[220px] truncate text-[13px] ${remark ? "text-[#0F172A]" : "text-[#64748B]"}`} title={remark || undefined}>
                         {remark || "—"}
                       </p>
-                      {approverNames && (
-                        <div className="mt-0.5 max-w-[220px] truncate text-[11px] font-medium text-primary" title={approverNames}>
-                          {approverNames}
+                      {approverLabel && (
+                        <div className="mt-0.5 max-w-[220px] truncate text-[11px] font-medium text-primary" title={approverLabel}>
+                          {approverLabel}
                         </div>
                       )}
                     </td>

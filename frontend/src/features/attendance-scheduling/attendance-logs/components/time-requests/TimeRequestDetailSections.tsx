@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { approvalDecisionRows } from "@/shared/lib/approvalExport";
+import { Fragment, useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { ApprovalFlowSummary } from "@/features/system-admin-audit/approval-flows/ApprovalFlowSummary";
 import { getUiLocale } from "@/i18n/locale";
@@ -8,7 +9,7 @@ import { parseTimeToMinutes } from "../../constants";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
 import { TimeRequestDetailAttachment } from "./TimeRequestDetailAttachment";
-import { getShiftDetailsForDate, type TimeRequestSchedule } from "./timeRequestViewUtils";
+import { getShiftDetailsForDate, originalPunchLabel, type TimeRequestSchedule } from "./timeRequestViewUtils";
 
 const headingClass = "border-b border-border pb-3 text-xs font-bold uppercase tracking-wide text-[#0077b6] dark:text-sky-400";
 const statusColors = {
@@ -16,9 +17,10 @@ const statusColors = {
   approved: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
   record: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
   rejected: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  voided: "bg-muted text-muted-foreground",
   cancelled: "bg-muted text-muted-foreground",
 };
-const statusLabels = { pending: "Pending", approved: "Approved", record: "Record", rejected: "Rejected", cancelled: "Cancelled" };
+const statusLabels = { pending: "Pending", approved: "Approved", record: "Recorded", rejected: "Rejected", voided: "Voided", cancelled: "Cancelled" };
 
 /** Coloured status label for the request. */
 function DetailStatus({ status }: { status: TimeRequest["status"] }) {
@@ -69,8 +71,13 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
   const shift = getShiftDetailsForDate(r.date, schedule);
   const approver = r.approvers;
   const approverName = approver ? getAttendanceEmployeeName(approver) : "";
-  const flowDeciders = r.status === "approved" || r.status === "rejected" ? r.approval_approver_names?.join(", ") : "";
-  const approvedName = flowDeciders || r.approved_by_name || (r.status === "approved" || r.status === "rejected" ? approverName : "");
+  const decisions = approvalDecisionRows(r.export_approvals);
+  // Older requests may only have a final actor. Never assign the final action to a list of names.
+  if (!decisions.length && (r.status === "approved" || r.status === "rejected")) {
+    const names = r.approval_approver_names;
+    const name = r.approved_by_name || (names?.length === 1 ? names[0] : approverName);
+    if (name) decisions.push({ role: "", name, status: statusLabels[r.status], actionAt: r.approved_at ?? undefined, requestedAt: r.created_at });
+  }
 
   return <div className="space-y-7 rounded-xl border border-border bg-card p-4 text-xs text-foreground sm:p-6">
     <section aria-labelledby="detail-time-heading" className="space-y-4">
@@ -83,7 +90,7 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
             <td className="px-3 py-4 text-muted-foreground">1</td>
             <td className="px-3 py-4"><span className="font-semibold">{dmy}</span><span className="ml-1.5 bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">{day}</span></td>
             <td className="space-y-2 px-3 py-4">{loading ? <span role="status" className="text-muted-foreground">{$ui("Loading schedule...")}</span> : schedule ? <><p>{schedule.isOff ? $ui("Day Off") : `${schedule.startTime} – ${schedule.endTime}`}</p>{!schedule.isOff && <span className="inline-flex border border-border bg-white px-1.5 py-0.5 text-[10px] text-slate-600">{shift.hours.toFixed(2)} {$ui("Hours")}</span>}</> : <span className="text-muted-foreground">{$ui("Schedule unavailable")}</span>}</td>
-            <td className="px-3 py-4 text-muted-foreground">N/A - N/A</td>
+            <td className="px-3 py-4 text-muted-foreground">{originalPunchLabel(r)}</td>
             <td className="space-y-1 px-3 py-4"><p className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">{clock(r.requested_time_in)} – {clock(r.requested_time_out)}</p>{r.work_locations?.name && <p className="text-[11px] text-muted-foreground">{r.work_locations.name}</p>}</td>
             <td className="px-3 py-4"><DetailRemarks value={r.reason} /></td>
           </tr></tbody>
@@ -94,8 +101,15 @@ export function TimeRequestDetailSections({ request: r, onRequestUpdated }: { re
         <dt className="text-muted-foreground">{$ui("Requested by")}</dt><dd className="font-medium">{r.creator_name || r.requester_name || "—"}</dd>
         <dt className="text-muted-foreground">{$ui("Remark")}</dt><dd><DetailRemarks value={r.remark} /></dd>
         <dt className="text-muted-foreground">{$ui("Status")}</dt><dd><DetailStatus status={r.status} /></dd>
-        {r.status !== "record" && approvedName && <><dt className="text-muted-foreground">{$ui(r.status === "rejected" ? "Rejected by" : "Approved by")}</dt><dd>{approvedName}{r.approved_at && <span className="ml-2 text-muted-foreground">· {timestamp(r.approved_at)}</span>}</dd></>}
-        {r.rejection_reason && <><dt className="text-rose-600">{$ui("Rejection Reason")}</dt><dd className="whitespace-pre-wrap text-rose-600">{r.rejection_reason}</dd></>}
+        {r.status !== "record" && decisions.map(({ role, name, status, actionAt }, index) => (
+          <Fragment key={`${role}-${index}`}>
+            <dt className="text-muted-foreground">{$ui(status === "Rejected" ? "Rejected by" : "Approved by")}</dt>
+            <dd>
+              {name}{role && <span className="ml-1 text-muted-foreground">({$ui(role)})</span>}
+              {actionAt && <span className="ml-2 text-muted-foreground">· {timestamp(actionAt)}</span>}
+            </dd>
+          </Fragment>
+        ))}
       </dl>
     </section>
 

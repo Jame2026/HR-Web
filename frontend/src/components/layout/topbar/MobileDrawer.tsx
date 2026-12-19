@@ -1,3 +1,4 @@
+import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -602,7 +603,7 @@ const MobileDrawer = memo(function MobileDrawer({
                 aria-label={canSwitchBranch ? tx("Switch branch") : tx("My Profile")}
               >
                 <span className="mobile-drawer-avatar">
-                  {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+                  <AvatarImageWithFallback src={avatarUrl}>{initials}</AvatarImageWithFallback>
                 </span>
                 <span className="mobile-drawer-identity">
                   <span className="mobile-drawer-identity-name">{displayName}</span>

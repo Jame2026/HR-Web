@@ -1,3 +1,4 @@
+import type { ExportApprovals } from "@/shared/lib/approvalExport";
 export interface Employee {
   id: string;
   first_name: string;
@@ -170,6 +171,12 @@ export interface MatrixDay {
 }
 
 export interface TimeRequest {
+  supervisor_name?: string | null;
+  department_head_name?: string | null;
+  original_punches?: { in: string | null; out: string | null } | null;
+  direct_approver_role?: "supervisor" | "department_head" | null;
+  decision_remark?: string | null;
+  export_approvals?: ExportApprovals;
   approval_instance_id?: string | null;
   approval_decision_version?: number;
   can_view_approval?: boolean;
@@ -188,7 +195,7 @@ export interface TimeRequest {
   remark?: string | null;
   attachment_url?: string | null;
   attachment_name?: string | null;
-  status: "pending" | "approved" | "rejected" | "cancelled" | "record";
+  status: "pending" | "approved" | "rejected" | "voided" | "cancelled" | "record";
   approved_by?: string | null;
   creator_name?: string | null;
   approved_by_name?: string | null;

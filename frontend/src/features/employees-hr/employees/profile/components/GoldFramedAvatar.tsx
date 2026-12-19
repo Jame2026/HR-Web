@@ -1,3 +1,4 @@
+import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useStorageImage } from "@/hooks/useStorageImage";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
@@ -31,15 +32,9 @@ export const GoldFramedAvatar = memo(function GoldFramedAvatar({
       className={`relative inline-flex items-center justify-center select-none shrink-0 ${standardSizeClass} ${className}`}
     >
       <div className="w-full h-full rounded-full overflow-hidden bg-muted flex items-center justify-center border-2 border-border shadow-md">
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt={$ui("Profile Avatar")}
-            className="w-full h-full object-cover object-center"
-          />
-        ) : (
+        <AvatarImageWithFallback src={avatarUrl} alt={$ui("Profile Avatar")} className="w-full h-full object-cover object-center">
           <DefaultAvatarSvg />
-        )}
+        </AvatarImageWithFallback>
       </div>
     </div>
   );

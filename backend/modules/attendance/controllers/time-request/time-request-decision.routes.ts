@@ -7,7 +7,7 @@ import { syncTimeRequestAttendance } from '../../services/time-request-attendanc
 import { prisma } from '../../../../config/database.js';
 import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
-import { audit, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize } from './time-request-shared.js';
+import { audit, timeRequestAuditData, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize } from './time-request-shared.js';
 import { notifyTimeRequestHrReviewers } from './time-request-hr-reviewers.js';
 
 const requiredReason = z.object({ reason: z.string().trim().min(1).max(4000) });
@@ -36,11 +36,11 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
         const current = await tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
         await syncTimeRequestAttendance(tx, current, req.user?.email || 'Administrator');
+        await tx.audit_logs.create({ data: timeRequestAuditData(req, 'updated', current, `Approved Time Request and synced attendance. Remark: ${body.data.remark}`) });
         return current;
       });
-      await audit(req, 'updated', updated, `Approved Time Request and synced attendance. Remark: ${body.data.remark}`);
       await notifyTimeRequestHrReviewers(updated, 'approved', req.user?.id);
-      return res.json({ success: true, data: serialize(updated) });
+      return res.json({ success: true, data: { ...serialize(updated), decision_remark: body.data.remark } });
     } catch (error) { next(error); }
   });
 
@@ -96,12 +96,12 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const updated = await prisma.$transaction(async (tx) => {
         const claimed = await tx.time_requests.updateMany({
           where: { id: request.id, status: 'pending', deleted_at: null },
-          data: { status: 'cancelled', updated_at: new Date() },
+          data: { status: 'voided', approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() },
         });
         if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
+        await tx.audit_logs.create({ data: timeRequestAuditData(req, 'updated', request, `Voided Time Request. Remark: ${body.data.remark}`) });
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
       });
-      await audit(req, 'updated', updated, `Voided Time Request. Remark: ${body.data.remark}`);
       await notifyTimeRequestHrReviewers(updated, 'voided', req.user?.id);
       return res.json({ success: true, data: serialize(updated) });
     } catch (error) { next(error); }

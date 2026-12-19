@@ -1,31 +1,32 @@
 import { useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
-import { uploadFileToS3 } from "@/lib/s3-storage";
+import { AttachmentPicker } from "@/shared/components/ui/AttachmentPicker";
+import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
+import { readRequestFiles, requestFileFields, uploadRequestFiles } from "@/shared/lib/requestAttachments";
 import { saveTimeRequestAttachment } from "../../services/timeRequestService";
 import type { TimeRequest } from "../../types";
 import { api } from "@/shared/lib/apiClient";
 
-/** Attachment in the request detail: opens the file, and lets the user upload or replace it. */
+/** Attachment in the request detail: open, add or replace individual files. */
 export function TimeRequestDetailAttachment({ request, onSaved }: { request: TimeRequest; onSaved?: (request: TimeRequest) => void }) {
   const $ui = useUiText();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<TimeRequest | null>(null);
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [savedSize, setSavedSize] = useState<number | null>(null);
+  const [replaceUrl, setReplaceUrl] = useState<string>();
   const [progress, setProgress] = useState(0);
   const [opening, setOpening] = useState(false);
   const attachment = saved?.id === request.id ? saved : request;
   const busyRef = useRef(false);
-  const openAttachment = async () => {
-    if (!attachment.attachment_url || opening) return;
+  const files = readRequestFiles(attachment.attachment_url, attachment.attachment_name);
+  const openAttachment = async (url: string) => {
+    if (opening) return;
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
     setOpening(true);
     setError("");
     try {
-      const url = attachment.attachment_url;
       const target = /\/(?:private|public|documents|avatars)\//.test(new URL(url).pathname)
         ? (await api.post<{ downloadUrl: string }>("/storage/download-url", { url })).downloadUrl
         : url;
@@ -36,52 +37,58 @@ export function TimeRequestDetailAttachment({ request, onSaved }: { request: Tim
       setError(cause instanceof Error ? cause.message : $ui("Unable to open attachment. Please try again."));
     } finally { setOpening(false); }
   };
-  const upload = async (file?: File) => {
-    if (!file || busyRef.current) return;
+  const upload = async (added: File[], replacing?: string) => {
+    if (!added.length || busyRef.current) return;
     busyRef.current = true;
     setUploading(true);
-    setUploadFile(file);
     setProgress(0);
     setError("");
     try {
-      const result = await uploadFileToS3(file, { purpose: "attendance", ownerId: request.employee_id }, value => setProgress(Math.min(value, 95)));
-      const updated = await saveTimeRequestAttachment(request.id, result.url, file.name);
+      const uploaded = await uploadRequestFiles(added, { purpose: "attendance", ownerId: request.employee_id },
+        value => setProgress(Math.min(value, 95)));
+      const next = replacing
+        ? files.map(file => file.url === replacing ? uploaded[0] : file)
+        : [...files, ...uploaded];
+      const { attachmentUrl, attachmentName } = requestFileFields(next);
+      const updated = await saveTimeRequestAttachment(request.id, attachmentUrl, attachmentName, attachment.attachment_url ?? null);
       setSaved(updated);
-      setSavedSize(file.size);
       setProgress(100);
-      onSaved?.(updated);
+      onSaved?.({ ...request, ...updated });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : $ui("Unable to upload attachment. Please try again."));
     } finally {
       busyRef.current = false;
       setUploading(false);
-      setUploadFile(null);
+      setReplaceUrl(undefined);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
-  return <div className="space-y-2">
-
-    <input ref={inputRef} type="file" aria-label={$ui("Upload attachment")} className="sr-only" disabled={uploading} onChange={event => void upload(event.target.files?.[0])} />
-    <button type="button" disabled={uploading} onClick={() => inputRef.current?.click()} aria-busy={uploading} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); void upload(event.dataTransfer.files?.[0]); }} className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 border border-dashed border-border px-4 py-3 text-muted-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait">
-      {uploading ? <span role="status" className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-primary/20 border-t-primary motion-safe:animate-spin" />{$ui("Uploading...")}</span> : <><i className="ri-upload-cloud-line text-base" aria-hidden="true" /><span>{$ui("Drop file here or")}{" "}<span className="font-medium text-primary underline">{$ui("Browse")}</span></span></>}
-    </button>
-    {(uploading || attachment.attachment_url) && (
-      <button type="button" disabled={uploading || opening} onClick={() => void openAttachment()} title={uploading ? undefined : $ui("View attachment")} className="group flex w-full cursor-pointer items-center gap-3 px-2 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait">
-        <i className={`${/\.pdf$/i.test(uploadFile?.name || attachment.attachment_name || "") ? "ri-file-pdf-2-line" : "ri-file-text-line"} shrink-0 text-3xl text-foreground`} aria-hidden="true" />
-        <span className="block min-w-0 flex-1 space-y-1.5">
-          <span className="flex items-center justify-between gap-3 text-xs">
-            <span className={`min-w-0 truncate text-left font-medium ${uploading ? "text-foreground" : "text-[#0077b6] underline-offset-2 group-hover:underline dark:text-sky-400"}`} title={uploadFile?.name || attachment.attachment_name || undefined}>
-              {opening ? $ui("Opening...") : uploadFile?.name || attachment.attachment_name || $ui("View attachment")}
-            </span>
-            {!uploading && <i className="ri-eye-line ml-auto shrink-0 text-sm text-[#0077b6] dark:text-sky-400" aria-hidden="true" />}
-            {(uploadFile || savedSize !== null) && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{Math.max(1, Math.round((uploadFile?.size ?? savedSize ?? 0) / 1024))} KB</span>}
-          </span>
-          <span role="progressbar" aria-label={$ui("Attachment upload progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploading ? progress : 100} className="block h-1.5 overflow-hidden bg-muted">
-            <span style={{ width: `${uploading ? progress : 100}%` }} className="block h-full bg-[#6ca97b] motion-safe:transition-[width] motion-safe:duration-300" />
-          </span>
-        </span>
-      </button>
-    )}
+  return <div className="min-w-0 space-y-2">
+    <AttachmentPicker disabled={uploading} existingNames={files.map(file => file.name)}
+      onSelect={added => void upload(added)} />
+    <input ref={inputRef} type="file" className="hidden" disabled={uploading} onChange={event => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = "";
+      if (!file || !replaceUrl) return;
+      if (file.size > 10 * 1024 * 1024) return setError($ui("Maximum 10 MB per file."));
+      if (files.some(item => item.url !== replaceUrl && item.name === file.name)) {
+        return setError($ui("Choose files with different names."));
+      }
+      void upload([file], replaceUrl);
+    }} />
+    {uploading && <progress className="w-full" aria-label={$ui("Attachment upload progress")} value={progress} max={100} />}
+    {files.map(file => (
+      <div key={file.url} className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <AttachmentRow clickable name={file.name} url={file.url} onView={() => void openAttachment(file.url)} />
+        </div>
+        <button type="button" className="text-xs text-primary hover:underline" disabled={uploading}
+          onClick={() => { setReplaceUrl(file.url); inputRef.current?.click(); }}>
+          {$ui("Replace")}
+        </button>
+      </div>
+    ))}
+    {opening && <p role="status">{$ui("Opening...")}</p>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {saved && !error && !uploading && <p role="status" className="text-emerald-700 dark:text-emerald-400">{$ui("Attachment saved")}</p>}
   </div>;

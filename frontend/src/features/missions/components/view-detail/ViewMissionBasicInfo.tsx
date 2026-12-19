@@ -1,3 +1,5 @@
+import { approvalDecisionRows } from "@/shared/lib/approvalExport";
+import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { MissionRecord } from "../../types";
@@ -38,6 +40,7 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
   const detail = mission.description || mission.remark || subject;
   const requestedOn = formatRequestedOn(mission.created_at);
   const remark = mission.remark || detail;
+  const decisions = approvalDecisionRows(mission.export_approvals);
 
   return (
     <div className="space-y-4 pt-4">
@@ -95,6 +98,20 @@ export const ViewMissionBasicInfo: React.FC<ViewMissionBasicInfoProps> = ({ miss
             ? <MissionGroupStatus members={members} />
             : <MissionStatusBadge status={mission.status} managedByGlobalApproval={mission.managed_by_global_approval} />}
         </div>
+        {decisions.map(({ role, name, status, actionAt }, index) => (
+          <React.Fragment key={`${role}-${index}`}>
+            <div className="text-muted-foreground">{$ui(status === "Rejected" ? "Rejected by" : "Approved by")}</div>
+            <div>
+              {name} <span className="text-muted-foreground">({$ui(role)})</span>
+              {actionAt && <time className="ml-2 text-muted-foreground" dateTime={actionAt}>
+                · {new Date(actionAt).toLocaleString(getUiLocale("en-GB"), {
+                  timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric",
+                  hour: "2-digit", minute: "2-digit", hour12: true,
+                })}
+              </time>}
+            </div>
+          </React.Fragment>
+        ))}
       </div>
     </div>
   );

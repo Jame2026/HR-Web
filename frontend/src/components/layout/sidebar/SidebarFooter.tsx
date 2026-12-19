@@ -1,3 +1,4 @@
+import { AvatarImageWithFallback } from "@/shared/components/AvatarImageWithFallback";
 import { useUiText } from "@/hooks/useUiText";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Link } from "react-router-dom";
@@ -26,7 +27,9 @@ export function SidebarFooter({ isExpanded, avatarUrl, displayName, userEmail, s
         </button>
       </nav>
       <Link to="/profile" onClick={onNavigate} className="sidebar-account-profile" aria-label={tx("My Profile")} title={displayName}>
-        {avatarUrl ? <img src={avatarUrl} alt="" className="sidebar-account-avatar" /> : <span className="sidebar-account-avatar sidebar-account-initials">{initials}</span>}
+        <AvatarImageWithFallback src={avatarUrl} className="sidebar-account-avatar">
+          <span className="sidebar-account-avatar sidebar-account-initials">{initials}</span>
+        </AvatarImageWithFallback>
         {isExpanded && <span className="sidebar-account-name"><span>{displayName}</span>{contact && <small>{contact}</small>}</span>}
       </Link>
     </div>

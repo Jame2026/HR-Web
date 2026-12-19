@@ -44,7 +44,7 @@ async function resolveFlowStep(
     if (!people.length) continue;
     groups.push(people.map(({ employeeId, name, userIds }) => ({
       employeeId, name, userIds,
-      ...(input.module === 'mission' && { reviewerType: rule.type }),
+      ...((input.module === 'mission' || input.module === 'time_request') && { reviewerType: rule.type }),
     })));
     rows.push({ number: stageNumber, mode: step.mode, type: rule.type, title: rule.title, people: people.map(({ name, position }) => ({ name, position })) });
   }

@@ -29,6 +29,7 @@ export default function MissionsPage() {
     setEmployeeFilters,
     dateRange,
     missionTypes,
+    scopedMissions,
     filteredMissions,
     showCreateModal,
     setShowCreateModal,
@@ -43,8 +44,15 @@ export default function MissionsPage() {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  // One row per mission: records saved together for several employees are one group.
-  const groups = useMemo(() => groupMissions(filteredMissions), [filteredMissions]);
+  // A search can match a teammate alone. Resolve the main employee before filtering.
+  const missionGroups = useMemo(() => groupMissions(scopedMissions), [scopedMissions]);
+  const groups = useMemo(() => {
+    const matches = new Set(filteredMissions);
+    return missionGroups.flatMap(group => {
+      const members = group.members.filter(member => matches.has(member));
+      return members.length ? [{ ...group, members }] : [];
+    });
+  }, [missionGroups, filteredMissions]);
   const totalRows = groups.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const safePage = Math.min(page, totalPages);

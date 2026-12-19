@@ -9,6 +9,7 @@ export interface WorkSheet {
   cols?: { wch?: number }[];
   "!cols"?: { wch?: number }[];
   "!wrapText"?: boolean;
+  "!autoRowHeight"?: boolean;
   "!freezeRows"?: number;
   "!autoFilter"?: boolean;
   [key: string]: any;

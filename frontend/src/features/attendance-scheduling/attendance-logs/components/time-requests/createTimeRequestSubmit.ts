@@ -3,28 +3,14 @@ import type { Dispatch, SetStateAction, SubmitEvent } from "react";
 import type { Employee } from "../../types";
 import { createTimeRequest } from "../../services/timeRequestService";
 import { toast } from "@/components/Toast";
-import { uploadFileToS3 } from "@/lib/s3-storage";
+import { requestFileFields, uploadRequestFiles } from "@/shared/lib/requestAttachments";
 import { getRequestedPunchRemarks, type TimeRequestRowItem } from "./timeRequestViewUtils";
-
-/**
- * Upload an optional attachment; upload failure currently allows submission without a URL.
- */
-async function uploadRequestAttachment(file: File | null, employeeId: string | undefined): Promise<{ attachmentUrl: string | null; attachmentName: string | null }> {
-  if (!file) return { attachmentUrl: null, attachmentName: null };
-  try {
-    const uploaded = await uploadFileToS3(file, { purpose: "attendance", ownerId: employeeId });
-    return { attachmentUrl: uploaded.url, attachmentName: file.name };
-  } catch (error) {
-    console.warn("Attachment upload notice:", error);
-    return { attachmentUrl: null, attachmentName: file.name };
-  }
-}
 
 interface Props {
   autoApprove?: boolean;
   canCreateTimeRequest: boolean; selectedEmployeeId: string; selectedEmployee: Employee | null;
   isSelfRequest: boolean; rows: TimeRequestRowItem[];
-  selectedFile: File | null; generalRemark: string; currentUserId?: string | null;
+  selectedFiles: File[]; generalRemark: string; currentUserId?: string | null;
   actorName: string; actorRole: string; setSubmitting: Dispatch<SetStateAction<boolean>>; onSuccess: () => void;
 }
 
@@ -122,11 +108,12 @@ export function createTimeRequestSubmit(props: SubmitProps) {
  * Validate, upload, and submit the draft, applying authorized direct corrections immediately.
  */
 async function submitTimeRequest(props: SubmitProps): Promise<void> {
-  if (!validateSubmission(props)) return;
+  if (!validateSubmission(props) || !props.selectedFiles.length) return;
 
   props.setSubmitting(true);
   try {
-    const { attachmentUrl, attachmentName } = await uploadRequestAttachment(props.selectedFile, props.selectedEmployeeId || undefined);
+    const uploads = await uploadRequestFiles(props.selectedFiles, { purpose: "attendance", ownerId: props.selectedEmployeeId });
+    const { attachmentUrl, attachmentName } = requestFileFields(uploads);
     await submitRows(props, attachmentUrl, attachmentName);
 
     toast(

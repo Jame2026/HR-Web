@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AttendanceRecord, Employee } from "../../types";
-import { api } from "@/shared/lib/apiClient";
-import { fetchTimeRequestSchedule } from "../../services/timeRequestService";
-import { getShiftDetailsForDate, matchesBrowseFilter, type TimeRequestSchedule } from "./timeRequestViewUtils";
+import { fetchTimeRequestDay } from "../../services/timeRequestService";
+import { formatClockTimeString, getShiftDetailsForDate, matchesBrowseFilter, type TimeRequestSchedule } from "./timeRequestViewUtils";
 import { enumerateBrowseDates } from "./timeRequestBrowseDates";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../../exports";
@@ -38,13 +37,7 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
       // Limit concurrent requests while resolving each date's own schedule.
       for (let offset = 0; offset < dates.length; offset += 5) {
         if (cancelled) return;
-        const batch = await Promise.all(dates.slice(offset, offset + 5).map(async (date) => {
-          const [schedule, record] = await Promise.all([
-            fetchTimeRequestSchedule(selectedEmployeeId, date),
-            api.get<AttendanceRecord | null>(`/attendance/time-log?employeeId=${selectedEmployeeId}&date=${date}`),
-          ]);
-          return { date, schedule, record };
-        }));
+        const batch = await Promise.all(dates.slice(offset, offset + 5).map(date => fetchTimeRequestDay(selectedEmployeeId, date)));
         days.push(...batch);
       }
       if (!cancelled) setResult({ employeeId: selectedEmployeeId, start: browseCurrentDate, end: browseEndDate, days });
@@ -101,26 +94,19 @@ export function useTimeRequestBrowseData({ selectedEmployeeId, browseCurrentDate
 
     result.days.forEach(({ date: dateStr, schedule, record: liveRecord }) => {
       candidateEmployees.forEach((emp) => {
-        let match = allRecords.find(
-          (r) =>
-            r.employee_id === emp.id &&
-            (r.date === dateStr || (r.date || "").slice(0, 10) === dateStr),
-        );
-
-        if (
-          !match &&
-          liveRecord &&
-          liveRecord.employee_id === emp.id &&
-          (liveRecord.date === dateStr || (liveRecord.date || "").slice(0, 10) === dateStr)
-        ) {
-          match = liveRecord;
-        }
+        const cached = allRecords.find(r => r.employee_id === emp.id && r.date?.slice(0, 10) === dateStr);
+        // Keep enriched list metadata, but never let a stale row override the saved punches.
+        const match = liveRecord?.employee_id === emp.id && liveRecord.date?.slice(0, 10) === dateStr
+          ? { ...cached, ...liveRecord }
+          : null;
 
         const shiftInfo = getShiftDetailsForDate(dateStr, schedule);
 
         if (match) {
           logs.push({
             ...match,
+            clock_in: match.clock_in ? formatClockTimeString(match.clock_in) : null,
+            clock_out: match.clock_out ? formatClockTimeString(match.clock_out) : null,
             date: dateStr,
             employees: match.employees || emp,
             shift_name: match.shift_name || shiftInfo.title,

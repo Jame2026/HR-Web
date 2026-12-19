@@ -1,7 +1,8 @@
 import type { TimeRequest } from "../types";
 import { formatDMY } from "./attendanceExportRowData";
 import { fetchTimeRequestSchedule } from "../services/timeRequestService";
-import { getShiftDetailsForDate } from "../components/time-requests/timeRequestViewUtils";
+import { approvalColumns, approvalHeaders, formatApprovalSheet, roleCells } from "@/shared/lib/approvalExport";
+import { getShiftDetailsForDate, originalPunchLabel } from "../components/time-requests/timeRequestViewUtils";
 
 /**
  * Load the spreadsheet library only when exporting.
@@ -9,16 +10,6 @@ import { getShiftDetailsForDate } from "../components/time-requests/timeRequestV
 const getXLSX = async () => {
   return await import("xlsx");
 };
-
-/**
- * Format export dates as DD/MM/YYYY; retain invalid input for troubleshooting.
- */
-function formatTimestampDMY(ts?: string | null): string {
-  if (!ts) return "—";
-  const d = new Date(ts);
-  if (isNaN(d.getTime())) return String(ts);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
 
 async function loadScheduleLabels(requests: TimeRequest[]) {
   const dates = requests.map(({ employee_id, date }) => ({
@@ -44,114 +35,76 @@ async function loadScheduleLabels(requests: TimeRequest[]) {
   return dates.map(({ key }) => labels.get(key) ?? "Schedule unavailable");
 }
 
-/**
- * Download the supplied requests as Excel rows, including employee and approval details.
- */
+const headers = [
+  "No.", "Employee Code", "Employee Name", "Division", "Department", "Position", "Branch / Location",
+  "Adjustment Date", "Day", "Request Type", "Schedules", "Original Clock In-Out", "New Clock In-Out", "Remark",
+  ...approvalHeaders,
+];
+
+// Older direct approvals have no flow snapshot. A CC remark alone cannot override an assigned reviewer.
+function legacyCcApproval(request: TimeRequest) {
+  const actor = request.approved_by;
+  return request.status === "approved" && actor && request.approver_id &&
+    actor !== request.approver_id && actor !== request.employees?.reports_to &&
+    actor !== request.employees?.head_of_department_id &&
+    /^CC\s+Approve(?:d)?$/i.test(request.decision_remark?.trim() ?? "");
+}
+
+function reviewerColumns(request: TimeRequest) {
+  const reviews = request.export_approvals;
+  if (request.approval_instance_id || reviews) return approvalColumns(reviews);
+  const supervisor = request.supervisor_name || request.employees?.line_manager;
+  const departmentHead = request.department_head_name || request.employees?.head_of_department;
+  if (legacyCcApproval(request)) {
+    return [
+      supervisor || "", "Skipped", "", "", "",
+      departmentHead || "", "Skipped", "", "", "",
+      ...roleCells(null, [{
+        name: request.approved_by_name || "—", status: "Approved", requestedAt: request.created_at,
+        actionAt: request.approved_at ?? undefined, reason: request.decision_remark ?? undefined,
+      }]),
+    ];
+  }
+  const head = request.direct_approver_role === "department_head" || (!request.direct_approver_role &&
+    request.approver_id && request.approver_id !== request.employees?.reports_to &&
+    request.approver_id === request.employees?.head_of_department_id);
+  const approver = request.approvers;
+  const name = request.approved_by_name || approver?.display_name || approver?.full_name ||
+    [approver?.first_name, approver?.last_name].filter(Boolean).join(" ") || (head ? departmentHead : supervisor) || "—";
+  const status = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", voided: "Voided", record: "Recorded" }[request.status];
+  const directName = request.status === "record" ? "Recorded directly" : name;
+  const cells = roleCells(directName, [{
+    name: directName, status, requestedAt: request.created_at, actionAt: request.approved_at ?? undefined,
+    reason: request.decision_remark || request.rejection_reason || undefined,
+  }]);
+  const direct = head ? [...roleCells(supervisor), ...cells] : [...cells, ...roleCells(departmentHead)];
+  return [...direct, ...roleCells(null)];
+}
+
+export function timeRequestReportRows(requests: TimeRequest[], schedules: string[]) {
+  return [headers, ...requests.map((request, index) => {
+    const employee = request.employees;
+    const { dmy, day } = formatDMY(request.date);
+    const name = employee?.display_name?.trim() || employee?.full_name?.trim() ||
+      [employee?.first_name, employee?.last_name].filter(Boolean).join(" ") || request.requester_name || "—";
+    const punch = (value?: string | null) => value?.split("T").at(-1)?.slice(0, 5) || "N/A";
+    return [
+      index + 1, employee?.employee_code || "—", name, employee?.division || "—", employee?.department || "—",
+      employee?.position || "—", request.branches?.name || request.work_locations?.name || employee?.site || "—",
+      dmy, day, { in: "Clock In", out: "Clock Out", both: "Both (In & Out)" }[request.request_type], schedules[index],
+      originalPunchLabel(request), `${punch(request.requested_time_in)} - ${punch(request.requested_time_out)}`,
+      request.remark || request.reason || "—", ...reviewerColumns(request),
+    ];
+  })];
+}
+
 export async function exportTimeRequestsXLSX(requests: TimeRequest[]): Promise<boolean> {
   const [XLSX, schedules] = await Promise.all([getXLSX(), loadScheduleLabels(requests)]);
-  const data = requests.length > 0
-    ? requests.map((r, idx) => {
-        const emp = r.employees;
-        const approver = r.approvers;
-        const { dmy, day } = formatDMY(r.date);
-
-        const empName = emp?.display_name?.trim() || emp?.full_name?.trim() || `${emp?.first_name || ""} ${emp?.last_name || ""}`.trim() || r.requester_name || "Employee";
-        const approverName = approver?.display_name?.trim() || approver?.full_name?.trim() || `${approver?.first_name || ""} ${approver?.last_name || ""}`.trim() || (r.approver_id ? "Supervisor" : "Unassigned");
-
-        const bName = Array.isArray(emp?.branches)
-          ? emp?.branches[0]?.name
-          : (r.branches?.name || emp?.branches?.name || r.work_locations?.name || "");
-
-        let statusText = "Pending";
-        if (r.status === "approved") statusText = "Approved";
-        else if (r.status === "record") statusText = "Record";
-        else if (r.status === "rejected") statusText = "Rejected";
-        else if (r.status === "cancelled") statusText = "Cancelled";
-
-        let requestTypeLabel = "Both (In & Out)";
-        if (r.request_type === "in") requestTypeLabel = "Clock In";
-        else if (r.request_type === "out") requestTypeLabel = "Clock Out";
-
-        const punchIn = r.requested_time_in?.split("T").at(-1)?.slice(0, 5) || "N/A";
-        const punchOut = r.requested_time_out?.split("T").at(-1)?.slice(0, 5) || "N/A";
-
-        const reqDate = formatTimestampDMY(r.created_at);
-        const processedDate = r.approved_at
-          ? formatTimestampDMY(r.approved_at)
-          : (r.status === "pending" ? "Awaiting Supervisor" : "—");
-
-        return {
-          "No.": idx + 1,
-          "Employee Code": emp?.employee_code || "—",
-          "Employee Name": empName,
-          "Division": emp?.division || "—",
-          "Department": emp?.department || "—",
-          "Position": emp?.position || emp?.role || "Staff",
-          "Branch / Location": bName || "Main Office",
-          "Adjustment Date": dmy,
-          "Day": day,
-          "Request Type": requestTypeLabel,
-          "Schedules": schedules[idx],
-          "Original Clock In-Out": "N/A - N/A",
-          "New Clock In-Out": `${punchIn} - ${punchOut}`,
-          "Remark": r.remark || "—",
-          "Supervisor (Approver)": approverName,
-          "Status": statusText,
-          "Date Requested": reqDate,
-          "Action Date": processedDate,
-          "Reason": r.rejection_reason || "—",
-        };
-      })
-    : [
-        {
-          "No.": "—",
-          "Employee Code": "—",
-          "Employee Name": "No time requests found",
-          "Division": "—",
-          "Department": "—",
-          "Position": "—",
-          "Branch / Location": "—",
-          "Adjustment Date": "—",
-          "Day": "—",
-          "Request Type": "—",
-          "Schedules": "—",
-          "Original Clock In-Out": "—",
-          "New Clock In-Out": "—",
-          "Remark": "—",
-          "Supervisor (Approver)": "—",
-          "Status": "—",
-          "Date Requested": "—",
-          "Action Date": "—",
-          "Reason": "—",
-        },
-      ];
-
-  const ws = XLSX.utils.json_to_sheet(data);
-
-  ws["!cols"] = [
-    { wch: 6 },  // No.
-    { wch: 15 }, // Employee Code
-    { wch: 24 }, // Employee Name
-    { wch: 20 }, // Division
-    { wch: 18 }, // Department
-    { wch: 18 }, // Position
-    { wch: 20 }, // Branch / Location
-    { wch: 16 }, // Adjustment Date
-    { wch: 8 },  // Day
-    { wch: 16 }, // Request Type
-    { wch: 32 }, // Schedules
-    { wch: 24 }, // Original Clock In-Out
-    { wch: 22 }, // New Clock In-Out
-    { wch: 26 }, // Remark
-    { wch: 22 }, // Supervisor
-    { wch: 14 }, // Status
-    { wch: 16 }, // Date Requested
-    { wch: 22 }, // Action Date
-    { wch: 26 }, // Reason
-  ];
-
+  const ws = XLSX.utils.aoa_to_sheet(timeRequestReportRows(requests, schedules));
+  formatApprovalSheet(ws, [8, 19, 26, 22, 36, 28, 36, 20, 9, 19, 34, 26, 24, 38]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Time Requests");
-  XLSX.writeFile(wb, `time_requests_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(new Date());
+  XLSX.writeFile(wb, `time_requests_${today}.xlsx`);
   return true;
 }
