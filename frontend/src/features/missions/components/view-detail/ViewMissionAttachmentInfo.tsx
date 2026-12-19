@@ -8,7 +8,6 @@ import { AttachmentRow } from "@/shared/components/ui/AttachmentRow";
 interface ViewMissionAttachmentInfoProps {
   missionId: string;
   canEdit: boolean;
-  /** The employee the mission belongs to; uploads are filed under them. */
   employeeId?: string | null;
   attachmentUrl?: string | null;
   attachmentName?: string | null;

@@ -12,14 +12,10 @@ import type { MissionDecision } from "./MissionDecisionDialog";
 import { missionsForAction } from "../../utils/missionActions";
 
 interface MissionActionMenuProps {
-  /** Every employee's record of the mission; one record for a single-employee mission or a detail row. */
   missions: MissionRecord[];
   isActioning: boolean;
-  /** Leave out where the row is already the detail view. */
   onView?: (m: MissionRecord) => void;
-  /** Opens the reason dialog for approve, reject, void or delete. */
   onDecision: (missions: MissionRecord[], action: MissionDecision) => void;
-  /** Leave out Approve and Reject, e.g. on one employee's row when the mission is approved once as a whole. */
   hideApproval?: boolean;
 }
 
@@ -29,11 +25,6 @@ const decisionItems = [
   { action: "reject", label: "Reject this mission", icon: "ri-close-circle-line" },
 ] as const;
 
-/**
- * Row actions, as on the Time Request list. For a mission with several employees an action applies to every
- * employee's record it is allowed on (see utils/missionActions): approve and reject to the ones waiting on you,
- * void to the ones you may void, delete to all.
- */
 export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ missions, isActioning, onView, onDecision, hideApproval = false }) => {
   const $ui = useAppUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
@@ -73,7 +64,6 @@ export const MissionActionMenu: React.FC<MissionActionMenuProps> = ({ missions, 
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        {/* Any status; the status is kept, so a restore brings the mission back as it was. */}
         <DropdownMenuItem
           disabled={isActioning || !missions.every(m => m.can_manage_mission)}
           onSelect={() => onDecision(missions, "delete")}

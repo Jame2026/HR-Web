@@ -1,4 +1,5 @@
 import React from "react";
+import type { MissionEmployee } from "../types/employee";
 import { CreateMissionModal } from "./modals/CreateMissionModal";
 
 interface MissionModalProps {
@@ -6,7 +7,7 @@ interface MissionModalProps {
   onClose: () => void;
   formMode: "self" | "for_employee";
   mode?: "self" | "for_employee";
-  currentEmployee?: any | null;
+  currentEmployee?: MissionEmployee | null;
   onSuccess?: () => void;
 }
 

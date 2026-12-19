@@ -6,11 +6,9 @@ import { missionDisplayStatus, missionStatusLabel } from "../../utils/missionSta
 
 interface MissionStatusBadgeProps {
   status?: MissionRecord["status"];
-  /** True when a Global Approval runs the mission. Older approved missions were stored as "todo". */
   managedByGlobalApproval?: boolean;
 }
 
-/** Same colours as the Leave requests table; labels come from the shared mission status labels. */
 const STATUS_STYLE: Record<MissionDisplayStatus, { dot: string; text: string }> = {
   [MissionDisplayStatus.Approved]: { dot: "bg-[#16A34A]", text: "text-[#15803D]" },
   [MissionDisplayStatus.Record]: { dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },

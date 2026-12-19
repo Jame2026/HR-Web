@@ -59,7 +59,7 @@ export const MissionDetailModal: React.FC<MissionDetailModalProps> = ({
                   <i className="ri-map-pin-2-fill text-sky-600 dark:text-sky-400 mt-0.5" />
                   <div>
                     <div className="font-medium">{mission.work_address}</div>
-                    {mission.work_lat && mission.work_lng && (
+                    {Number.isFinite(mission.work_lat) && Number.isFinite(mission.work_lng) && (
                       <div className="text-[10px] text-muted-foreground mt-0.5">{$ui("GPS:")}{$ui(Number(mission.work_lat).toFixed(6))}, {$ui(Number(mission.work_lng).toFixed(6))}
                       </div>
                     )}

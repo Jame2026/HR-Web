@@ -80,7 +80,6 @@ export const OvertimeEmployeeSection = memo(function OvertimeEmployeeSection({
                   <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
                   <input
                     type="text"
-                    autoFocus
                     placeholder={$ui("Search by name, ID (e.g. 1, 001), or BU...")}
                     value={employeeSearchQuery}
                     onChange={(e) => setEmployeeSearchQuery(e.target.value)}

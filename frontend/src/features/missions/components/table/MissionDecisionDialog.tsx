@@ -2,10 +2,9 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import type { MissionRecord } from "../../types";
 
-/** Same wording and rules as the Time Request decision dialog. */
 const actions = {
   approve: { label: "Approve", prompt: "Do you want to approve the mission for {{name}}?", fieldLabel: "Reason for Approval" },
   reject: { label: "Reject", prompt: "Reject the mission for {{name}} and record why it was denied.", fieldLabel: "Reason for Rejection" },
@@ -17,13 +16,11 @@ export type MissionDecision = keyof typeof actions;
 
 interface Props {
   action: MissionDecision;
-  /** The employees' records the action applies to; several for a mission with a team. */
   missions: MissionRecord[];
   onClose: () => void;
   onConfirm: (remark: string) => Promise<void>;
 }
 
-/** Confirm dialog for approve / reject / void / delete with a required reason; blocks double submits. */
 export function MissionDecisionDialog({ action, missions, onClose, onConfirm }: Readonly<Props>) {
   const $ui = useAppUiText();
   const [remark, setRemark] = useState("");
@@ -32,11 +29,16 @@ export function MissionDecisionDialog({ action, missions, onClose, onConfirm }: 
   const busy = useRef(false);
   const { label, prompt, fieldLabel } = actions[action];
   const [first] = missions;
-  const name = missions.length > 1
-    ? $ui("{{value0}} employees", { value0: missions.length })
-    : first?.employees ? formatKhmerFullName(first.employees as never) : $ui("this employee");
+  let name: string;
+  if (missions.length > 1) {
+    name = $ui("{{value0}} employees", { value0: missions.length });
+  } else if (first?.employees) {
+    name = formatKhmerFullName(first.employees);
+  } else {
+    name = $ui("this employee");
+  }
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy.current || !remark.trim()) return;
     busy.current = true;

@@ -22,8 +22,8 @@ export const ViewMissionComments: React.FC<ViewMissionCommentsProps> = ({
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed || submitting) return;
 

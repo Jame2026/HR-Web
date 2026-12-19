@@ -23,7 +23,6 @@ interface MissionsHeaderProps {
   onCreateSelf?: () => void;
   onGoToSettings?: () => void;
   showCreateForEmployee?: boolean;
-  showCreateSelf?: boolean;
 }
 
 export const MissionsHeader: React.FC<MissionsHeaderProps> = ({

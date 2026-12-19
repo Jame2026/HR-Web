@@ -2,7 +2,6 @@ import type { MissionRecord } from "../../types";
 import { missionDisplayStatus } from "../../utils/missionStatus";
 import { MissionStatusBadge } from "./MissionStatusBadge";
 
-/** One badge when every employee has the same status; otherwise a count per status. */
 export function MissionGroupStatus({ members }: Readonly<{ members: MissionRecord[] }>) {
   const byStatus = new Map<string, { sample: MissionRecord; count: number }>();
   for (const member of members) {

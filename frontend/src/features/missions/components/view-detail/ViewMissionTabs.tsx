@@ -18,20 +18,13 @@ interface ViewMissionTabsProps {
     supervisor?: ApproverObj;
     headOfDepartment?: ApproverObj;
   };
-  /** Global Approval instance; when set, its steps replace the fixed approver table. */
   approvalInstanceId?: string;
   approvalProgress?: ApprovalProgress;
-  /** True when a Global Approval manages the mission, even if this user may not open it. */
   managedByGlobalApproval?: boolean;
-  /** Changes when the mission changes, so the approval summary reloads. */
   approvalRefreshKey?: string;
-  /** A super admin's Record: saved directly, nobody approves it. */
   recordedDirectly?: boolean;
-  /** Replaces the first tab's built-in team table, e.g. with the employees table of a grouped mission. */
   teamContent?: ReactNode;
-  /** Label of the first tab when teamContent is given. */
   teamLabel?: ReactNode;
-  /** Several approvals (one per employee of the mission), each shown under its employee's name. */
   approvalSections?: { id: string; label: string }[];
 }
 

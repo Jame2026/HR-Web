@@ -1,13 +1,12 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useMemo, memo } from "react";
+import { useState, useEffect, useMemo, memo, type SubmitEvent } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { useAuth } from "@/features/auth";
-import type { ContextMenuTarget, FullEmployee } from "@/features/attendance-scheduling";
+import { CellLeaveEmployeeCard, type ContextMenuTarget, type FullEmployee } from "@/features/attendance-scheduling";
 import { CreateMissionAttachmentSection } from "../create-mission/CreateMissionAttachmentSection";
-import { CellLeaveEmployeeCard } from "@/features/attendance-scheduling";
 import { LeaveEmployeeDetailsCard } from "@/features/leave-holidays";
 import { MissionInfoFields } from "../create-mission/MissionInfoFields";
 import { MissionOtherEmployeesTable } from "../create-mission/MissionOtherEmployeesTable";
@@ -22,7 +21,18 @@ interface CreateMissionModalProps {
   onSaved?: () => void;
 }
 
-const formatDateInput = (d: string) => (!d ? new Date().toISOString().split("T")[0] : d.includes("/") ? `${d.split("/")[2]}-${d.split("/")[1]?.padStart(2, "0")}-${d.split("/")[0]?.padStart(2, "0")}` : d);
+function formatDateInput(date: string) {
+  if (!date) return new Date().toISOString().split("T")[0];
+  if (!date.includes("/")) return date;
+  const [day, month, year] = date.split("/");
+  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+
+function selectEmployeeId(employees: FullEmployee[], currentId: string, targetId?: string) {
+  if (currentId && employees.some(employee => employee.id === currentId)) return currentId;
+  if (targetId && employees.some(employee => employee.id === targetId)) return targetId;
+  return employees[0]?.id ?? currentId;
+}
 
 const formatDMY = (ymd: string) => (!ymd ? "—" : `${ymd.split("-")[2]?.padStart(2, "0")}/${ymd.split("-")[1]?.padStart(2, "0")}/${ymd.split("-")[0]}`);
 
@@ -69,27 +79,25 @@ export const CreateMissionModal = memo(function CreateMissionModal({
   useEffect(() => {
     let active = true;
     async function load() {
-      try {
-        const res = await api.get<any>("/attendance/employees-with-records").catch(() => null);
-        const data = res?.employees || [];
-        if (data && active) {
-          setEmployees(data as any[]);
-          const sm: Record<string, string> = {};
-          data.forEach((e: any) => {
-            const name = (e.display_name?.trim() || e.full_name?.trim() || `${e.last_name || ""} ${e.first_name || ""}`).trim();
-            if (e.id) sm[e.id] = name;
-            if (e.employee_code) sm[e.employee_code] = name;
-          });
-          setSupervisorsMap(sm);
-          if (data.length > 0) {
-            setSelectedEmpId((prev) => (prev && data.some((e: any) => e.id === prev) ? prev : target?.empId && data.some((e: any) => e.id === target.empId) ? target.empId : data[0].id));
-          }
-        }
-      } catch (err) {
-        console.warn("Error loading employees for mission modal:", err);
+      const res = await api.get<{ employees: FullEmployee[] }>("/attendance/employees-with-records");
+      if (!active) return;
+      const data = res?.employees ?? [];
+      const names: Record<string, string> = {};
+      for (const e of data) {
+        const name = (e.display_name?.trim() || e.full_name?.trim() || `${e.last_name || ""} ${e.first_name || ""}`).trim();
+        if (e.id) names[e.id] = name;
+        if (e.employee_code) names[e.employee_code] = name;
       }
+      setEmployees(data);
+      setSupervisorsMap(names);
+      setSelectedEmpId(prev => selectEmployeeId(data, prev, target?.empId));
     }
-    load();
+    load().catch(err => {
+      if (!active) return;
+      setEmployees([]);
+      setSupervisorsMap({});
+      console.warn("Error loading employees for mission modal:", err);
+    });
     return () => { active = false; };
   }, [target?.empId]);
 
@@ -117,12 +125,7 @@ export const CreateMissionModal = memo(function CreateMissionModal({
 
   if (!target || typeof document === "undefined") return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!subject.trim() || !detail.trim() || !selectedEmpId) {
-      toast(appUiText("Validation"), appUiText("Please provide Mission Subject and Mission Detail"), "error");
-      return;
-    }
+  const saveMission = async () => {
     setSubmitting(true);
     try {
       await submitMissionTask({
@@ -147,11 +150,21 @@ export const CreateMissionModal = memo(function CreateMissionModal({
       toast(appUiText("Success"), appUiText("Mission created successfully and added to Tasks for {{value0}}", { value0: (empLabel) }), "success");
       onSaved?.();
       onClose();
-    } catch (err: any) {
-      toast(appUiText("Error"), err.message || appUiText("Failed to create mission"), "error");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!subject.trim() || !detail.trim() || !selectedEmpId) {
+      toast(appUiText("Validation"), appUiText("Please provide Mission Subject and Mission Detail"), "error");
+      return;
+    }
+    saveMission().catch(err => {
+      toast(appUiText("Error"), err?.message || appUiText("Failed to create mission"), "error");
+    });
   };
 
   return createPortal(

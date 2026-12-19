@@ -219,11 +219,11 @@ export function DirectOvertimeForm(props: Readonly<FormProps>) {
           <ApprovalPreview key={form.employeeId} module="overtime" employeeId={form.employeeId}
             initialFlow={props.initialApproval} allowRetry={props.requestPage} onReady={setReadyEmployee}>
             <LeaveFormSection title="APPROVERS INFO">
-              <p role="status" className="text-sm text-muted-foreground">
+              <output className="block text-sm text-muted-foreground">
                 {ui(form.employeeId
                   ? "No overtime approval flow is assigned. Ask an administrator to assign one in Approval Flows."
                   : "Select an employee to see who will approve this request.")}
-              </p>
+              </output>
             </LeaveFormSection>
           </ApprovalPreview>
         )}

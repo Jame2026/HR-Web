@@ -2,13 +2,24 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState } from "react";
 import type { Employee } from "../../types";
-import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { formatEmployeePosition, formatKhmerFullName } from "@/shared/lib/employeeName";
 import { formatDMY } from "../../utils/missionDateUtils";
-import { formatEmployeePosition } from "@/shared/lib/employeeName";
 
 interface ViewMissionEmployeeInfoProps {
   employee: Employee | null | undefined;
   supervisorName?: string;
+}
+
+function contractTypeLabel(contractType?: string | null): string {
+  if (!contractType || contractType === "PERMANENT" || contractType.toUpperCase().includes("UDC")) {
+    return "PERMANENT (UDC)";
+  }
+  return contractType;
+}
+
+function employmentStatusLabel(status?: string | null): string {
+  if (!status || status.toLowerCase() === "active") return "Employed";
+  return status;
 }
 
 export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = ({
@@ -32,11 +43,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
       : "—");
 
   const employeeType = emp?.employment_type ? emp.employment_type.toUpperCase() : "FULL-TIME";
-  const contractType = emp?.contract_type
-    ? emp.contract_type.toUpperCase().includes("UDC") || emp.contract_type === "PERMANENT"
-      ? "PERMANENT (UDC)"
-      : emp.contract_type
-    : "PERMANENT (UDC)";
+  const contractType = contractTypeLabel(emp?.contract_type);
 
   const site = emp?.site || emp?.branches?.name || "CKHQ";
 
@@ -46,7 +53,7 @@ export const ViewMissionEmployeeInfo: React.FC<ViewMissionEmployeeInfoProps> = (
   const maskedRate = `${currency} ${showRate ? rateVal : "*****"}`;
 
   const joiningDate = formatDMY(emp?.join_date) || "13/10/2025";
-  const statusLabel = emp?.status ? (emp.status.toLowerCase() === "active" ? "Employed" : emp.status) : "Employed";
+  const statusLabel = employmentStatusLabel(emp?.status);
 
   return (
     <div className="space-y-3">

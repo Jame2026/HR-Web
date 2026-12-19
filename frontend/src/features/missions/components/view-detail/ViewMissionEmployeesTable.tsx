@@ -9,21 +9,15 @@ import { MissionActionMenu } from "../table/MissionActionMenu";
 import { MissionDecisionDialog, type MissionDecision } from "../table/MissionDecisionDialog";
 
 interface ViewMissionEmployeesTableProps {
-  /** Every employee's record of this mission. */
   members: MissionRecord[];
   roster?: MissionRosterMember[];
-  /** Approve, reject, void or delete with the reason from the dialog; throws to keep the dialog open. */
   onDecision: (missions: MissionRecord[], action: MissionDecision, remark: string) => Promise<void>;
-  /** Hide the section heading when a tab already names the table. */
   hideHeading?: boolean;
 }
 
 const headerCell = "whitespace-nowrap px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#64748B]";
 const cell = "px-3.5 py-3 align-middle";
 
-/**
- * Displays team status and offers actions for mission records the user can access.
- */
 export function ViewMissionEmployeesTable({ members, roster = [], onDecision, hideHeading = false }: Readonly<ViewMissionEmployeesTableProps>) {
   const $ui = useAppUiText();
   const [decision, setDecision] = useState<{ id: string; missions: MissionRecord[]; action: MissionDecision } | null>(null);

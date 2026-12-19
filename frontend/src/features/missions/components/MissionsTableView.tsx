@@ -32,9 +32,14 @@ const MISSION_FOR_LABELS: Record<string, string> = { daily: "Full Day", hourly: 
 function durationLine(mission: MissionRecord, $ui: ReturnType<typeof useAppUiText>): string {
   const days = getCalendarDays(mission.from_date || mission.due_date, mission.to_date || mission.due_date);
   const isPartDay = mission.mission_for === "hourly" || mission.mission_for === "half_day";
-  const dayText = mission.mission_for === "half_day"
-    ? $ui("0.5 day")
-    : days === 1 ? $ui("1 day") : $ui("{{value0}} days", { value0: days });
+  let dayText: string;
+  if (mission.mission_for === "half_day") {
+    dayText = $ui("0.5 day");
+  } else if (days === 1) {
+    dayText = $ui("1 day");
+  } else {
+    dayText = $ui("{{value0}} days", { value0: days });
+  }
   const time = isPartDay && mission.from_time && mission.to_time
     ? ` · ${mission.from_time.slice(0, 5)} – ${mission.to_time.slice(0, 5)}`
     : "";

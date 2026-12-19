@@ -10,7 +10,6 @@ import { MissionGroupStatus } from "../table/MissionGroupStatus";
 
 interface ViewMissionBasicInfoProps {
   mission: MissionRecord;
-  /** Every employee's record of the mission; the status then sums them up, as in the list. */
   members?: MissionRecord[];
 }
 

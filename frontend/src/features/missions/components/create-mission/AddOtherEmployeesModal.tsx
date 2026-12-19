@@ -56,8 +56,6 @@ export const AddOtherEmployeesModal: React.FC<AddOtherEmployeesModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Rendered into <body> so the backdrop covers the whole screen, sidebar and header included,
-  // instead of staying inside the create panel's stacking context.
   return createPortal(
     <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-xl shadow-2xl border border-border max-w-lg w-full overflow-hidden text-xs animate-in fade-in-50 flex flex-col max-h-[85vh]">

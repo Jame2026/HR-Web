@@ -56,7 +56,16 @@ async function loadRequest(employeeId: string | undefined, branchId: string | nu
 function RequestSkeleton({ self }: Readonly<{ self: boolean }>) {
   const ui = useUiText();
   return (
-    <div role="status" aria-busy="true" aria-label={ui("Loading...")} className="create-leave-sections space-y-4">
+    <div>
+      <output className="sr-only">{ui("Loading...")}</output>
+      <RequestSkeletonFields self={self} />
+    </div>
+  );
+}
+
+function RequestSkeletonFields({ self }: Readonly<{ self: boolean }>) {
+  return (
+    <div aria-hidden="true" className="create-leave-sections space-y-4">
       <LeaveFormSection title="EMPLOYEE INFO">
         {self ? (
           <div className="flex items-center gap-6 rounded-lg border bg-muted/20 p-4">

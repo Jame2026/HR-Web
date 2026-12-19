@@ -2,7 +2,6 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { pageWindow } from "@/features/leave-holidays/leave/dateUtils";
 
-/** "Show all" choice in the page-size list. */
 const ALL_ROWS = 999999;
 const PAGE_SIZES = [10, 20, 50, 100, 500, ALL_ROWS];
 
@@ -17,7 +16,6 @@ interface MissionsPaginationProps {
   setPageSize: (size: number) => void;
 }
 
-/** Footer of the missions list: "Showing 1–10 of 42 missions", page size and page buttons, as in the Leave list. */
 export const MissionsPagination = memo(function MissionsPagination({
   pageStart, pageEnd, totalRows, page, totalPages, setPage, pageSize, setPageSize,
 }: MissionsPaginationProps) {
@@ -51,9 +49,12 @@ export const MissionsPagination = memo(function MissionsPagination({
           className={`${pageButton} border border-border hover:bg-accent`}>
           <i className="ri-arrow-left-s-line" aria-hidden="true" />
         </button>
-        {pageWindow(page, totalPages).map((p, idx) =>
+        {pageWindow(page, totalPages).map((p, index, pages) =>
           p === "..." ? (
-            <span key={`ellipsis-${idx}`} className="flex h-7 w-7 items-center justify-center text-[11px] font-bold">…</span>
+            <span
+              key={pages[index - 1] === 1 ? "ellipsis-start" : "ellipsis-end"}
+              className="flex h-7 w-7 items-center justify-center text-[11px] font-bold"
+            >…</span>
           ) : (
             <button
               type="button"

@@ -5,13 +5,10 @@ import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface ViewMissionHeaderProps {
   onBack: () => void;
-  /** Already-translated heading; defaults to "View Mission Detail". */
   title?: string;
-  /** Extra actions rendered before the Back button. */
   actions?: React.ReactNode;
 }
 
-// Header and Back button match View Employee Change Status Detail.
 export const ViewMissionHeader: React.FC<ViewMissionHeaderProps> = ({ onBack, title, actions }) => {
   const $ui = useAppUiText();
   return (

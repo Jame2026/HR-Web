@@ -65,9 +65,12 @@ function OvertimeTypes({ onBack, canManage, saving, setSaving, retry }: Readonly
     </div>
   );
   if (!types) return (
-    <div role="status" aria-label={ui("Loading...")} className="space-y-4">
-      <Skeleton className="h-10 w-full rounded-xl sm:w-72" />
-      <Skeleton className="h-64 w-full rounded-xl" />
+    <div>
+      <output className="sr-only">{ui("Loading...")}</output>
+      <div aria-hidden="true" className="space-y-4">
+        <Skeleton className="h-10 w-full rounded-xl sm:w-72" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
     </div>
   );
 

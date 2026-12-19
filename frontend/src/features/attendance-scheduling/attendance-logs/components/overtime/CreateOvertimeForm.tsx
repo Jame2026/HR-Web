@@ -22,7 +22,7 @@ export const CreateOvertimeForm = memo(function CreateOvertimeForm(props: Readon
     return (
       <div className="space-y-4 p-5">
         <button type="button" className="rounded-lg border px-4 py-2" onClick={props.onBack}>{ui("Back")}</button>
-        <p role="status">{failed ? ui("An unexpected error occurred.") : ui("Loading...")}</p>
+        <output className="block">{failed ? ui("An unexpected error occurred.") : ui("Loading...")}</output>
       </div>
     );
   }
