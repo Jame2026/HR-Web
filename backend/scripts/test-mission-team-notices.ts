@@ -1,8 +1,8 @@
-import { prepareRequestApproval } from '../modules/approval-flows/approval-request-start.js';
+import { prepareRequestApproval } from '../modules/approval-flows/services/approval-request-start.js';
 // Run with backend/node_modules/.bin/tsx --test backend/scripts/test-mission-team-notices.ts
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { recordApprovalDecision } from '../modules/approval-flows/approval-decision.js';
+import { recordApprovalDecision } from '../modules/approval-flows/services/approval-decision.js';
 import { test } from 'node:test';
 import type { Prisma, missions, approval_instances } from '@prisma/client';
 import { notifyMissionManagers, readMissionTeamNotice } from '../modules/missions/missions/services/mission-team-notices.js';

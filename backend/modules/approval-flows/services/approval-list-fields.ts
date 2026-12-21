@@ -1,15 +1,11 @@
-import type { Tx } from './approval-flow.types.js';
-import type { ApprovalModule } from './approval-policy.js';
+import type { Tx } from '../types/approval-flow.types.js';
+import type { ApprovalModule } from '../policies/approval-policy.js';
 import { getApprovalDecisionRole, readApprovalState } from './approval-decision.js';
 
-/** Approval fields a module list adds to each row, as the Time Request list does. */
 export type ApprovalListFields = {
-  /** Set when the user may open the approval review (participant, requester or Super Admin). */
   approval_instance_id: string | null;
   managed_by_global_approval: boolean;
-  /** Who the request is waiting on, or who approved or rejected it once decided. */
   approval_approver_names: string[];
-  /** Present only when the signed-in user can approve, reject or void the waiting step now. */
   approval_decision_version?: number;
 };
 
@@ -18,7 +14,6 @@ type ApprovalRow = Parameters<typeof readApprovalState>[0] & Parameters<typeof g
   participant_user_ids: string[]; requester_user_ids: string[];
 };
 
-/** Names the people a request is waiting on, or everyone who approved or rejected it once decided. */
 function approverNames(approval: ApprovalRow): string[] {
   const { snapshot, decisions, stage } = readApprovalState(approval);
   const people = snapshot.stages.flatMap(item => item.groups.flat());
@@ -30,10 +25,6 @@ function approverNames(approval: ApprovalRow): string[] {
   return [...new Set(names)];
 }
 
-/**
- * Loads the approvals of a page of requests and returns each row's approval fields for this user.
- * Requests without an approval get `managed_by_global_approval: false` and no other data.
- */
 export async function loadApprovalListFields(
   db: Tx, module: ApprovalModule, requestIds: string[],
   user: { userId: string; employeeId: string | null; isSuperAdmin: boolean; canReadRequests?: boolean },

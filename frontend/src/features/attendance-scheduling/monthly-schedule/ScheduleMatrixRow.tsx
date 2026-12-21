@@ -1,3 +1,4 @@
+import { useMatrixColumns } from "./useMatrixColumns";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { ScheduleMatrixCell } from "./ScheduleMatrixCell";
@@ -41,6 +42,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
   onCellClick,
   onCellHover,
 }: ScheduleMatrixRowProps) {
+  const { matrixColumn } = useMatrixColumns();
   const $ui = useAppUiText();
   const rowBg = isSelected ? "bg-accent" : "bg-card hover:bg-accent/60";
   const rowBaseColor = getRowBaseColor(emp, index);
@@ -59,12 +61,12 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
       </td>
 
       {/* Sequence No. */}
-      <td className={`sticky left-[40px] z-10 ${rowBg} w-[48px] min-w-[48px] max-w-[48px] px-2 py-2 text-center text-[11px] font-medium text-muted-foreground border-b border-r border-border font-mono`}>
+      <td {...matrixColumn("No.")} className={`sticky z-10 ${rowBg} w-[48px] min-w-[48px] max-w-[48px] px-2 py-2 text-center text-[11px] font-medium text-muted-foreground border-b border-r border-border font-mono`}>
         {index + 1}
       </td>
 
       {/* Employee Avatar + Name + Code */}
-      <td className={`sticky left-[88px] z-10 ${rowBg} w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2 border-b border-border`}>
+      <td {...matrixColumn("Employee")} className={`sticky z-10 ${rowBg} w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2 border-b border-border`}>
         <div className="flex items-center gap-2.5">
           {emp.avatarUrl ? (
             <img
@@ -99,7 +101,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
       </td>
 
       {/* Designation */}
-      <td className={`sticky left-[298px] z-10 ${rowBg} w-[170px] min-w-[170px] max-w-[170px] px-3 py-2 border-b border-border shadow-[4px_0_8px_-2px_rgba(0,0,0,0.06)]`}>
+      <td {...matrixColumn("Position")} className={`sticky z-10 ${rowBg} w-[170px] min-w-[170px] max-w-[170px] px-3 py-2 border-b border-border shadow-[4px_0_8px_-2px_rgba(0,0,0,0.06)]`}>
         <p className="text-[11px] font-semibold text-foreground truncate leading-tight">
           {emp.role}
         </p>
@@ -110,7 +112,7 @@ export const ScheduleMatrixRow = memo(function ScheduleMatrixRow({
 
       {/* S C L Indicator for Time Sheet */}
       {matrixViewMode === "timesheet" && (
-        <td className={`sticky left-[468px] z-10 ${rowBg} w-[28px] min-w-[28px] max-w-[28px] p-0.5 border-b border-border text-center`}>
+        <td {...matrixColumn("HRS")} className={`sticky z-10 ${rowBg} w-[28px] min-w-[28px] max-w-[28px] p-0.5 border-b border-border text-center`}>
           <div className="flex flex-col h-[56px] justify-between items-center py-0 font-mono select-none">
             <span className="w-5 h-[18px] bg-primary text-primary-foreground font-bold text-[9px] flex items-center justify-center rounded-[3px] shadow-2xs">
               S

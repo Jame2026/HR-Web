@@ -1,4 +1,4 @@
-import { canReadRequests } from '../../../approval-flows/request-access.js';
+import { canReadRequests } from '../../../approval-flows/services/request-access.js';
 import type { Request } from 'express';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
@@ -7,8 +7,8 @@ import { ValidationError } from '../../../../utils/http-error.js';
 import { EMPLOYEE_SELECT, serializeMission, loadMission } from '../../../../validators/missions.validator.js';
 import { redactOneEmployeePay } from '../policies/mission-pay.js';
 import { findMissionApproval, findMissionTeam } from './mission-global-approval.js';
-import { buildApprovalProgress, canUserViewApproval, loadReviewerProfiles } from '../../../approval-flows/approval-review.service.js';
-import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
+import { buildApprovalProgress, canUserViewApproval, loadReviewerProfiles } from '../../../approval-flows/services/approval-review.service.js';
+import { exportApprovalReviewers } from '../../../approval-flows/services/approval-export-reviewers.js';
 
 export async function getMission(req: Request, id: string) {
     const access = await getRequestAccess(req, 'missions');

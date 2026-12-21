@@ -1,11 +1,9 @@
 import type { Prisma } from '@prisma/client';
-import { moduleLabels, moduleSchema } from './approval-policy.js';
+import { moduleLabels, moduleSchema } from '../policies/approval-policy.js';
 
-/** Legacy setting keys are reserved so clients cannot recreate them through System Settings. */
 export const approvalModuleKeyPrefix = 'approval_flow_module:';
 export const approvalModuleStorageLock = 'approval_module_storage';
 
-/** Module codes the database constraints accept, read from the check constraints on the approval tables. */
 export async function loadDatabaseAcceptedModules(db: Prisma.TransactionClient) {
   const constraints = await db.$queryRaw<{ definition: string }[]>`
     SELECT pg_get_constraintdef(oid) AS definition
@@ -13,13 +11,11 @@ export async function loadDatabaseAcceptedModules(db: Prisma.TransactionClient) 
     WHERE conname IN ('approval_flow_assignments_module_check', 'approval_instances_module_check')
       AND conrelid IN (to_regclass('public.approval_flow_assignments'), to_regclass('public.approval_instances'))
   `;
-  // Older migrations enumerate accepted module codes. The replacement checks their format instead.
   const allowlists = constraints.filter(({ definition }) => !definition.includes(' ~ '))
     .map(({ definition }) => new Set([...definition.matchAll(/'([a-z][a-z0-9_]*)'/g)].map(match => match[1])));
   return new Set(moduleSchema.options.filter(code => allowlists.every(allowlist => allowlist.has(code))));
 }
 
-/** Storage for connected modules: the `approval_modules` table when it exists, otherwise the older `system_settings` rows. */
 export async function getApprovalModuleStore(db: Prisma.TransactionClient) {
   const [schema] = await db.$queryRaw<{ dedicated: boolean }[]>`
     SELECT to_regclass('public.approval_modules') IS NOT NULL AS dedicated

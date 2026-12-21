@@ -12,7 +12,7 @@ import { ForbiddenError, ConflictError, ValidationError } from '../../../../util
 import { canAccessRecord } from '../../../../services/module-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../services/it-asset-access.js';
 import { prisma } from '../../../../config/database.js';
-import { readableRequestModules } from '../../../approval-flows/request-access.js';
+import { readableRequestModules } from '../../../approval-flows/services/request-access.js';
 import { validateRecordFiles } from '../services/asset-files.js';
 import { itAssetSchema } from '../../validators/it-asset.validator.js';
 

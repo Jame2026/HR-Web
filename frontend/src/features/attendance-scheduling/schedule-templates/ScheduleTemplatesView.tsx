@@ -1,7 +1,13 @@
+import { useRecordColumns } from "../attendance-logs/components/requestAppearance";
+import { StatusStyleMenuItem } from "../attendance-logs/components/StatusStyleProvider";
+import { ScheduleSearch } from "../ScheduleRecordFields";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
 import type { ScheduleTemplate } from "./types";
 import { ScheduleTemplateTableRow } from "./ScheduleTemplateTableRow";
+import { ScheduleActions } from "../ScheduleActions";
+import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
+import { AppIcon } from "@/shared/components/ui/app-icon";
 
 interface Props {
   templates: ScheduleTemplate[];
@@ -11,7 +17,6 @@ interface Props {
   onToggleStatus: (id: string) => void;
   onDuplicate: (template: ScheduleTemplate) => void;
   onNavigateToShifts?: () => void;
-  onNavigateToLateEarly?: () => void;
 }
 
 export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
@@ -21,10 +26,11 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
   onDelete,
   onToggleStatus,
   onDuplicate,
+  onNavigateToShifts,
 }: Props) {
   const $ui = useAppUiText();
+  const { columnProps, headingText } = useRecordColumns();
   const [search, setSearch] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return templates;
@@ -40,55 +46,31 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{$ui("Schedule Templates")}</h2>
           <p className="text-xs text-muted-foreground mt-0.5">{$ui("Configure weekly recurring shift templates and assign staff to schedules.")}</p>
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((p) => !p)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-          >
-            <span>{$ui("Schedule Templates")}</span>
-            <i className={`ri-arrow-down-s-line text-sm transition-transform ${menuOpen ? "rotate-180" : ""}`} />
-          </button>
-
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-border rounded-2xl shadow-xl py-1.5 z-40 text-xs animate-in fade-in-50 zoom-in-95">
-              <button
-                type="button"
-                onClick={() => { setMenuOpen(false); onCreateNew(); }}
-                className="w-full text-left px-4 py-2.5 hover:bg-accent text-foreground flex items-center gap-2.5 font-bold cursor-pointer"
-              >
-                <i className="ri-add-circle-line text-emerald-600 text-base" />
-                <span>{$ui("Create New Schedule Templates")}</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <ScheduleActions
+          onCreateNew={onCreateNew}
+          settings={
+            <>
+              {onNavigateToShifts && (
+                <DropdownMenuItem onSelect={onNavigateToShifts}>
+                  <AppIcon className="ri-time-line size-4 text-muted-foreground" />
+                  {$ui("Shifts")}
+                </DropdownMenuItem>
+              )}
+              <StatusStyleMenuItem />
+            </>
+          }
+        />
       </div>
 
       <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-4">
-          <div className="flex items-center w-full sm:max-w-md">
-            <input
-              type="text"
-              placeholder={$ui("Search...")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs bg-muted border border-border rounded-l-xl focus:bg-white focus:outline-none focus:border-primary text-foreground"
-            />
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-r-xl cursor-pointer flex items-center justify-center transition-colors"
-              title={$ui("Search")}
-            >
-              <i className="ri-search-line text-sm" />
-            </button>
-          </div>
+          <ScheduleSearch value={search} onChange={setSearch} />
           <span className="text-xs text-muted-foreground font-semibold hidden sm:inline">
             {filtered.length} {filtered.length === 1 ? $ui("template") : $ui("templates")}
           </span>
@@ -98,14 +80,14 @@ export const ScheduleTemplatesView = memo(function ScheduleTemplatesView({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-muted text-muted-foreground font-bold border-b border-border">
-                <th className="py-3 px-4 w-12 text-center">{$ui("No.")}</th>
-                <th className="py-3 px-4 min-w-[240px]">{$ui("Title")}</th>
-                <th className="py-3 px-4 min-w-[320px] text-center">{$ui("Schedule Template Info")}</th>
-                <th className="py-3 px-4 text-center min-w-[100px]">{$ui("Day Off/Weekend")}</th>
-                <th className="py-3 px-4 text-center min-w-[100px]">{$ui("Working Days")}</th>
-                <th className="py-3 px-4 text-center min-w-[110px]">{$ui("Total Employee")}</th>
-                <th className="py-3 px-4 min-w-[180px]">{$ui("Remark")}</th>
-                <th className="py-3 px-4 text-center min-w-[100px]">{$ui("Status")}</th>
+                <th {...columnProps("No.")} className="py-3 px-4 w-12 text-center">{headingText("No.")}</th>
+                <th {...columnProps("Title")} className="py-3 px-4 min-w-[240px]">{headingText("Title")}</th>
+                <th {...columnProps("Schedule Template Info")} className="py-3 px-4 min-w-[320px] text-center">{headingText("Schedule Template Info")}</th>
+                <th {...columnProps("Day Off/Weekend")} className="py-3 px-4 text-center min-w-[100px]">{headingText("Day Off/Weekend")}</th>
+                <th {...columnProps("Working Days")} className="py-3 px-4 text-center min-w-[100px]">{headingText("Working Days")}</th>
+                <th {...columnProps("Total Employee")} className="py-3 px-4 text-center min-w-[110px]">{headingText("Total Employee")}</th>
+                <th {...columnProps("Remark")} className="py-3 px-4 min-w-[180px]">{headingText("Remark")}</th>
+                <th {...columnProps("Status")} className="py-3 px-4 text-center min-w-[100px]">{headingText("Status")}</th>
                 <th className="py-3 px-4 text-center w-16">{$ui("Actions")}</th>
               </tr>
             </thead>

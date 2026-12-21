@@ -4,6 +4,9 @@ import type { CSSProperties } from "react";
 
 export const columnNames = ["No.", "Date", "Employee", "Position", "Division", "Department", "Schedules", "Clock In-Out", "Status"] as const;
 export const requestColumns = {
+  "attendance-schedule": ["No.", "Employee", "Position", "HRS", "Work Schedule(Hour)", "On Duty Hour"],
+  shifts: ["No.", "Shift Code", "Shift Name", "Time", "Late & Grace Policy", "Color", "Total Hours"],
+  "schedule-templates": ["No.", "Title", "Schedule Template Info", "Day Off/Weekend", "Working Days", "Total Employee", "Remark", "Status"],
   overtime: ["No.", "Employee", "Date", "Overtime Type", "Time In", "Time Out", "Hours", "Reason", "Status"],
   timeRequest: ["No.", "Employee", "Adjustment Date", "Requested Time", "Remark", "Status"],
   leave: ["No.", "Employee", "Leave Type", "Date", "Reason", "Remark", "Status"],
@@ -25,6 +28,8 @@ export interface ColumnStyle {
 }
 export type ColumnStyles = Partial<Record<ColumnName, ColumnStyle>>;
 export interface FilterStyle {
+  timesheetLabel?: string;
+  rosterLabel?: string;
   categoryLabels?: Partial<Record<ActiveCategory, string>>;
   dateLabel?: string;
   statusLabel?: string;
@@ -40,8 +45,8 @@ export interface FilterStyle {
 }
 
 interface FilterField {
-  key: "menuLabel" | "label" | "dateLabel" | "statusLabel" | "typeLabel" | "employeeLabel";
-  name: ColumnName | "Filters";
+  key: "menuLabel" | "label" | "dateLabel" | "statusLabel" | "typeLabel" | "employeeLabel" | "timesheetLabel" | "rosterLabel";
+  name: ColumnName | "Filters" | "Time Sheet" | "Roster";
   placeholder: string;
 }
 
@@ -51,6 +56,13 @@ const employeeFilters: FilterField = { key: "label", name: "Filters", placeholde
 
 // Keep the original "label" preference tied to each page's existing button.
 export const filterFields: Record<RequestModule | "attendance", FilterField[]> = {
+  "attendance-schedule": [
+    { key: "timesheetLabel", name: "Time Sheet", placeholder: "Time Sheet" },
+    { key: "rosterLabel", name: "Roster", placeholder: "Roster" },
+    { ...employeeFilters, placeholder: "Filter" },
+  ],
+  shifts: [],
+  "schedule-templates": [],
   attendance: [{ ...status, placeholder: "All Statuses" }, date, employeeFilters],
   overtime: [date, { ...status, key: "label", placeholder: "All Statuses" }],
   timeRequest: [date, status, employeeFilters],
@@ -164,6 +176,8 @@ export function cleanFilters(input?: FilterStyle): FilterStyle | undefined {
     employeeLabel: label(input.employeeLabel),
     menuLabel: label(input.menuLabel),
     placeholder: label(input.placeholder),
+    timesheetLabel: label(input.timesheetLabel),
+    rosterLabel: label(input.rosterLabel),
     height: choice(input.height, Object.keys(controlHeights)),
     shape: choice(input.shape, Object.keys(corners)),
     size: choice(input.size, textSizes),

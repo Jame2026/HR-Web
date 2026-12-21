@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { findRequestApproval, readApprovalState } from '../../approval-flows/approval-flow.service.js';
+import { findRequestApproval, readApprovalState } from '../../approval-flows/services/approval-flow.service.js';
 import type { DecisionTrail, DecisionTrailStep } from './leave-decision-trail.service.js';
 
 type TrailDb = PrismaClient | Prisma.TransactionClient;

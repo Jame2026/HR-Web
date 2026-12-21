@@ -5,8 +5,8 @@ import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
 import { leaveRepository } from '../repositories/leave.repository.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
-import type { Actor } from '../../approval-flows/approval-flow.service.js';
-import { notifyRequestCc } from '../../approval-flows/request-access.js';
+import type { Actor } from '../../approval-flows/services/approval-flow.service.js';
+import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
 import { cancelLeaveFlowApproval, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
 
 export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };

@@ -1,5 +1,5 @@
 import { prisma } from '../config/database.js';
-import { findRequestApproval } from '../modules/approval-flows/approval-flow.service.js';
+import { findRequestApproval } from '../modules/approval-flows/services/approval-flow.service.js';
 import { startApprovalForExistingMission } from '../modules/missions/missions/services/mission-global-approval.js';
 import { LEGACY_UNAPPROVED_MISSION_STATUSES } from '../modules/missions/constants/mission-status.enums.js';
 

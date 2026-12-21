@@ -1,14 +1,16 @@
-import { filterCategories } from "./recordVisibility";
 import { useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import {
-  columnNames, columnStyle, controlHeights, controlStyle, corners, textSizes, weights,
-  filterFields, type RequestModule, type ColumnName, type ColumnStyles, type FilterStyle,
+  columnNames, columnStyle, textSizes, weights, type ColumnName, type ColumnStyles,
 } from "./recordAppearance";
 
 const field = "mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal text-foreground";
 const grid = "grid grid-cols-2 gap-4 px-4 py-5 text-xs font-medium sm:px-6";
 const samples: Record<ColumnName, string> = {
+  HRS: "S / C / L", "Work Schedule(Hour)": "176", "On Duty Hour": "176 / 174 / 2",
+  "Shift Code": "AM", "Shift Name": "Morning", Time: "08:00 – 16:00", "Late & Grace Policy": "Late: 15m",
+  Color: "Blue", "Total Hours": "8", Title: "Weekdays", "Schedule Template Info": "AM AM AM AM AM OFF OFF",
+  "Day Off/Weekend": "2", "Working Days": "5", "Total Employee": "12",
   "No.": "01", Date: "18/12/2026", Employee: "Alex Chan", Position: "Designer", Division: "Operations",
   Department: "Marketing", Schedules: "09:00 AM - 06:00 PM", "Clock In-Out": "08:58 → 18:00", Status: "Pending",
   "Overtime Type": "Normal Overtime", "Time In": "17:00", "Time Out": "19:00", Hours: "2", Reason: "Site visit",
@@ -61,7 +63,9 @@ export function ColumnFields({ value = {}, change, options = columnNames }: Read
   change: (next: ColumnStyles) => void;
 }>) {
   const $ui = useUiText();
-  const [name, setName] = useState<ColumnName>("Employee");
+  const [name, setName] = useState<ColumnName>(() =>
+    options.find(column => column === "Employee" || column === "Shift Name" || column === "Title") ?? options[0]
+  );
   const current = value[name] ?? {};
   const update = (patch: typeof current) => change({ ...value, [name]: { ...current, ...patch } });
   const style = columnStyle(current);
@@ -89,62 +93,6 @@ export function ColumnFields({ value = {}, change, options = columnNames }: Read
           <div className="border-t px-4 py-3" style={style}>{name === "Status" && options === columnNames ? "No Clock Out" : samples[name]}</div>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function FilterFields({ value = {}, change, module, searchHint = "Search name, notes" }: Readonly<{
-  module?: RequestModule;
-  searchHint?: string;
-  value?: FilterStyle;
-  change: (next: FilterStyle) => void;
-}>) {
-  const $ui = useUiText();
-  const fields = filterFields[module ?? "attendance"];
-  const style = controlStyle(value);
-  return (
-    <div className={grid}>
-      <label>{$ui("Search placeholder")}
-        <input className={field} maxLength={40} placeholder={$ui(searchHint)} value={value.placeholder ?? ""}
-          onChange={event => change({ ...value, placeholder: event.target.value })} />
-      </label>
-      {fields.map(({ key, name, placeholder }) => (
-        <label key={key}>{$ui(!module && key === "label" ? "Filter button label" : name)}
-          <input className={field} maxLength={40} placeholder={$ui(placeholder)} value={value[key] ?? ""}
-            onChange={event => change({ ...value, [key]: event.target.value })} />
-        </label>
-      ))}
-      {fields.some(field => field.name === "Filters") && (
-        <fieldset className="col-span-2 grid grid-cols-2 gap-4">
-          <legend className="mb-3 font-semibold">{$ui("Employee Filters")}</legend>
-          {filterCategories.map(({ id, label }) => (
-            <label key={id}>{$ui(label)}
-              <input className={field} maxLength={40} placeholder={$ui(label)} value={value.categoryLabels?.[id] ?? ""}
-                onChange={event => change({ ...value, categoryLabels: { ...value.categoryLabels, [id]: event.target.value } })} />
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <SelectField label={$ui("Control height")} value={value.height} options={Object.keys(controlHeights)} change={height => change({ ...value, height })} />
-      <SelectField label={$ui("Shape")} value={value.shape} options={Object.keys(corners)} change={shape => change({ ...value, shape })} />
-      <SelectField label={$ui("Text size (px)")} value={value.size} options={textSizes} change={size => change({ ...value, size })} />
-      <ColorField label={$ui("Border color")} value={value.border} change={border => change({ ...value, border })} />
-      <div className="col-span-2">
-        {$ui("Preview")}
-        <div className="mt-1.5 flex flex-wrap gap-2 rounded-xl border bg-muted/40 p-3">
-          <div className="flex h-10 min-w-32 flex-1 items-center gap-2 rounded-lg border bg-card px-3 text-muted-foreground" style={style}>
-            <i className="ri-search-line" aria-hidden="true" />
-            <span className="truncate">{value.placeholder?.trim() || $ui(searchHint)}</span>
-          </div>
-          {fields.map(({ key, placeholder }) => (
-            <div key={key} className="flex h-10 max-w-full items-center gap-2 rounded-lg border bg-card px-3" style={style}>
-              <span className="truncate">{value[key]?.trim() || $ui(placeholder)}</span>
-              <i className="ri-arrow-down-s-line" aria-hidden="true" />
-            </div>
-          ))}
-        </div>
-      </div>
-      <button type="button" className="col-span-2 justify-self-end text-primary" onClick={() => change({})}>{$ui("Reset filters")}</button>
     </div>
   );
 }

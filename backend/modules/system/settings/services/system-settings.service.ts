@@ -1,4 +1,4 @@
-import { isRequestAccessSetting } from '../../../approval-flows/request-access.js';
+import { isRequestAccessSetting } from '../../../approval-flows/services/request-access.js';
 import { prisma } from '../../../../config/database.js';
 import { cacheService } from '../../../../services/cache.service.js';
 import type { SystemSettingsUpdate } from '../validators/system-settings.validator.js';

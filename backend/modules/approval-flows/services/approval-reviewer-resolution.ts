@@ -1,13 +1,12 @@
 import type { Prisma } from '@prisma/client';
-import { ConflictError } from '../../utils/http-error.js';
+import { ConflictError } from '../../../utils/http-error.js';
 import {
   resolveEmployeeIdByName, resolveReviewerAccounts, reviewerSubjectSelect, buildRoleMembersWhere,
   type ReviewerPerson, type ReviewerSubject,
-} from './approval-account-lookup.js';
-import type { FlowStage } from './approval-policy.js';
-import type { Tx } from './approval-flow.types.js';
+} from '../repositories/approval-account-lookup.js';
+import type { FlowStage } from '../policies/approval-policy.js';
+import type { Tx } from '../types/approval-flow.types.js';
 
-/** Human-readable name for a reviewer rule type, used in error messages. */
 function reviewerTypeLabel(type: FlowStage['reviewers'][number]['type']) {
   if (type === 'supervisor') return 'Line Supervisor';
   if (type === 'department_head') return 'Head of Department';
@@ -15,7 +14,6 @@ function reviewerTypeLabel(type: FlowStage['reviewers'][number]['type']) {
   return 'Specific Employee';
 }
 
-/** Employee id a rule points at: the chosen employee, the subject's supervisor, or their head of department. */
 export async function resolveReviewerRuleEmployeeId(
   tx: Tx, rule: FlowStage['reviewers'][number], subject: ReviewerSubject | null,
 ): Promise<string | null> {
@@ -29,13 +27,11 @@ export async function resolveReviewerRuleEmployeeId(
   return null;
 }
 
-/** One reviewer rule to resolve within a flow step. */
 export type StepReviewerRule = {
   stageNumber: number;
   rule: FlowStage['reviewers'][number];
   subject: ReviewerSubject | null;
   branchId: string | null;
-  /** Login id left out of the reviewers (the person who filed the request), or null to keep everyone. */
   creator: string | null;
   isCc: boolean;
 };
@@ -43,15 +39,9 @@ export type StepReviewers = { people: (ReviewerPerson & { position?: string | nu
 
 const noReviewers: StepReviewers = { people: [], excludedSelfOrCreator: false };
 
-/**
- * Resolves one reviewer rule to the people (with login accounts) who review this step.
- * Leaves out the subject and the creator (except on CC steps). A CC rule that resolves to nobody is skipped;
- * an approval rule throws, except a missing supervisor or head, which is reported as `unassigned`.
- */
 export async function resolveStepReviewers(tx: Tx, input: StepReviewerRule): Promise<StepReviewers> {
-  const { stageNumber, rule, subject, branchId, creator, isCc } = input;
+  const { stageNumber, rule, subject, branchId, isCc } = input;
   const label = `Step ${stageNumber} (${reviewerTypeLabel(rule.type)})`;
-  /** CC steps are optional, so a CC rule with nobody behind it is skipped; an approval rule stops the request. */
   const skipCcOrFail = (problem: string) => {
     if (isCc) return noReviewers;
     throw new ConflictError(`${label}: ${problem}`);
@@ -73,7 +63,6 @@ export async function resolveStepReviewers(tx: Tx, input: StepReviewerRule): Pro
     const employeeId = await resolveReviewerRuleEmployeeId(tx, rule, subject);
     if (!employeeId) {
       if (isCc) return noReviewers;
-      // Not every employee has both a supervisor and a head: skip the missing one instead of blocking the request.
       if (rule.type !== 'employee') return { ...noReviewers, unassigned: reviewerTypeLabel(rule.type) };
       return skipCcOrFail('no reviewer employee is selected');
     }
@@ -92,7 +81,11 @@ export async function resolveStepReviewers(tx: Tx, input: StepReviewerRule): Pro
   const withAccounts = (await resolveReviewerAccounts(tx, employees)).filter(person => person.userIds.length > 0);
   if (!withAccounts.length) return skipCcOrFail('reviewer has no active user account');
 
-  const positions = new Map(employees.map(employee => [employee.id, employee.position]));
+  return eligibleReviewers(input, withAccounts, new Map(employees.map(employee => [employee.id, employee.position])));
+}
+
+function eligibleReviewers(input: StepReviewerRule, withAccounts: ReviewerPerson[], positions: Map<string, string | null>): StepReviewers {
+  const { isCc, subject, creator } = input;
   const people = withAccounts.flatMap(person => {
     if (!isCc && person.employeeId === subject?.id) return [];
     const ids = isCc ? person.userIds : person.userIds.filter(id => id !== creator);

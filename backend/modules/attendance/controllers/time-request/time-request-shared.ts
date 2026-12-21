@@ -1,8 +1,8 @@
 import type { RequestAccess } from '../../../../services/request-access-policy.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { employeeDisplayName } from '../../../approval-flows/approval-account-lookup.js';
-import { readApprovalState } from '../../../approval-flows/approval-flow.service.js';
+import { employeeDisplayName } from '../../../approval-flows/repositories/approval-account-lookup.js';
+import { readApprovalState } from '../../../approval-flows/services/approval-flow.service.js';
 import { prisma } from '../../../../config/database.js';
 import type { ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { NotFoundError } from '../../../../utils/http-error.js';

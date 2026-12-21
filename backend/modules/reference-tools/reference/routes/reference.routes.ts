@@ -6,7 +6,7 @@ import { cacheResponse } from '../../../../middleware/cache.middleware.js';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { validateBody } from '../../../../middleware/validation.middleware.js';
 import { z } from 'zod';
-import { canReadRequests } from '../../../approval-flows/request-access.js';
+import { canReadRequests } from '../../../approval-flows/services/request-access.js';
 import { prisma } from '../../../../config/database.js';
 
 const router = Router();

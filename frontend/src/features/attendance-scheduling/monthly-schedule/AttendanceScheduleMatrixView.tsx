@@ -10,12 +10,14 @@ import { ScheduleMatrixContextMenu, type ContextMenuTarget } from "./ScheduleMat
 import type { MatrixViewMode } from "./types";
 
 interface AttendanceScheduleMatrixViewProps {
+  onCreateNew?: () => void;
   onNavigateToTemplates?: () => void;
   onViewAttendanceLog?: (target: ContextMenuTarget) => void;
 }
 
 export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatrixView({
   onNavigateToTemplates,
+  onCreateNew,
   onViewAttendanceLog,
 }: AttendanceScheduleMatrixViewProps) {
   const { can, isSuperAdmin } = usePermissions();
@@ -97,6 +99,8 @@ export const AttendanceScheduleMatrixView = memo(function AttendanceScheduleMatr
   return (
     <div className="space-y-4">
       <ScheduleMatrixHeader
+        onCreateNew={canEditSchedule ? onCreateNew : undefined}
+        onNavigateToTemplates={onNavigateToTemplates}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         unscheduledCount={unscheduledEmployees.length}

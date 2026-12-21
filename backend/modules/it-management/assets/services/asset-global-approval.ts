@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma, approval_instances } from '@prisma/client';
 import { ConflictError, ForbiddenError } from '../../../../utils/http-error.js';
-import { getApprovalDecisionRole, readApprovalState, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
-import { findPendingApprovalStage } from '../../../approval-flows/approval-policy.js';
+import { getApprovalDecisionRole, readApprovalState, type Actor, type ApprovalResult } from '../../../approval-flows/services/approval-flow.service.js';
+import { findPendingApprovalStage } from '../../../approval-flows/policies/approval-policy.js';
 import { AssetRequestAction, AssetRequestStatus } from '../constants/asset-request.enums.js';
 import type { AssetWorkflowRequest } from '../controllers/it-asset-requests.controller.js';
 

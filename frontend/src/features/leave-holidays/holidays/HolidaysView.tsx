@@ -10,6 +10,9 @@ import { usePermissions } from "@/features/auth";
 import type { Holiday } from "@/features/leave-holidays/holidays/services/holidaysService";
 import { invalidateHolidaysCache } from "@/features/leave-holidays/holidays/services/holidayQueryService";
 import { HolidaySettingsView } from "./HolidaySettingsView";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 
 interface HolidaysViewProps { onBackToLeave?: () => void; }
 interface HolidayForm { date: string; name: string; localName: string; paid: boolean; }
@@ -24,7 +27,6 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   const [year, setYear] = useState(new Date().getFullYear());
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(new URLSearchParams(window.location.search).get("view") === "settings");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -73,7 +75,6 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   const changeYear = (next: number) => { setYear(next); setForm(formFor(next)); };
 
   const sync = async () => {
-    setMenuOpen(false);
     const result = await syncYear(year);
     toast(result.success ? appUiText("Synced") : appUiText("Sync failed"), result.success ? appUiText("{{value0}} holidays loaded from the calendar API", { value0: (result.count) }) : result.error ?? appUiText("Unable to sync holidays"), result.success ? "success" : "error");
   };
@@ -130,23 +131,41 @@ export function HolidaysView({ onBackToLeave }: HolidaysViewProps) {
   return <main className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 text-foreground dark:bg-slate-950 dark:text-slate-100">
     <header className="mb-7 flex items-center justify-between">
       <h1 className="text-[28px] font-normal text-muted-foreground">{$ui("Holidays")}</h1>
-      <div className="relative">
-        <button type="button" onClick={() => setMenuOpen((value) => !value)} className="rounded bg-primary px-4 py-2.5 text-sm font-medium text-white shadow-sm">{$ui("Holidays")}<i className="ri-arrow-down-s-line" />
-        </button>
-        {menuOpen && (
-          <div className="absolute right-0 z-20 mt-2 w-56 rounded bg-card py-1 text-sm shadow-xl ring-1 ring-black/5 dark:bg-slate-800">
-            {canManage && (
-              <>
-                <button type="button" onClick={() => { setMenuOpen(false); openCreate(); }} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-                  <i className="ri-add-circle-line text-primary" />{$ui("Create New Holiday")}</button>
-                <button type="button" onClick={() => void sync()} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-                  <i className="ri-cloud-line text-primary" />{$ui("Sync Calendar API")}</button>
-              </>
-            )}
-            <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent">
-              <i className="ri-settings-3-line text-primary" />{$ui("Holiday Settings")}</button>
-          </div>
+      <div className="flex shrink-0 items-center gap-3">
+        {canManage && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" className="h-11 w-11 gap-1.5 rounded-lg px-0 sm:h-10 sm:w-auto sm:px-4" aria-label={$ui("Add Holiday")}>
+                <AppIcon className="ri-add-line size-4" />
+                <span className="hidden sm:inline">{$ui("Add Holiday")}</span>
+                <AppIcon className="hidden ri-arrow-down-s-line size-4 opacity-90 sm:block" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-lg">
+              <DropdownMenuItem onSelect={openCreate}>
+                <AppIcon className="ri-add-circle-line size-4 text-muted-foreground" />
+                {$ui("Create New Holiday")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void sync()}>
+                <AppIcon className="ri-cloud-line size-4 text-muted-foreground" />
+                {$ui("Sync Calendar API")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon" aria-label={$ui("Holiday Settings")} className="h-11 w-11 rounded-lg">
+              <AppIcon className="ri-more-line" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 rounded-lg">
+            <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+              <AppIcon className="ri-settings-3-line size-4 text-muted-foreground" />
+              {$ui("Holiday Settings")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
 

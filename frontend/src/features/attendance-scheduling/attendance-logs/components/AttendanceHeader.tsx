@@ -5,6 +5,7 @@ import { RecordSettingsButton, StatusStyleMenuItem } from "./StatusStyleProvider
 import { memo, useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { RequestActions } from "./RequestActions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 
 interface AttendanceHeaderProps {
@@ -73,7 +74,6 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {activeSubView === "time-requests" && !hasTimeRequestMenu && <RecordSettingsButton />}
           {activeSubView === "records" && !hasAttendanceMenu && <RecordSettingsButton />}
           {hasAttendanceMenu && activeSubView === "records" && (
             <DropdownMenu modal={false}>
@@ -99,39 +99,31 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {hasTimeRequestMenu && activeSubView !== "records" && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="group inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
-                >
-                  <span>{$ui("Time Request")}</span>
-                  <i className="ri-arrow-down-s-line text-xs transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-xl">
-                {onOpenCreateNewTimeRequest && (
-                  <DropdownMenuItem onSelect={onOpenCreateNewTimeRequest}>
-                    <i className="ri-add-circle-line text-base text-muted-foreground" aria-hidden="true" />
-                    {$ui("Create New Time Request")}
-                  </DropdownMenuItem>
-                )}
-                {onOpenCreateTimeRequest && (
-                  <DropdownMenuItem onSelect={onOpenCreateTimeRequest}>
-                    <i className="ri-file-add-line text-base text-muted-foreground" aria-hidden="true" />
-                    {$ui("Create Time Request")}
-                  </DropdownMenuItem>
-                )}
-                {onOpenCreateTimeRequestFor && (
-                  <DropdownMenuItem onSelect={onOpenCreateTimeRequestFor}>
-                    <i className="ri-user-shared-line text-base text-muted-foreground" aria-hidden="true" />
-                    {$ui("Create Time Request for Member")}
-                  </DropdownMenuItem>
-                )}
-                {activeSubView === "time-requests" && <StatusStyleMenuItem />}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {activeSubView === "time-requests" && (
+            <RequestActions>
+              {hasTimeRequestMenu && (
+                <>
+                  {onOpenCreateNewTimeRequest && (
+                    <DropdownMenuItem onSelect={onOpenCreateNewTimeRequest}>
+                      <i className="ri-add-circle-line text-base text-muted-foreground" aria-hidden="true" />
+                      {$ui("Create New Time Request")}
+                    </DropdownMenuItem>
+                  )}
+                  {onOpenCreateTimeRequest && (
+                    <DropdownMenuItem onSelect={onOpenCreateTimeRequest}>
+                      <i className="ri-file-add-line text-base text-muted-foreground" aria-hidden="true" />
+                      {$ui("Create Time Request")}
+                    </DropdownMenuItem>
+                  )}
+                  {onOpenCreateTimeRequestFor && (
+                    <DropdownMenuItem onSelect={onOpenCreateTimeRequestFor}>
+                      <i className="ri-user-shared-line text-base text-muted-foreground" aria-hidden="true" />
+                      {$ui("Create Time Request for Member")}
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )}
+            </RequestActions>
           )}
         </>
       }

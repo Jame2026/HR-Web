@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { notifyMissionAssignees, notifyMissionManagers } from './mission-team-notices.js';
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../../../../utils/http-error.js';
-import { findRequestApproval, prepareRequestApproval, readApprovalState, startRequestApproval, type Actor, type ApprovalResult } from '../../../approval-flows/approval-flow.service.js';
+import { findRequestApproval, prepareRequestApproval, readApprovalState, startRequestApproval, type Actor, type ApprovalResult } from '../../../approval-flows/services/approval-flow.service.js';
 import { LEGACY_UNAPPROVED_MISSION_STATUSES, MissionStatus } from '../../constants/mission-status.enums.js';
 
 type Tx = Prisma.TransactionClient;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma, approval_instances } from '@prisma/client';
 import { ConflictError } from '../../../utils/http-error.js';
-import type { Actor, ApprovalResult } from '../../approval-flows/approval-flow.service.js';
+import type { Actor, ApprovalResult } from '../../approval-flows/services/approval-flow.service.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 
 type Tx = Prisma.TransactionClient;

@@ -4,8 +4,8 @@ import { assertStorageUrl } from '../../../documents-storage/services/storage-ur
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { notifyRequestCc } from '../../../approval-flows/request-access.js';
-import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
+import { notifyRequestCc } from '../../../approval-flows/services/request-access.js';
+import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/services/approval-flow.service.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
 import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';

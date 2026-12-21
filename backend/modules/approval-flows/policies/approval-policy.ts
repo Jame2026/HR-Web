@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 export const moduleSchema = z.enum(['overtime', 'time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair']);
-/** Modules whose submissions start a Global Approval when an active assignment matches. */
 export const requestStartModules: ReadonlySet<string> = new Set(['overtime', 'time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave']);
 export type ApprovalModule = z.infer<typeof moduleSchema>;
 export const moduleLabels: Record<ApprovalModule, string> = {
@@ -52,7 +51,6 @@ export const assignmentSchema = z.object({
   departments: scopeSchema,
   positions: scopeSchema,
   employee_types: scopeSchema,
-  // Deprecated: the flow's step modes decide AND/OR now. Still accepted from older clients, always stored empty.
   approval_conditions: conditionScopeSchema.optional().transform((): ('AND' | 'OR')[] => []),
   is_active: z.boolean(),
 }).strict();
@@ -83,7 +81,6 @@ export const decisionSchema = z.object({
 });
 export type FlowDecision = z.infer<typeof decisionSchema>;
 
-/** The first non-CC stage still waiting, with the user ids who can act on it. AND needs every group to approve; OR needs one. Null when all stages are done. */
 export function findPendingApprovalStage(snapshot: FlowSnapshot, decisions: Pick<FlowDecision, 'action' | 'step' | 'userId'>[]) {
   for (const stage of snapshot.stages) {
     if (stage.mode === 'CC') continue;

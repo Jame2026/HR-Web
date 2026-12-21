@@ -1,11 +1,17 @@
+import { useRecordColumns } from "../requestAppearance";
+import { StatusStyleMenuItem } from "../StatusStyleProvider";
+import { ScheduleBadge, ScheduleSearch } from "../../../ScheduleRecordFields";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useMemo, memo } from "react";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import type { ManagedShift } from "./types";
 
 interface ShiftsListViewProps {
   shifts: ManagedShift[];
   onCreateNew: () => void;
+  onOpenPolicy?: () => void;
   onEdit: (shift: ManagedShift) => void;
   onDelete: (id: string) => void;
   onDuplicate: (shift: ManagedShift) => void;
@@ -14,13 +20,14 @@ interface ShiftsListViewProps {
 export const ShiftsListView = memo(function ShiftsListView({
   shifts,
   onCreateNew,
+  onOpenPolicy,
   onEdit,
   onDelete,
   onDuplicate,
 }: ShiftsListViewProps) {
   const $ui = useAppUiText();
+  const { columnProps, headingText } = useRecordColumns();
   const [search, setSearch] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   const filtered = useMemo(() => {
@@ -37,38 +44,44 @@ export const ShiftsListView = memo(function ShiftsListView({
   return (
     <div className="space-y-4">
       {/* Top Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{$ui("Shifts")}</h2>
           <p className="text-xs text-muted-foreground mt-0.5">{$ui("Configure working hours, shift codes, and break allowances.")}</p>
         </div>
 
-        {/* Top Right Action: Shifts Dropdown Button */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((p) => !p)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-          >
-            <span>{$ui("Shifts")}</span>
-            <i className={`ri-arrow-down-s-line text-sm transition-transform ${menuOpen ? "rotate-180" : ""}`} />
-          </button>
-
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-border rounded-2xl shadow-xl py-1.5 z-40 text-xs animate-in fade-in-50 zoom-in-95">
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onCreateNew();
-                }}
-                className="w-full text-left px-4 py-2.5 hover:bg-accent text-foreground flex items-center gap-2.5 font-bold cursor-pointer"
-              >
-                <i className="ri-add-circle-line text-emerald-600 text-base" />
-                <span>{$ui("Create New Shift")}</span>
-              </button>
-            </div>
-          )}
+        <div className="flex shrink-0 items-center gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" className="h-11 w-11 gap-1.5 rounded-lg px-0 sm:h-10 sm:w-auto sm:px-4" aria-label={$ui("Add Shift")}>
+                <AppIcon className="ri-add-line size-4" />
+                <span className="hidden sm:inline">{$ui("Add Shift")}</span>
+                <AppIcon className="hidden ri-arrow-down-s-line size-4 opacity-90 sm:block" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-lg">
+              <DropdownMenuItem onSelect={onCreateNew}>
+                <AppIcon className="ri-add-circle-line size-4 text-muted-foreground" />
+                {$ui("Create New Shift")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label={$ui("Settings")} className="h-11 w-11 rounded-lg">
+                <AppIcon className="ri-more-line" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 rounded-lg">
+              {onOpenPolicy && (
+                <DropdownMenuItem onSelect={onOpenPolicy}>
+                  <AppIcon className="ri-settings-3-line size-4 text-muted-foreground" />
+                  {$ui("Working Hours Policy")}
+                </DropdownMenuItem>
+              )}
+              <StatusStyleMenuItem />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -76,21 +89,7 @@ export const ShiftsListView = memo(function ShiftsListView({
       <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden">
         {/* Search Bar */}
         <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-4">
-          <div className="flex items-center w-full sm:max-w-md">
-            <input
-              type="text"
-              placeholder={$ui("Search...")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs bg-muted border border-border rounded-l-xl focus:bg-white focus:outline-none focus:border-primary text-foreground"
-            />
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-r-xl cursor-pointer flex items-center justify-center"
-            >
-              <i className="ri-search-line text-sm" />
-            </button>
-          </div>
+          <ScheduleSearch value={search} onChange={setSearch} />
 
           <span className="text-xs text-muted-foreground font-semibold hidden sm:inline">
             {filtered.length} {filtered.length === 1 ? $ui("shift") : $ui("shifts")}
@@ -102,13 +101,13 @@ export const ShiftsListView = memo(function ShiftsListView({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-muted text-muted-foreground font-bold border-b border-border">
-                <th className="py-3 px-4 w-12 text-center">{$ui("No.")}</th>
-                <th className="py-3 px-4 min-w-[120px]">{$ui("Shift Code")}</th>
-                <th className="py-3 px-4 min-w-[280px]">{$ui("Shift Name")}</th>
-                <th className="py-3 px-4 min-w-[200px]">{$ui("Time")}</th>
-                <th className="py-3 px-4 min-w-[220px]">{$ui("Late & Grace Policy")}</th>
-                <th className="py-3 px-4 text-center w-24">{$ui("Color")}</th>
-                <th className="py-3 px-4 min-w-[130px]">{$ui("Total Hours")}</th>
+                <th {...columnProps("No.")} className="py-3 px-4 w-12 text-center">{headingText("No.")}</th>
+                <th {...columnProps("Shift Code")} className="py-3 px-4 min-w-[120px]">{headingText("Shift Code")}</th>
+                <th {...columnProps("Shift Name")} className="py-3 px-4 min-w-[280px]">{headingText("Shift Name")}</th>
+                <th {...columnProps("Time")} className="py-3 px-4 min-w-[200px]">{headingText("Time")}</th>
+                <th {...columnProps("Late & Grace Policy")} className="py-3 px-4 min-w-[220px]">{headingText("Late & Grace Policy")}</th>
+                <th {...columnProps("Color")} className="py-3 px-4 text-center w-24">{headingText("Color")}</th>
+                <th {...columnProps("Total Hours")} className="py-3 px-4 min-w-[130px]">{headingText("Total Hours")}</th>
                 <th className="py-3 px-4 text-center w-16">{$ui("Actions")}</th>
               </tr>
             </thead>
@@ -126,30 +125,30 @@ export const ShiftsListView = memo(function ShiftsListView({
                     key={s.id}
                     className="hover:bg-accent transition-colors"
                   >
-                    <td className="py-4 px-4 text-center font-bold text-muted-foreground">
+                    <td {...columnProps("No.")} className="py-4 px-4 text-center font-bold text-muted-foreground">
                       {idx + 1}
                     </td>
 
-                    <td className="py-4 px-4 font-mono font-bold text-foreground">
+                    <td {...columnProps("Shift Code")} className="py-4 px-4 font-mono font-bold text-foreground">
                       {s.code}
                     </td>
 
-                    <td className="py-4 px-4 font-semibold text-foreground">
+                    <td {...columnProps("Shift Name")} className="py-4 px-4 font-semibold text-foreground">
                       {s.name}
                     </td>
 
-                    <td className="py-4 px-4">
+                    <td {...columnProps("Time")} className="py-4 px-4">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-xs text-foreground">
                           {s.time_display}
                         </span>
                         {s.is_overnight && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60">{$ui("Overnight")}</span>
+                          <ScheduleBadge status="Overnight" className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60" />
                         )}
                       </div>
                     </td>
 
-                    <td className="py-4 px-4">
+                    <td {...columnProps("Late & Grace Policy")} className="py-4 px-4">
                       <div className="flex flex-col items-start gap-1 text-xs font-medium">
                         <span className="text-emerald-700 dark:text-emerald-400">
                           {$ui("Late:")}{s.late_grace_minutes ?? 15}m{" "}
@@ -178,7 +177,7 @@ export const ShiftsListView = memo(function ShiftsListView({
                       </div>
                     </td>
 
-                    <td className="py-4 px-4 text-center">
+                    <td {...columnProps("Color")} className="py-4 px-4 text-center">
                       <span
                         className="inline-block w-8 h-4 rounded shadow-2xs"
                         style={{ backgroundColor: s.color || "#253C7D" }}
@@ -186,7 +185,7 @@ export const ShiftsListView = memo(function ShiftsListView({
                       />
                     </td>
 
-                    <td className="py-4 px-4 font-bold text-foreground">
+                    <td {...columnProps("Total Hours")} className="py-4 px-4 font-bold text-foreground">
                       {s.total_work_hours}{$ui("Hours")}</td>
 
                     <td className="py-4 px-4 text-center">

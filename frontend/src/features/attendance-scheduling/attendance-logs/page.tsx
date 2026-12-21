@@ -113,12 +113,15 @@ export default function AttendancePage() {
   }
 
   const timeRequests = activeMainTab === "attendance" && activeSubView === "time-requests";
+  const scheduleModule = activeMainTab === "shifts" || activeMainTab === "schedule-templates" || activeMainTab === "attendance-schedule"
+    ? activeMainTab : undefined;
+  const recordModule = timeRequests ? "timeRequest" : scheduleModule;
   return (
     <AttendanceMissionDaysProvider days={data.missionDays}>
     <ShiftCatalog value={shiftsManager}>
-    <StatusStyleProvider key={`${user?.id}:${timeRequests}`} userId={user?.id}
-      module={timeRequests ? "timeRequest" : undefined}
-      enabled={timeRequests || activeSubView === "records" || activeMainTab === "attendance-schedule"}>
+    <StatusStyleProvider key={`${user?.id}:${recordModule}`} userId={user?.id}
+      module={recordModule}
+      enabled={Boolean(recordModule) || activeSubView === "records"}>
     <div className="attendance-hub min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
       {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
         <AttendanceHeader

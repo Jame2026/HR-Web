@@ -1,5 +1,6 @@
 import { useRecordControls } from "./components/requestAppearance";
-import { RequestSettingsProvider, RecordSettingsButton } from "./components/StatusStyleProvider";
+import { RequestSettingsProvider } from "./components/StatusStyleProvider";
+import { RequestActions } from "./components/RequestActions";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
@@ -159,7 +160,7 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <h1 className="text-xl font-normal tracking-tight sm:text-2xl">{ui("Overtime")}</h1>
         <div className="flex items-center gap-2">
-          {!canSubmit && <RecordSettingsButton />}
+          {!canSubmit && <RequestActions />}
           {canSubmit && <OvertimeActionDropdown
             canRequestSelf={Boolean(employee)}
             onCreateNew={() => setAction("direct")}

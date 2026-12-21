@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import type { approval_instances } from '@prisma/client';
-import { recordApprovalDecision } from '../modules/approval-flows/approval-decision.js';
-import type { Tx } from '../modules/approval-flows/approval-flow.types.js';
+import { recordApprovalDecision } from '../modules/approval-flows/services/approval-decision.js';
+import type { Tx } from '../modules/approval-flows/types/approval-flow.types.js';
 
 const actor = { userId: 'reviewer', employeeId: randomUUID() };
 const request = {

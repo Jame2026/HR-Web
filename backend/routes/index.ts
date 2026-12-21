@@ -1,4 +1,4 @@
-import { approvalFlowRoutes } from '../modules/approval-flows/approval-flow.routes.js';
+import { approvalFlowRoutes } from '../modules/approval-flows/index.js';
 import { assetAssignmentRoutes } from '../modules/it-management/assets/routes/asset-assignments.routes.js';
 import { assetReturnRoutes } from '../modules/it-management/assets/routes/asset-returns.routes.js';
 import { assetTransferRoutes } from '../modules/it-management/assets/routes/asset-transfers.routes.js';

@@ -40,11 +40,11 @@ const db = {
   $transaction: async work => work(db),
 };
 globalThis.prisma = db;
-const { approvalFlowRoutes } = await import('../modules/approval-flows/approval-flow.routes.ts');
+const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { timeRequestController } = await import('../modules/attendance/controllers/time-request.controller.ts');
 const { overtimeRoutes } = await import('../modules/attendance/routes/overtime.routes.ts');
 const { missionsRoutes } = await import('../modules/missions/routes/missions.routes.ts');
-const { canReadRequests, notifyRequestCc } = await import('../modules/approval-flows/request-access.ts');
+const { canReadRequests, notifyRequestCc } = await import('../modules/approval-flows/services/request-access.ts');
 const { referenceRoutes } = await import('../modules/reference-tools/reference/routes/reference.routes.ts');
 const { leaveRoutes } = await import('../modules/leave/routes/leave.routes.ts');
 const { leaveService } = await import('../modules/leave/services/leave.service.ts');

@@ -1,15 +1,25 @@
 import { prisma } from '../../../../config/database.js';
 import { logger } from '../../../../config/logger.js';
+import { isSystemFont } from '../../settings/system-font.js';
 
 const THEME_MODES = new Set(['both', 'light', 'dark']);
 
-async function getThemeMode() {
+async function getAppearance() {
   try {
-    const row = await prisma.system_settings.findUnique({ where: { key: 'theme_mode' }, select: { value: true } });
-    return row?.value && THEME_MODES.has(row.value) ? row.value : 'both';
+    const rows = await prisma.system_settings.findMany({
+      where: { key: { in: ['theme_mode', 'font_family'] } },
+      select: { key: true, value: true },
+      take: 2,
+    });
+    const mode = rows.find(row => row.key === 'theme_mode')?.value;
+    const font = rows.find(row => row.key === 'font_family')?.value;
+    return {
+      themeMode: mode && THEME_MODES.has(mode) ? mode : 'both',
+      fontFamily: isSystemFont(font) ? font : 'aptos',
+    };
   } catch (err) {
-    logger.error(`[public] theme_mode lookup failed: ${err instanceof Error ? err.message : String(err)}`);
-    return 'both';
+    logger.error(`[public] appearance lookup failed: ${err instanceof Error ? err.message : String(err)}`);
+    return { themeMode: 'both' };
   }
 }
 
@@ -19,7 +29,7 @@ export class PublicService {
       system: 'HRSystem Enterprise',
       version: '1.0.0',
       status: 'operational',
-      themeMode: await getThemeMode(),
+      ...await getAppearance(),
     };
   }
 }

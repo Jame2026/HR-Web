@@ -1,7 +1,8 @@
 :root {
-  --app-font-sans: "Aptos", "Open Sans", "Hanuman", "Noto Sans Khmer", -apple-system,
+  --app-font-primary: var(--font-preview, var(--system-font, "Aptos"));
+  --app-font-sans: var(--app-font-primary), "Open Sans", "Hanuman", "Noto Sans Khmer", -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --app-font-khmer: "Aptos", "Open Sans", "Hanuman", "Noto Sans Khmer", sans-serif;
+  --app-font-khmer: var(--app-font-primary), "Open Sans", "Hanuman", "Noto Sans Khmer", sans-serif;
 }
 
 @font-face {

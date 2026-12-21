@@ -1,10 +1,10 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../utils/http-error.js';
-import { findRequestApproval, type Actor } from '../../approval-flows/approval-flow.service.js';
-import { notifyRequestCc } from '../../approval-flows/request-access.js';
-import { applyApprovalDecisionToModule } from '../../approval-flows/approval-module-actions.js';
-import { canUserViewApproval } from '../../approval-flows/approval-review.service.js';
+import { findRequestApproval, type Actor } from '../../approval-flows/services/approval-flow.service.js';
+import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
+import { applyApprovalDecisionToModule } from '../../approval-flows/services/approval-module-actions.js';
+import { canUserViewApproval } from '../../approval-flows/services/approval-review.service.js';
 
 export function isLineSupervisor(employee: { reports_to: string | null; line_manager: string | null }, id?: string | null) {
   return Boolean(id && (employee.reports_to || employee.line_manager) === id);

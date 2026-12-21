@@ -1,10 +1,10 @@
-import { canReadRequests } from '../../../approval-flows/request-access.js';
-import { employeeDisplayName } from '../../../approval-flows/approval-account-lookup.js';
-import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
+import { canReadRequests } from '../../../approval-flows/services/request-access.js';
+import { employeeDisplayName } from '../../../approval-flows/repositories/approval-account-lookup.js';
+import { exportApprovalReviewers } from '../../../approval-flows/services/approval-export-reviewers.js';
 import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { readApprovalState, getApprovalDecisionRole } from '../../../approval-flows/approval-flow.service.js';
+import { readApprovalState, getApprovalDecisionRole } from '../../../approval-flows/services/approval-flow.service.js';
 import { loadAttendanceDay } from '../../services/self-attendance-context.js';
 import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
 import { adjustmentSchedule } from '../../services/time-request-calculation.js';

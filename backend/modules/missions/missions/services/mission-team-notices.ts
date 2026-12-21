@@ -1,9 +1,9 @@
 import type { Prisma, missions } from '@prisma/client';
 import { NotFoundError } from '../../../../utils/http-error.js';
-import { employeeDisplayName, resolveReviewerAccounts, reviewerSubjectSelect } from '../../../approval-flows/approval-account-lookup.js';
-import { loadActiveAssignments, selectApprovalAssignment } from '../../../approval-flows/approval-assignment-matching.js';
-import { flowSchema } from '../../../approval-flows/approval-policy.js';
-import { resolveReviewerRuleEmployeeId } from '../../../approval-flows/approval-reviewer-resolution.js';
+import { employeeDisplayName, resolveReviewerAccounts, reviewerSubjectSelect } from '../../../approval-flows/repositories/approval-account-lookup.js';
+import { loadActiveAssignments, selectApprovalAssignment } from '../../../approval-flows/services/approval-assignment-matching.js';
+import { flowSchema } from '../../../approval-flows/policies/approval-policy.js';
+import { resolveReviewerRuleEmployeeId } from '../../../approval-flows/services/approval-reviewer-resolution.js';
 import { MissionStatus } from '../../constants/mission-status.enums.js';
 
 type Tx = Prisma.TransactionClient;

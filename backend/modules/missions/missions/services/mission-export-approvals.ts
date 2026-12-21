@@ -1,6 +1,6 @@
-import type { Tx } from '../../../approval-flows/approval-flow.types.js';
-import { exportApprovalReviewers } from '../../../approval-flows/approval-export-reviewers.js';
-import { canUserViewApproval } from '../../../approval-flows/approval-review.service.js';
+import type { Tx } from '../../../approval-flows/types/approval-flow.types.js';
+import { exportApprovalReviewers } from '../../../approval-flows/services/approval-export-reviewers.js';
+import { canUserViewApproval } from '../../../approval-flows/services/approval-review.service.js';
 
 type ExportMission = { id: string; employee_id: string };
 

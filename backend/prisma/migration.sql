@@ -7550,6 +7550,12 @@ comment on column public.app_roles.attendance_late_reason is
 comment on column public.app_roles.attendance_early_reason is
   'When true, this role must enter a reason for an early check-out.';
 
+alter table public.employees
+  add column if not exists attendance_late_exempt boolean not null default false;
+
+comment on column public.employees.attendance_late_exempt is
+  'When true, this employee keeps their own shift and template schedule, but a late check-in is never flagged and never asks for a reason. The recorded clock_in is always the real check-in time.';
+
 CREATE TABLE IF NOT EXISTS public.time_request_approval_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
@@ -7574,6 +7580,33 @@ ALTER TABLE public.time_request_approval_progress ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.time_request_approval_groups ADD COLUMN IF NOT EXISTS steps jsonb;
 ALTER TABLE public.time_request_approval_progress ADD COLUMN IF NOT EXISTS workflow jsonb;
+
+ALTER TABLE public.leave_requests DROP CONSTRAINT IF EXISTS leave_requests_status_check;
+ALTER TABLE public.leave_requests ADD CONSTRAINT leave_requests_status_check
+  CHECK (status IN ('pending', 'approved', 'recorded', 'rejected', 'cancelled'));
+
+ALTER TABLE public.leave_types
+  ADD COLUMN IF NOT EXISTS policy_config jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+UPDATE public.leave_types
+SET policy_config = jsonb_build_object(
+  'allow_negative_balance', false,
+  'balance_type', 'annual',
+  'allow_prorate', true,
+  'excluded_entitlement_contract_types', jsonb_build_array(),
+  'is_yearly_entitlement', true,
+  'prorate_template', 'actual_calendar',
+  'monthly_prorate_from_day', 1,
+  'monthly_prorate_to_day', 31,
+  'monthly_prorate_earning', 'monthly_entitle',
+  'allow_carry_over', true,
+  'max_carry_over_days', 6,
+  'carry_over_min_balance', 0,
+  'carry_over_expire_type', 'specific_month',
+  'carry_over_expire_months', 3
+)
+WHERE upper(code) = 'AL'
+  AND (policy_config IS NULL OR policy_config = '{}'::jsonb);
 
 do $$
 begin
@@ -7760,6 +7793,11 @@ create policy rbac_api_password_reset_update on public.password_reset_requests f
 drop policy if exists rbac_api_audit_insert on public.audit_logs;
 create policy rbac_api_audit_insert on public.audit_logs for insert to rbac_api
   with check (module = 'roles' and public.rbac_is_role_manager());
+
+BEGIN;
+
+SELECT pg_advisory_xact_lock(hashtextextended('approval_module_storage', 0));
+
 CREATE TABLE IF NOT EXISTS public.approval_modules (
   code text PRIMARY KEY CHECK (code ~ '^[a-z][a-z0-9_]{0,59}$'),
   name text NOT NULL,
@@ -7771,6 +7809,23 @@ ALTER TABLE public.approval_modules ENABLE ROW LEVEL SECURITY;
 INSERT INTO public.approval_modules (code, name)
 VALUES ('time_request', 'Time Request'), ('leave', 'Leave Request')
 ON CONFLICT (code) DO NOTHING;
+
+WITH registrations AS (
+  SELECT substr(key, length('approval_flow_module:') + 1) AS code, value
+  FROM public.system_settings
+  WHERE starts_with(key, 'approval_flow_module:')
+)
+INSERT INTO public.approval_modules (code, name, is_registered)
+SELECT registrations.code,
+       coalesce(nullif(btrim(registrations.value), ''), defaults.name, registrations.code),
+       registrations.value IS NOT NULL
+FROM registrations
+LEFT JOIN public.approval_modules AS defaults ON defaults.code = registrations.code
+WHERE registrations.code ~ '^[a-z][a-z0-9_]{0,59}$'
+  AND registrations.value IS DISTINCT FROM ''
+ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, is_registered = EXCLUDED.is_registered;
+
+COMMIT;
 
 CREATE TABLE IF NOT EXISTS public.approval_flows (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -7838,11 +7893,11 @@ COMMENT ON TABLE public.time_request_approval_groups IS
 COMMENT ON TABLE public.time_request_approval_progress IS
   'DEPRECATED: replaced by approval_instances. No longer read or written; kept for history.';
 
--- The assignment Approval Condition filter is no longer used: each flow's step modes (AND/OR)
--- are matched to the employee's approval condition. The column is kept for existing data.
 COMMENT ON COLUMN "approval_flow_assignments"."approval_conditions" IS 'DEPRECATED: ignored when matching; the flow step modes decide AND/OR.';
 
--- Keep existing rows ungrouped. The application assigns one UUID per submission.
+ALTER TABLE public.leave_entitlement_rules
+  ADD COLUMN IF NOT EXISTS entitlements jsonb NOT NULL DEFAULT '[]'::jsonb;
+
 ALTER TABLE public.missions ADD COLUMN IF NOT EXISTS mission_group_id uuid;
 CREATE INDEX IF NOT EXISTS idx_missions_group_id ON public.missions (mission_group_id);
 

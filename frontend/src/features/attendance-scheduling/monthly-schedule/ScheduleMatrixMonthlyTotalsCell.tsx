@@ -1,3 +1,4 @@
+import { useMatrixColumns } from "./useMatrixColumns";
 import { memo, useMemo } from "react";
 import type { EmployeeRosterRow, DayColumn } from "./types";
 
@@ -10,6 +11,7 @@ export const ScheduleMatrixMonthlyTotalsCell = memo(function ScheduleMatrixMonth
   emp,
   dayColumns,
 }: Props) {
+  const { matrixColumn } = useMatrixColumns();
   const totals = useMemo(() => {
     let workSched = 0;
     let onDutySched = 0;
@@ -43,14 +45,14 @@ export const ScheduleMatrixMonthlyTotalsCell = memo(function ScheduleMatrixMonth
   return (
     <>
       {/* 1. Work Schedule (Hour) */}
-      <td className="w-[82px] min-w-[82px] max-w-[82px] select-none border-b border-border p-0.5 font-mono">
+      <td {...matrixColumn("Work Schedule(Hour)")} className="w-[82px] min-w-[82px] max-w-[82px] select-none border-b border-border p-0.5 font-mono">
         <div className="flex h-[56px] w-full items-center justify-center rounded-[3px] bg-primary/10 text-xs font-bold text-slate-800">
           {totals.workSched}
         </div>
       </td>
 
       {/* 2. On Duty Hour (3 Tiers: S, C, L) */}
-      <td className="w-[84px] min-w-[84px] max-w-[84px] select-none border-b border-border p-0.5 font-mono">
+      <td {...matrixColumn("On Duty Hour")} className="w-[84px] min-w-[84px] max-w-[84px] select-none border-b border-border p-0.5 font-mono">
         <div className="w-full overflow-hidden rounded-[3px] bg-primary/10 text-slate-800">
           <div className="flex h-[18px] items-center justify-center text-[10.5px] font-bold">
             {totals.onDutySched}

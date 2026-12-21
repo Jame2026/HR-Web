@@ -2,18 +2,18 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
-import { canReadRequests, notifyRequestCc } from '../../approval-flows/request-access.js';
+import { canReadRequests, notifyRequestCc } from '../../approval-flows/services/request-access.js';
 import { authorizeAttendanceEmployee, getAttendanceScope } from '../../../middleware/guards/attendance-access.middleware.js';
 import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../services/module-access-policy.js';
-import { loadApprovalListFields } from '../../approval-flows/approval-list-fields.js';
+import { loadApprovalListFields } from '../../approval-flows/services/approval-list-fields.js';
 import { calcOvertimeHours } from '../../../services/overtime-hours.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { isLineSupervisor, voidOvertime } from '../services/overtime-void.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
 
 import { prisma } from '../../../config/database.js';
-import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/approval-flow.service.js';
+import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/services/approval-flow.service.js';
 
 const router = Router();
 

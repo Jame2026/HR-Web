@@ -28,7 +28,7 @@ const db = {
 globalThis.prisma = db;
 const { missionsRoutes } = await import('../modules/missions/routes/missions.routes.ts');
 const { timeRequestController } = await import('../modules/attendance/controllers/time-request.controller.ts');
-const { approvalFlowRoutes } = await import('../modules/approval-flows/approval-flow.routes.ts');
+const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { errorHandler } = await import('../middleware/error/error.middleware.ts');
 
 function api(user) {

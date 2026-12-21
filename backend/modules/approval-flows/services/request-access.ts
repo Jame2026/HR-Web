@@ -1,25 +1,22 @@
 import { z } from 'zod';
-import { prisma } from '../../config/database.js';
-import { ConflictError, ValidationError } from '../../utils/http-error.js';
-import { employeeDisplayName, resolveReviewerAccounts } from './approval-account-lookup.js';
-import type { Tx } from './approval-flow.types.js';
-import { moduleLabels } from './approval-policy.js';
+import { prisma } from '../../../config/database.js';
+import { ConflictError, ValidationError } from '../../../utils/http-error.js';
+import { employeeDisplayName, resolveReviewerAccounts } from '../repositories/approval-account-lookup.js';
+import type { Tx } from '../types/approval-flow.types.js';
+import { moduleLabels } from '../policies/approval-policy.js';
+import {
+  requestAccessTypes as types,
+  requestAccessTypeSchema as requestType,
+  type AccessChangeInput,
+  type RequestAccessType as RequestType,
+} from '../validators/approval-flow.validator.js';
 
-const types = ['leave', 'mission', 'overtime', 'time_request', 'asset_purchase', 'asset_repair'] as const;
-const requestType = z.enum(types);
-type RequestType = typeof types[number];
 type Role = 'viewer' | 'cc';
 const notificationSources: Record<RequestType, string> = {
   leave: 'leave', mission: 'system', overtime: 'attendance', time_request: 'attendance',
   asset_purchase: 'system', asset_repair: 'system',
 };
-export const accessChange = z.object({
-  employeeId: z.uuid(), role: z.enum(['viewer', 'cc']),
-  modules: z.array(requestType).min(1).max(types.length), enabled: z.boolean(),
-}).strict();
 
-// Original Leave HR reviewers also have management rights. New CC selections
-// must never be written to that privileged key.
 const legacy = 'leave_hr_reviewer_ids';
 function key(module: RequestType, role: Role) {
   if (role === 'viewer') return module + '_record_viewer_ids';
@@ -90,14 +87,18 @@ async function saveList(tx: Tx, name: string, ids: Set<string>) {
   });
 }
 
-async function updateLists(tx: Tx, input: z.infer<typeof accessChange>, code: string | null) {
+function hasLegacyLeaveAccess(previous: Set<string> | undefined, employeeId: string, code: string | null) {
+  return previous?.has(employeeId) || (code && previous?.has(code));
+}
+
+async function updateLists(tx: Tx, input: AccessChangeInput, code: string | null) {
   const { employeeId, role, enabled } = input;
   const modules = [...new Set(input.modules)];
   const names = modules.map(module => key(module, role));
   const includesLeaveCc = role === 'cc' && modules.includes('leave');
   const lists = await readLists(tx, includesLeaveCc ? [...names, legacy] : names);
   const previous = lists.get(legacy);
-  const legacyLeave = previous && (previous.has(employeeId) || (code && previous.has(code)));
+  const legacyLeave = hasLegacyLeaveAccess(previous, employeeId, code);
   const changes: string[] = [];
   for (const name of names) {
     if (enabled && legacyLeave && name === key('leave', 'cc')) continue;
@@ -117,7 +118,7 @@ async function updateLists(tx: Tx, input: z.infer<typeof accessChange>, code: st
   return changes;
 }
 
-export async function changeRequestAccess(input: z.infer<typeof accessChange>, actorId: string) {
+export async function changeRequestAccess(input: AccessChangeInput, actorId: string) {
   const { employeeId, role, enabled } = input;
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('request_record_access', 0))`;
@@ -155,4 +156,8 @@ export async function notifyRequestCc(tx: Tx, module: string, id: string, branch
     source: notificationSources[parsed.data],
     title: (asset ? 'Asset request: ' : '') + label + ' (CC)', message: label + ' · ' + outcome,
   })) });
+}
+
+export function userRequestModules(employeeId?: string | null) {
+  return readableRequestModules(prisma, employeeId);
 }

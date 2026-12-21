@@ -8,7 +8,8 @@ import { createContext, useCallback, useContext, useId, useState, type ReactNode
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { useUiText } from "@/hooks/useUiText";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ColumnFields, FilterFields } from "./RecordSettingsFields";
+import { ColumnFields } from "./RecordSettingsFields";
+import { FilterFields } from "./FilterFields";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { BORDERED_STATUS_CLASS, NOT_WORKING_CHIP_CLASS, STATUS_CHIP_CLASS } from "./attendanceStatusChipStyles";
@@ -19,6 +20,9 @@ import {
 } from "./attendanceStatusPreferences";
 
 const searchHints: Record<RequestModule, string> = {
+  "attendance-schedule": "Search employee...",
+  shifts: "Search...",
+  "schedule-templates": "Search...",
   overtime: "Search...",
   timeRequest: "Search employee or reason...",
   leave: "Search employee or reason...",
@@ -39,6 +43,7 @@ const defaultClasses: Partial<Record<Status, string>> = {
 };
 
 const columns = "grid grid-cols-[minmax(0,1fr)_2.5rem_7rem_2rem] items-center gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_3rem_9rem_2rem] sm:gap-2";
+const matrixColumns = "grid grid-cols-[minmax(0,1fr)_2.5rem_7rem_2rem] items-center gap-1 sm:grid-cols-[minmax(0,1fr)_3rem_9rem_2rem] sm:gap-2";
 const noPreferences: Preferences = {};
 const OpenEditor = createContext<(() => void) | null>(null);
 
@@ -115,6 +120,7 @@ interface EditorProps {
 }
 
 function StyleEditor({ module, initial, onCancel, onSave }: Readonly<EditorProps>) {
+  const styleOnly = module === "attendance-schedule";
   const $ui = useUiText();
   const [draft, setDraft] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -192,9 +198,9 @@ function StyleEditor({ module, initial, onCancel, onSave }: Readonly<EditorProps
               value={draft.filters} change={filters => setDraft({ ...draft, filters })} />
           </TabsContent>
           <TabsContent value="status" className="rounded-xl border bg-card text-card-foreground">
-            <div className={`${columns} rounded-t-xl border-b bg-muted px-4 py-3 text-sm font-medium sm:px-6`}>
+            <div className={`${styleOnly ? matrixColumns : columns} rounded-t-xl border-b bg-muted px-4 py-3 text-sm font-medium sm:px-6`}>
               <span>{$ui("Preview")}</span>
-              <span className="hidden sm:block">{$ui("Status text")}</span>
+              {!styleOnly && <span className="hidden sm:block">{$ui("Status text")}</span>}
               <span>{$ui("Color")}</span>
               <span>{$ui("Shape")}</span>
             </div>
@@ -203,6 +209,7 @@ function StyleEditor({ module, initial, onCancel, onSave }: Readonly<EditorProps
                 <StatusStyleRow
                   key={status}
                   status={status}
+                  styleOnly={styleOnly}
                   preference={draft[status]}
                   text={draft.labels?.[status] ?? ""}
                   onTextChange={text => setDraft({ ...draft, labels: { ...draft.labels, [status]: text } })}
@@ -217,7 +224,8 @@ function StyleEditor({ module, initial, onCancel, onSave }: Readonly<EditorProps
   );
 }
 
-function StatusStyleRow({ status, preference, text, onTextChange, onChange }: Readonly<{
+function StatusStyleRow({ status, preference, text, onTextChange, onChange, styleOnly }: Readonly<{
+  styleOnly: boolean;
   text: string;
   onTextChange: (text: string) => void;
   status: Status;
@@ -233,7 +241,7 @@ function StatusStyleRow({ status, preference, text, onTextChange, onChange }: Re
   const previewStyle = preference ?? (defaultClass ? undefined : current);
   const reset = `${$ui("Reset")} ${label}`;
   return (
-    <div className={`${columns} py-2`}>
+    <div className={`${styleOnly ? matrixColumns : columns} py-2`}>
       <div className="min-w-0 break-words text-xs font-medium" title={label}>
         {status === "Absent" && !preference ? (
           <StatusBadge status="ABSENT" label={previewText} size="sm" className="[&>span:first-child]:hidden" />
@@ -243,14 +251,14 @@ function StatusStyleRow({ status, preference, text, onTextChange, onChange }: Re
           </span>
         )}
       </div>
-      <label className="col-span-full row-start-2 min-w-0 sm:col-auto sm:row-auto">
+      {!styleOnly && <label className="col-span-full row-start-2 min-w-0 sm:col-auto sm:row-auto">
         <span className="text-xs text-muted-foreground sm:sr-only">{label} {$ui("Status text")}</span>
         <input
           type="text" maxLength={statusTextLimit} value={text} placeholder={label} title={label}
           className="h-8 w-full rounded-lg border bg-card px-2 text-xs text-foreground"
           onChange={event => onTextChange(event.target.value)}
         />
-      </label>
+      </label>}
       <input
         type="color" value={current.color} aria-label={`${label} ${$ui("Color")}`}
         className="h-8 w-9 cursor-pointer rounded-lg border bg-card px-1"

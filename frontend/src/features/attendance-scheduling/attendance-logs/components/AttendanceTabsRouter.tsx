@@ -35,6 +35,7 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
   if (activeMainTab === "attendance-schedule") {
     content = (
       <AttendanceScheduleMatrixView
+        onCreateNew={() => scheduleTemplates.setActiveFormTemplate("new")}
         onNavigateToTemplates={() => onTabChange("schedule-templates")}
         onViewAttendanceLog={onViewAttendanceLog}
       />
@@ -49,13 +50,13 @@ export const AttendanceTabsRouter = memo(function AttendanceTabsRouter({
         onToggleStatus={scheduleTemplates.handleToggleStatus}
         onDuplicate={scheduleTemplates.handleDuplicateTemplate}
         onNavigateToShifts={() => onTabChange("shifts")}
-        onNavigateToLateEarly={() => onTabChange("working-hours")}
       />
     );
   } else if (activeMainTab === "shifts") {
     content = (
       <ShiftsListView
         shifts={shiftsManager.shifts}
+        onOpenPolicy={canManage ? () => onTabChange("working-hours") : undefined}
         onCreateNew={() => shiftsManager.setActiveFormShift("new")}
         onEdit={(s) => shiftsManager.setActiveFormShift(s)}
         onDelete={shiftsManager.handleDeleteShift}

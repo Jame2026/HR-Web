@@ -1,3 +1,5 @@
+import { useRecordColumns } from "../attendance-logs/components/requestAppearance";
+import { ScheduleBadge } from "../ScheduleRecordFields";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
@@ -33,6 +35,7 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
   onDelete,
 }: Props) {
   const $ui = useAppUiText();
+  const { columnProps } = useRecordColumns();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
 
   const { dayOffWeekend, workingDays } = resolveScheduleTemplateTotals(item);
@@ -41,15 +44,15 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
 
   return (
     <tr className="hover:bg-accent transition-colors">
-      <td className="py-4 px-4 text-center font-bold text-muted-foreground">{idx + 1}</td>
-      <td className="py-4 px-4">
+      <td {...columnProps("No.")} className="py-4 px-4 text-center font-bold text-muted-foreground">{idx + 1}</td>
+      <td {...columnProps("Title")} className="py-4 px-4">
         <div className="font-bold text-foreground">{item.title}</div>
         {item.site_name && (
           <span className="text-[10px] text-muted-foreground font-medium mt-0.5 block">{$ui("Site / BU:")}{item.site_name}
           </span>
         )}
       </td>
-      <td className="py-4 px-4">
+      <td {...columnProps("Schedule Template Info")} className="py-4 px-4">
         <div className="flex flex-col items-center">
           <div className="grid grid-cols-7 gap-1 w-full max-w-[280px]">
             {DAYS_HEADER.map((d) => (
@@ -80,20 +83,18 @@ export const ScheduleTemplateTableRow = memo(function ScheduleTemplateTableRow({
         </div>
       </td>
       {/* Day Off / Weekend */}
-      <td className="py-4 px-4 text-center font-bold text-foreground">{dayOffWeekend}</td>
+      <td {...columnProps("Day Off/Weekend")} className="py-4 px-4 text-center font-bold text-foreground">{dayOffWeekend}</td>
       {/* Working Days */}
-      <td className="py-4 px-4 text-center font-bold text-foreground">{workingDays}</td>
-      <td className="py-4 px-4 text-center font-bold text-foreground">
+      <td {...columnProps("Working Days")} className="py-4 px-4 text-center font-bold text-foreground">{workingDays}</td>
+      <td {...columnProps("Total Employee")} className="py-4 px-4 text-center font-bold text-foreground">
         {activeEmployees}
         {!isTemplateActive(item) && activeEmployees === 0 && (
           <span className="ml-1 text-[10px] font-semibold text-muted-foreground">{$ui("(disabled)")}</span>
         )}
       </td>
-      <td className="py-4 px-4 text-foreground text-xs">{item.remark || "—"}</td>
-      <td className="py-4 px-4 text-center">
-        <span className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ${item.status === "Active" ? "bg-emerald-500 text-white" : "bg-amber-400 text-white"}`}>
-          {item.status}
-        </span>
+      <td {...columnProps("Remark")} className="py-4 px-4 text-foreground text-xs">{item.remark || "—"}</td>
+      <td {...columnProps("Status")} className="py-4 px-4 text-center">
+        <ScheduleBadge status={item.status} className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ${item.status === "Active" ? "bg-emerald-500 text-white" : "bg-amber-400 text-white"}`} />
       </td>
       <td className="py-4 px-4 text-center">
         <DropdownMenu>

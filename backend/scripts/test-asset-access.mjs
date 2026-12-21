@@ -24,7 +24,7 @@ const { itAssetRoutes } = await import('../modules/it-management/assets/routes/i
 const { assetAssignmentRoutes } = await import('../modules/it-management/assets/routes/asset-assignments.routes.ts');
 const { assetReturnRoutes } = await import('../modules/it-management/assets/routes/asset-returns.routes.ts');
 const { assetTransferRoutes } = await import('../modules/it-management/assets/routes/asset-transfers.routes.ts');
-const { approvalFlowRoutes } = await import('../modules/approval-flows/approval-flow.routes.ts');
+const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { errorHandler } = await import('../middleware/error/error.middleware.ts');
 
 function identity(role, branchId) {

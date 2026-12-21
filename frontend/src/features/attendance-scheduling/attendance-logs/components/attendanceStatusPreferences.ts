@@ -9,11 +9,16 @@ const attendanceColors = {
   Holiday: "#8b5cf6", "Not Working": "#000000",
 };
 export const statusColors = {
+  Present: "#2563eb",
   ...attendanceColors,
+  Active: "#15803d", Disabled: "#b45309", Overnight: "#7e22ce",
   Pending: "#b45309", Approved: "#15803d", Rejected: "#be123c", Cancelled: "#64748b",
   Voided: "#475569", Record: "#0369a1", Recorded: "#0369a1", "No Approval": "#64748b",
 };
 export const requestStatuses = {
+  "attendance-schedule": ["Present", "Late", "Absent", "Miss", "Not Working", "Leave", "Holiday"],
+  shifts: ["Overnight"],
+  "schedule-templates": ["Active", "Disabled"],
   overtime: ["Pending", "Approved", "Rejected", "Voided", "Cancelled"],
   timeRequest: ["Pending", "Approved", "Recorded", "Rejected", "Voided", "Cancelled"],
   leave: ["Pending", "Approved", "Recorded", "Rejected", "Cancelled"],

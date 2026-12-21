@@ -1,8 +1,8 @@
 import { canManageTimeRequest } from './time-request-shared.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { findRequestApproval } from '../../../approval-flows/approval-flow.service.js';
-import { applyApprovalDecisionToModule } from '../../../approval-flows/approval-module-actions.js';
+import { findRequestApproval } from '../../../approval-flows/services/approval-flow.service.js';
+import { applyApprovalDecisionToModule } from '../../../approval-flows/services/approval-module-actions.js';
 import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
 import { prisma } from '../../../../config/database.js';
 import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';

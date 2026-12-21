@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { isSystemFont } from '../system-font.js';
 import { isCheckoutAlertSetting, parseAlertDistances } from '../../../attendance/services/geofence-flow.js';
-import { approvalModuleKeyPrefix } from '../../../approval-flows/approval-module-settings.js';
+import { approvalModuleKeyPrefix } from '../../../approval-flows/repositories/approval-module-settings.js';
 
 const keyName = z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/);
 
@@ -15,6 +16,9 @@ export const systemSettingsUpdateSchema = z.object({
     }
     if (isCheckoutAlertSetting(entry.key) && entry.value !== null && !parseAlertDistances(entry.value)) {
       context.addIssue({ code: 'custom', path: ['value'], message: 'Alert distances must be JSON with numbers 0 < first_m < second_m <= 100000' });
+    }
+    if (entry.key === 'font_family' && !isSystemFont(entry.value)) {
+      context.addIssue({ code: 'custom', path: ['value'], message: 'Unsupported system font' });
     }
     if (entry.key === 'theme_mode' && entry.value !== null && !['both', 'light', 'dark'].includes(String(entry.value))) {
       context.addIssue({ code: 'custom', path: ['value'], message: 'Theme mode must be both, light or dark' });

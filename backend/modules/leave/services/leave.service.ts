@@ -10,7 +10,7 @@ import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 import { prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
-import { loadApprovalListFields } from '../../approval-flows/approval-list-fields.js';
+import { loadApprovalListFields } from '../../approval-flows/services/approval-list-fields.js';
 
 export interface LeaveListViewer {
   canReadRequests?: boolean;

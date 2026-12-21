@@ -76,7 +76,7 @@ const db = {
 };
 globalThis.prisma = db;
 const { overtimeRoutes } = await import('../modules/attendance/routes/overtime.routes.ts');
-const { approvalFlowRoutes } = await import('../modules/approval-flows/approval-flow.routes.ts');
+const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { errorHandler } = await import('../middleware/error/error.middleware.ts');
 
 function api(id) {

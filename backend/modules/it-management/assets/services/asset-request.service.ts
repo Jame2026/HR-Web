@@ -19,10 +19,10 @@ import {
 import { assetCategoriesFor, categoryFlag, type AssetCategoryPolicy } from './asset-category-policy.js';
 import { assetCategoryId } from './asset-category-membership.js';
 import { activeAssetApprover } from './asset-approval-settings.js';
-import { recordApprovalDecision, findRequestApproval, findMatchingApprovalAssignment, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/approval-flow.service.js';
+import { recordApprovalDecision, findRequestApproval, findMatchingApprovalAssignment, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/services/approval-flow.service.js';
 import { applyAssetApproval, assetApprovalModule, assetApprovalTransitions, matchesAssetApproval } from './asset-global-approval.js';
 import { itAssetService } from './it-asset.service.js';
-import { notifyRequestCc, readableRequestModules } from '../../../approval-flows/request-access.js';
+import { notifyRequestCc, readableRequestModules } from '../../../approval-flows/services/request-access.js';
 import type { getAssetAccess } from './it-asset-access.js';
 import type {
     AssetWorkflowRequest,

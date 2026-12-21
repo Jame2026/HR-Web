@@ -1,3 +1,4 @@
+import { useMatrixColumns } from "./useMatrixColumns";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, memo } from "react";
 import { ScheduleMatrixRow } from "./ScheduleMatrixRow";
@@ -24,6 +25,11 @@ const FOOTER_LEGEND = [
 
 const HEAD = "bg-[#1B2A57] text-white border-b border-[#243566]";
 
+function dayTextColor(today: boolean, holiday: boolean, fallback: string) {
+  if (today) return "text-amber-300";
+  return holiday ? "text-orange-300" : fallback;
+}
+
 export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
   loading,
   dayColumns,
@@ -35,6 +41,7 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
   onCellClick,
   onCellHover,
 }: ScheduleMatrixTableProps) {
+  const { matrixColumn, headingText } = useMatrixColumns();
   const $ui = useAppUiText();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
@@ -57,7 +64,7 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
 
       <div className="relative max-h-[72vh] select-none overflow-x-auto">
         <table className="min-w-full border-separate border-spacing-0 text-left text-xs">
-          <thead className="sticky top-0 z-20">
+          <thead className="sticky top-0 z-20 [&_th[data-column-color]]:[color-scheme:dark]">
             <tr>
               <th className={`sticky left-0 z-30 w-[40px] min-w-[40px] max-w-[40px] px-2.5 py-2.5 text-center ${HEAD}`}>
                 <input
@@ -68,21 +75,22 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
                   className="cursor-pointer rounded border-white/40 bg-transparent"
                 />
               </th>
-              <th className={`sticky left-[40px] z-30 w-[48px] min-w-[48px] max-w-[48px] px-2 py-2.5 text-center text-[11px] font-semibold text-blue-100 ${HEAD}`}>
-                {$ui("No.")}
+              <th {...matrixColumn("No.")} className={`sticky z-30 w-[48px] min-w-[48px] max-w-[48px] px-2 py-2.5 text-center text-[11px] font-semibold text-blue-100 ${HEAD}`}>
+                {headingText("No.")}
               </th>
-              <th className={`sticky left-[88px] z-30 w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2.5 text-[11px] font-semibold text-white ${HEAD}`}>
-                {$ui("Employee")}
+              <th {...matrixColumn("Employee")} className={`sticky z-30 w-[210px] min-w-[210px] max-w-[210px] px-3.5 py-2.5 text-[11px] font-semibold text-white ${HEAD}`}>
+                {headingText("Employee")}
               </th>
-              <th className={`sticky left-[298px] z-30 w-[170px] min-w-[170px] max-w-[170px] px-3 py-2.5 text-[11px] font-semibold text-white shadow-[4px_0_8px_-2px_rgba(0,0,0,0.18)] ${HEAD}`}>
-                {$ui("Position")}
+              <th {...matrixColumn("Position")} className={`sticky z-30 w-[170px] min-w-[170px] max-w-[170px] px-3 py-2.5 text-[11px] font-semibold text-white shadow-[4px_0_8px_-2px_rgba(0,0,0,0.18)] ${HEAD}`}>
+                {headingText("Position")}
               </th>
               {matrixViewMode === "timesheet" && (
                 <th
-                  className={`sticky left-[468px] z-30 w-[28px] min-w-[28px] max-w-[28px] p-0 text-center text-[8.5px] font-bold text-blue-200 ${HEAD}`}
+                  {...matrixColumn("HRS")}
+                  className={`sticky z-30 w-[28px] min-w-[28px] max-w-[28px] p-0 text-center text-[8.5px] font-bold text-blue-200 ${HEAD}`}
                   title={$ui("S: Scheduled / C: Clocked / L: Deficit")}
                 >
-                  {$ui("HRS")}
+                  {headingText("HRS")}
                 </th>
               )}
               {dayColumns.map((col) => {
@@ -94,10 +102,10 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
                     className={`w-[66px] min-w-[66px] max-w-[66px] px-1 py-1.5 text-center ${HEAD}`}
                     title={isToday ? $ui("Today - {{value0}}, Day {{value1}}", { value0: col.dayName, value1: col.dayNumber }) : col.holidayName || $ui("{{value0}}, Day {{value1}}", { value0: col.dayName, value1: col.dayNumber })}
                   >
-                    <div className={`text-[12px] font-bold leading-tight ${isToday ? "text-amber-300" : col.isHoliday ? "text-orange-300" : "text-white"}`}>
+                    <div className={`text-[12px] font-bold leading-tight ${dayTextColor(isToday, col.isHoliday, "text-white")}`}>
                       {col.dayNumber}
                     </div>
-                    <div className={`mt-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wider ${isToday ? "text-amber-300" : col.isHoliday ? "text-orange-300" : "text-blue-200"}`}>
+                    <div className={`mt-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wider ${dayTextColor(isToday, col.isHoliday, "text-blue-200")}`}>
                       {col.dayName}
                     </div>
                   </th>
@@ -105,11 +113,11 @@ export const ScheduleMatrixTable = memo(function ScheduleMatrixTable({
               })}
               {matrixViewMode === "timesheet" && (
                 <>
-                  <th className={`w-[82px] min-w-[82px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
-                    {$ui("Work Schedule(Hour)")}
+                  <th {...matrixColumn("Work Schedule(Hour)")} className={`w-[82px] min-w-[82px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
+                    {headingText("Work Schedule(Hour)")}
                   </th>
-                  <th className={`w-[84px] min-w-[84px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
-                    {$ui("On Duty Hour")}
+                  <th {...matrixColumn("On Duty Hour")} className={`w-[84px] min-w-[84px] px-1 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-white ${HEAD}`}>
+                    {headingText("On Duty Hour")}
                   </th>
                 </>
               )}

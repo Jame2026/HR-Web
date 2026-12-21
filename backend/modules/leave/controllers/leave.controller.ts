@@ -1,5 +1,5 @@
 import { routeParam } from '../../../utils/route-param.js';
-import { canReadRequests } from '../../approval-flows/request-access.js';
+import { canReadRequests } from '../../approval-flows/services/request-access.js';
 import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { LeaveService, leaveService } from '../services/leave.service.js';

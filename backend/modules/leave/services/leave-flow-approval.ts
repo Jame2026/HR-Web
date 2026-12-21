@@ -8,8 +8,8 @@ import {
   startRequestApproval,
   type Actor,
   type PreparedRequestApproval,
-} from '../../approval-flows/approval-flow.service.js';
-import { notifyApprovalUsers } from '../../approval-flows/approval-notifications.js';
+} from '../../approval-flows/services/approval-flow.service.js';
+import { notifyApprovalUsers } from '../../approval-flows/services/approval-notifications.js';
 import { decodeLeaveText } from './leave-text.js';
 
 type Tx = Prisma.TransactionClient;

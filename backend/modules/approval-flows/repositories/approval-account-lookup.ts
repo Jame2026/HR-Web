@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import type { Tx } from '../types/approval-flow.types.js';
 
-type Tx = Prisma.TransactionClient;
 const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
 
 export const reviewerSubjectSelect = {
@@ -12,12 +12,10 @@ export const reviewerSubjectSelect = {
 export type ReviewerSubject = Prisma.employeesGetPayload<{ select: typeof reviewerSubjectSelect }>;
 export type ReviewerPerson = { employeeId: string; name: string; userIds: string[] };
 
-/** Name to show for an employee: display name, else "Last First", else "Employee". */
 export function employeeDisplayName(employee: Pick<ReviewerSubject, 'display_name' | 'last_name' | 'first_name'>) {
   return employee.display_name || [employee.last_name, employee.first_name].filter(Boolean).join(' ') || 'Employee';
 }
 
-/** Every phone and phone-login email form an input can match (with or without the country code or leading 0); empty when it isn't a phone number. */
 export function buildPhoneLookupVariants(value?: string | null): { phones: string[]; emails: string[] } {
   const trimmed = value?.trim() || '';
   if (!trimmed) return { phones: [], emails: [] };
@@ -36,7 +34,6 @@ export function buildPhoneLookupVariants(value?: string | null): { phones: strin
   };
 }
 
-/** Adds a user id to the set stored under `key`, creating the set the first time. */
 function addUserToLookupMap(map: Map<string, Set<string>>, key: string, userId: string) {
   let set = map.get(key);
   if (!set) {
@@ -48,10 +45,8 @@ function addUserToLookupMap(map: Map<string, Set<string>>, key: string, userId: 
 
 type AccountEmployee = Pick<ReviewerSubject, 'id' | 'email' | 'phone' | 'display_name' | 'first_name' | 'last_name'>;
 
-/** Loads role assignments and auth users that could belong to these employees (by id, email or phone). */
 async function queryCandidateAccounts(tx: Tx, employeeIds: string[], emails: string[], phones: string[]) {
   const emailFilter = emails.length ? [{ email: { in: emails, mode: 'insensitive' as const } }] : [];
-  // Some unit-test transaction mocks have no users table; the real client always does.
   const usersClient = (tx as Partial<Pick<Tx, 'users'>>).users;
   return Promise.all([
     tx.user_role_assignments.findMany({
@@ -70,7 +65,10 @@ async function queryCandidateAccounts(tx: Tx, employeeIds: string[], emails: str
   ]);
 }
 
-/** Active login ids, plus maps from email and phone to the login ids that use them. Banned users are left out. */
+function indexPhones(index: Map<string, Set<string>>, value: string | null, userId: string) {
+  for (const phone of buildPhoneLookupVariants(value).phones) addUserToLookupMap(index, phone, userId);
+}
+
 function buildAccountLookups(
   accounts: { user_id: string | null; email: string | null }[],
   users: { id: string; email: string | null; phone: string | null; banned_until: Date | null }[],
@@ -89,17 +87,13 @@ function buildAccountLookups(
     activeUserIds.add(user.id);
     if (user.email) {
       addUserToLookupMap(emailToUserIds, user.email.trim().toLowerCase(), user.id);
-      for (const phone of buildPhoneLookupVariants(user.email).phones) addUserToLookupMap(phoneToUserIds, phone, user.id);
+      indexPhones(phoneToUserIds, user.email, user.id);
     }
-    for (const phone of buildPhoneLookupVariants(user.phone).phones) addUserToLookupMap(phoneToUserIds, phone, user.id);
+    indexPhones(phoneToUserIds, user.phone, user.id);
   }
   return { activeUserIds, emailToUserIds, phoneToUserIds };
 }
 
-/**
- * Finds the login accounts of each employee: an account whose id is the employee id, or whose email or phone
- * matches the employee's email or phone (in any common format). Employees without an account get no user ids.
- */
 export async function resolveReviewerAccounts(tx: Tx, employees: AccountEmployee[]): Promise<ReviewerPerson[]> {
   if (!employees.length) return [];
   const perEmployee = employees.map(employee => {
@@ -124,7 +118,6 @@ export async function resolveReviewerAccounts(tx: Tx, employees: AccountEmployee
   });
 }
 
-/** Build an employee filter matching role assignments by user ID, email, or synthetic phone email. */
 export async function buildRoleMembersWhere(
   tx: Tx,
   role: { id: bigint; branch_id: string | null },
@@ -155,7 +148,6 @@ export async function buildRoleMembersWhere(
   };
 }
 
-/** Resolve an employee UUID from a stored manager/HoD text name only when uniquely matched. */
 export async function resolveEmployeeIdByName(tx: Tx, rawName?: string | null): Promise<string | null> {
   const name = rawName?.trim();
   if (!name) return null;
