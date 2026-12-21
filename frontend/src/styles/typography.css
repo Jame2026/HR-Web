@@ -44,6 +44,33 @@
   --nav-mobile-dock-label-size: 12px;
   --nav-mobile-dock-label-compact-size: 11px;
   --nav-mobile-dock-label-weight: 600;
+
+  /* Mobile detail & page typography (Option B - Balanced) */
+  --type-mobile-page-title-size: 20px;
+  --type-mobile-page-title-weight: 400;
+  --type-mobile-page-title-leading: 26px;
+  --type-mobile-section-size: 12px;
+  --type-mobile-section-weight: 700;
+  --type-mobile-label-size: 13px;
+  --type-mobile-value-size: 13.5px;
+  --type-mobile-badge-size: 11px;
+}
+
+@media (max-width: 767px) {
+  h1 {
+    font-size: var(--type-mobile-page-title-size) !important;
+    font-weight: var(--type-mobile-page-title-weight) !important;
+    line-height: var(--type-mobile-page-title-leading) !important;
+  }
+
+  label,
+  dt {
+    font-size: var(--type-mobile-label-size);
+  }
+
+  dd {
+    font-size: var(--type-mobile-value-size);
+  }
 }
 
 @media (min-width: 768px) {

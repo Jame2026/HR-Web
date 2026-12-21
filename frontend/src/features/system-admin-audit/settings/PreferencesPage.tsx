@@ -9,7 +9,7 @@ export default function PreferencesPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{tx("Settings")}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tx("Choose your language and display mode for this browser.")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tx("Choose your font, language, and display mode for this browser.")}</p>
         </div>
         <AppearanceSettings />
       </div>

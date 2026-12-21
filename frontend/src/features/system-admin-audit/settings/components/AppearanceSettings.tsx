@@ -3,6 +3,7 @@ import { FontSettings } from "./FontSettings";
 import { useTranslation } from "react-i18next";
 import { useUiText } from "@/hooks/useUiText";
 import { useTheme, type SystemThemeMode } from "@/app/providers/ThemeContext";
+import { usePermissions } from "@/features/auth";
 import { changeUiLanguage } from "@/i18n";
 import { getSystemSettings, saveSystemSettings } from "@/shared/lib/systemSettingsClient";
 
@@ -18,17 +19,27 @@ function isSystemThemeMode(value: unknown): value is SystemThemeMode {
 
 export function AppearanceSettings() {
   const tx = useUiText();
+  const { isAdmin, isSuperAdmin, can } = usePermissions();
+  const canManageSystemTheme = isAdmin || isSuperAdmin || can("settings");
   const { theme, setTheme, systemThemeMode, refreshSystemThemeMode } = useTheme();
   const { i18n } = useTranslation();
   const language = (i18n.resolvedLanguage || i18n.language || "en").split("-")[0];
   const [pending, setPending] = useState<string | null>(null);
   const [languageError, setLanguageError] = useState(false);
   const [savedMode, setSavedMode] = useState<SystemThemeMode>(systemThemeMode);
-  const [modeLoading, setModeLoading] = useState(true);
+  const [modeLoading, setModeLoading] = useState(canManageSystemTheme);
   const [modeSaving, setModeSaving] = useState<SystemThemeMode | null>(null);
   const [modeError, setModeError] = useState(false);
 
   useEffect(() => {
+    setSavedMode(systemThemeMode);
+  }, [systemThemeMode]);
+
+  useEffect(() => {
+    if (!canManageSystemTheme) {
+      setModeLoading(false);
+      return;
+    }
     let active = true;
     getSystemSettings(["theme_mode"]).then(({ data, error }) => {
       if (!active) return;
@@ -39,7 +50,7 @@ export function AppearanceSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [canManageSystemTheme]);
 
   const selectSystemTheme = async (mode: SystemThemeMode) => {
     if (modeSaving || modeLoading || mode === savedMode) return;
@@ -73,30 +84,32 @@ export function AppearanceSettings() {
 
   return (
     <div className="w-full space-y-5">
-      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <fieldset disabled={modeLoading || modeSaving !== null} aria-busy={modeLoading || modeSaving !== null}>
-          <legend className="text-base font-semibold text-foreground">{tx("System Theme")}</legend>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            {SYSTEM_THEME_OPTIONS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => selectSystemTheme(option.key)}
-                aria-pressed={savedMode === option.key}
-                className={optionClass(savedMode === option.key)}
-              >
-                <i aria-hidden="true" className={`${option.icon} text-xl`} />
-                {tx(option.label)}
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {tx(SYSTEM_THEME_OPTIONS.find((option) => option.key === savedMode)?.desc ?? SYSTEM_THEME_OPTIONS[0].desc)}
-          </p>
-          {modeSaving && <p role="status" className="mt-2 text-sm text-muted-foreground">{tx("Saving...")}</p>}
-          {modeError && <p role="alert" className="mt-2 text-sm text-destructive">{tx("Theme preference could not be saved. Please try again.")}</p>}
-        </fieldset>
-      </section>
+      {canManageSystemTheme && (
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <fieldset disabled={modeLoading || modeSaving !== null} aria-busy={modeLoading || modeSaving !== null}>
+            <legend className="text-base font-semibold text-foreground">{tx("System Theme")}</legend>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {SYSTEM_THEME_OPTIONS.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => selectSystemTheme(option.key)}
+                  aria-pressed={savedMode === option.key}
+                  className={optionClass(savedMode === option.key)}
+                >
+                  <i aria-hidden="true" className={`${option.icon} text-xl`} />
+                  {tx(option.label)}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {tx(SYSTEM_THEME_OPTIONS.find((option) => option.key === savedMode)?.desc ?? SYSTEM_THEME_OPTIONS[0].desc)}
+            </p>
+            {modeSaving && <p role="status" className="mt-2 text-sm text-muted-foreground">{tx("Saving...")}</p>}
+            {modeError && <p role="alert" className="mt-2 text-sm text-destructive">{tx("Theme preference could not be saved. Please try again.")}</p>}
+          </fieldset>
+        </section>
+      )}
 
       {savedMode === "both" && (
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">

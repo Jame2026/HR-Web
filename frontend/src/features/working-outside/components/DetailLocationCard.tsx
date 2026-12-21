@@ -40,13 +40,13 @@ function LocationCardItem({
       <div className="flex items-start gap-2">
         <i className={`${pinIconClass} text-sm mt-0.5 shrink-0`} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-foreground">
+          <p className="text-[12.5px] font-semibold text-foreground sm:text-xs">
             {$ui(label)}
           </p>
           <p
             title={addressText}
             className={cn(
-              "text-[11px] mt-0.5 line-clamp-2 break-words text-muted-foreground",
+              "text-[12.5px] mt-0.5 line-clamp-2 break-words text-muted-foreground sm:text-xs",
               !hasCoords && "font-medium",
             )}
           >
@@ -92,9 +92,9 @@ export function DetailLocationCard({
   const $ui = useAppUiText();
   return (
     <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-border">
-        <i className="ri-map-pin-line text-primary dark:text-blue-400 text-xs" />
-        <h3 className="wo-detail-heading text-[11px] font-bold text-foreground sm:text-xs">{$ui("Location Information")}</h3>
+      <div className="flex items-center gap-1.5 px-3.5 py-2.5 border-b border-border">
+        <i className="ri-map-pin-line text-primary dark:text-blue-400 text-sm" />
+        <h3 className="wo-detail-heading text-[13px] font-semibold text-foreground sm:font-bold">{$ui("Location Information")}</h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 [&>*]:min-w-0">

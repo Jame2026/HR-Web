@@ -94,16 +94,16 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
   ];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5 dark:border-slate-800 sm:pb-3">
-        <h2 className="wo-detail-heading text-[11px] font-bold uppercase tracking-wide text-[#4a91b8] dark:text-sky-400 sm:text-xs">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+        <h2 className="wo-detail-heading text-xs font-bold uppercase tracking-wider text-[#4a91b8] dark:text-sky-400 sm:text-[13px]">
           {$ui("Employee Info")}
         </h2>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-slate-50/70 p-2.5 dark:bg-slate-800/40 sm:mt-5 sm:p-5 md:gap-6">
+      <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:mt-5 sm:p-5 md:gap-6">
         <div className="flex shrink-0 flex-col items-center justify-center gap-2 md:w-60 md:self-stretch md:gap-3 md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
             {showAvatar ? (
               <img
                 src={avatarUrl as string}
@@ -121,7 +121,7 @@ export const OutsideWorkEmployeeCard = memo(function OutsideWorkEmployeeCard({
         </div>
 
         <div className="min-w-0 flex-1 md:pl-1">
-          <h3 className="wo-detail-heading break-words text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-lg md:mb-5">
+          <h3 className="wo-detail-heading break-words text-[15px] font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-lg sm:font-bold md:mb-5">
             {empName}
           </h3>
           <dl className="mt-1 hidden grid-cols-1 gap-x-8 gap-y-5 sm:mt-5 sm:grid sm:grid-cols-2 md:mt-0 lg:grid-cols-3">

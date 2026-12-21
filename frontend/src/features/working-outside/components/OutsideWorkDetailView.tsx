@@ -100,23 +100,23 @@ export function OutsideWorkDetailView({
 
       <OutsideWorkEmployeeCard key={record.id} record={record} />
 
-      <section className="rounded-2xl border border-border bg-card p-3.5 shadow-sm sm:p-6">
-        <h2 className="wo-detail-heading border-b border-border pb-2.5 text-[11px] font-bold uppercase tracking-wide text-info sm:pb-3 sm:text-xs">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+        <h2 className="wo-detail-heading border-b border-border pb-3 text-xs font-bold uppercase tracking-wider text-info sm:text-[13px]">
           {$ui("WORKING OUTSIDE INFO")}
         </h2>
-        <dl className="mt-2.5 text-[11.5px] leading-relaxed sm:mt-3 sm:text-xs">
+        <dl className="mt-3 leading-relaxed sm:text-[13px]">
           {rows.map((row) => (
-            <div key={row.label} className="grid grid-cols-[105px_minmax(0,1fr)] gap-x-3 py-1.5 sm:grid-cols-[minmax(180px,25%)_minmax(0,1fr)] sm:gap-x-4 sm:py-2">
-              <dt className="font-medium text-slate-600 dark:text-slate-300">{row.label}</dt>
-              <dd className={`min-w-0 break-words text-slate-700 dark:text-slate-200${row.pre ? " whitespace-pre-wrap" : ""}`}>
+            <div key={row.label} className="grid grid-cols-[115px_minmax(0,1fr)] gap-x-4 py-2 sm:grid-cols-[minmax(180px,25%)_minmax(0,1fr)] sm:py-2.5">
+              <dt className="text-[13px] font-medium text-slate-600 dark:text-slate-300 sm:text-xs">{row.label}</dt>
+              <dd className={`min-w-0 break-words text-[13.5px] text-slate-700 dark:text-slate-200 sm:text-[13px]${row.pre ? " whitespace-pre-wrap" : ""}`}>
                 {row.value}
               </dd>
             </div>
           ))}
-          <div className="grid grid-cols-[105px_minmax(0,1fr)] gap-x-3 py-1.5 sm:grid-cols-[minmax(180px,25%)_minmax(0,1fr)] sm:gap-x-4 sm:py-2">
-            <dt className="font-medium text-slate-600 dark:text-slate-300">{$ui("Status")}</dt>
+          <div className="grid grid-cols-[115px_minmax(0,1fr)] gap-x-4 py-2 sm:grid-cols-[minmax(180px,25%)_minmax(0,1fr)] sm:py-2.5">
+            <dt className="text-[13px] font-medium text-slate-600 dark:text-slate-300 sm:text-xs">{$ui("Status")}</dt>
             <dd className="min-w-0 break-words">
-              <span className={`px-2.5 py-0.5 ${statusClass} text-white text-[10.5px] font-semibold rounded-xs shadow-2xs inline-block sm:px-3 sm:py-1 sm:text-[11px]`}>
+              <span className={`px-3 py-1 ${statusClass} text-white text-[11px] font-semibold rounded-xs shadow-2xs inline-block`}>
                 {$ui(statusText)}
               </span>
             </dd>
@@ -124,8 +124,8 @@ export function OutsideWorkDetailView({
         </dl>
       </section>
 
-      <div className="space-y-2.5 sm:space-y-3">
-        <h2 className="wo-detail-heading text-[11px] font-bold text-[#4a91b8] uppercase tracking-wider dark:text-sky-400 sm:text-xs">{$ui("LOCATION INFO")}</h2>
+      <div className="space-y-3">
+        <h2 className="wo-detail-heading text-xs font-bold text-[#4a91b8] uppercase tracking-wider dark:text-sky-400 sm:text-[13px]">{$ui("LOCATION INFO")}</h2>
         <DetailLocationCard
           checkInAddress={record.work_address}
           checkInLat={checkInLat}
@@ -136,8 +136,8 @@ export function OutsideWorkDetailView({
         />
       </div>
 
-      <div className="space-y-2.5 sm:space-y-3">
-        <h2 className="wo-detail-heading text-[11px] font-bold text-[#4a91b8] uppercase tracking-wider dark:text-sky-400 sm:text-xs">{$ui("ATTACHMENT INFO")}</h2>
+      <div className="space-y-3">
+        <h2 className="wo-detail-heading text-xs font-bold text-[#4a91b8] uppercase tracking-wider dark:text-sky-400 sm:text-[13px]">{$ui("ATTACHMENT INFO")}</h2>
         <DetailMediaCard mediaList={mediaList} onOpenLightbox={onOpenLightbox} />
       </div>
       </div>
