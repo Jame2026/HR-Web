@@ -238,6 +238,17 @@ export function useCreateMissionForm() {
     }
   };
 
+  const handleTotalDaysChange = (days: number) => {
+    setTotalDays(days);
+    if (!fromDate || !Number.isInteger(days) || days < 1 || days > 365) return;
+
+    // From Date counts as day one. Keep date-only values in UTC throughout.
+    const end = new Date(fromDate);
+    if (Number.isNaN(end.getTime())) return;
+    end.setUTCDate(end.getUTCDate() + days - 1);
+    setToDate(end.toISOString().slice(0, 10));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalEmpId = !isWorkingOutside && isSelfMode ? myEmployee?.id : selectedEmpId || myEmployee?.id;
@@ -340,7 +351,7 @@ export function useCreateMissionForm() {
     fromDate,
     toDate,
     totalDays,
-    setTotalDays,
+    setTotalDays: handleTotalDaysChange,
     detail,
     setDetail,
     remark,
