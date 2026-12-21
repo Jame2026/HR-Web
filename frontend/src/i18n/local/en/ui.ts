@@ -3728,6 +3728,7 @@ export default {
   "ui.Device Serial (SN) *": "Device Serial (SN) *",
   "ui.e.g. BKT98327401": "e.g. BKT98327401",
   "ui.Assigned BU Site": "Assigned BU Site",
+  "ui.Assign BU": "Assign BU",
   "ui.Connection method": "Connection method",
   "ui.Cloud ADMS / Push": "Cloud ADMS / Push",
   "ui.Recommended for devices at any BU or remote site.": "Recommended for devices at any BU or remote site.",

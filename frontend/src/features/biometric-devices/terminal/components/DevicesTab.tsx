@@ -10,7 +10,7 @@ interface DevicesTabProps {
   selectedBranchId?: string;
   setSelectedBranchId?: (id: string) => void;
   onOpenAddDevice: () => void;
-  onOpenEditDevice: (device: TerminalDevice) => void;
+  onOpenEditDevice: (device: TerminalDevice, mode?: "edit" | "assign") => void;
   onDeleteDevice: (device: TerminalDevice) => void;
   onTestPing: (device: TerminalDevice) => void;
   onSyncEmployees: (device: TerminalDevice) => void;
@@ -406,7 +406,7 @@ export function DevicesTab({
                 </tr>
               ) : (
                 paginatedDevices.map((device) => {
-                  const buName = device.branches?.name || device.work_locations?.name || "—";
+                  const buName = device.branches?.name || $ui("Unassigned");
                   const siteName = device.work_locations?.name;
                   const connectionBadge = device.device_ip ? "TCP/IP" : "Cloud ADMS";
                   const brand = "ZK";
@@ -422,10 +422,21 @@ export function DevicesTab({
                     >
                       {/* BU */}
                       <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
-                        <p className="font-normal">{buName}</p>
-                        {siteName && siteName !== buName && (
-                          <p className="text-[10px] text-muted-foreground">{siteName}</p>
-                        )}
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <p>{buName}</p>
+                            {siteName && <p className="text-[10px] text-muted-foreground">{siteName}</p>}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenEditDevice(device, "assign")}
+                            aria-label={`${$ui("Assign BU")} ${device.device_name}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                          >
+                            <i aria-hidden="true" className="ri-building-4-line" />
+                            {$ui("Assign BU")}
+                          </button>
+                        </div>
                       </td>
 
                       {/* Device Name + Badges */}

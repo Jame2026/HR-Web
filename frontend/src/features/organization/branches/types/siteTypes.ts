@@ -95,6 +95,7 @@ export interface BiometricDevice {
 }
 
 export interface BiometricDeviceFormState {
+  branch_id?: string;
   device_name: string;
   device_serial: string;
   device_ip: string;

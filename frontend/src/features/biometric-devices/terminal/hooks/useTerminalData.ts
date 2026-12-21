@@ -35,7 +35,7 @@ export function useTerminalData() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Modals & action states
-  const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
+  const [deviceMode, setDeviceMode] = useState<"edit" | "assign" | null>(null);
   const [editingDevice, setEditingDevice] = useState<TerminalDevice | null>(null);
   const [savingDevice, setSavingDevice] = useState(false);
   const [testingPingId, setTestingPingId] = useState<string | null>(null);
@@ -156,16 +156,16 @@ export function useTerminalData() {
   // Device Modal handlers
   const openAddDevice = useCallback(() => {
     setEditingDevice(null);
-    setIsDeviceModalOpen(true);
+    setDeviceMode("edit");
   }, []);
 
-  const openEditDevice = useCallback((device: TerminalDevice) => {
+  const openEditDevice = useCallback((device: TerminalDevice, mode: "edit" | "assign" = "edit") => {
     setEditingDevice(device);
-    setIsDeviceModalOpen(true);
+    setDeviceMode(mode);
   }, []);
 
   const closeDeviceModal = useCallback(() => {
-    setIsDeviceModalOpen(false);
+    setDeviceMode(null);
     setEditingDevice(null);
   }, []);
 
@@ -237,11 +237,21 @@ export function useTerminalData() {
   };
 
   const handleSaveDevice = async (form: BiometricDeviceFormState) => {
+    if (!branches.some(branch => branch.id === form.branch_id)) {
+      toast(appUiText("Required fields"), appUiText("Select Business Unit"), "error");
+      return;
+    }
+    if (form.work_location_id && !locations.some(site => site.id === form.work_location_id && site.branch_id === form.branch_id)) {
+      toast(appUiText("Required fields"), appUiText("Select Site"), "error");
+      return;
+    }
     setSavingDevice(true);
-    const targetBranchId = (form as any).branch_id || (selectedBranchId !== "all" ? selectedBranchId : branches[0]?.id) || null;
-    const payload = {
-      branch_id: targetBranchId,
+    const assignment = {
+      branch_id: form.branch_id,
       work_location_id: form.work_location_id || null,
+    };
+    const payload = {
+      ...assignment,
       device_name: form.device_name.trim(),
       device_serial: form.device_serial.trim(),
       device_ip: form.device_ip.trim() || null,
@@ -251,13 +261,14 @@ export function useTerminalData() {
 
     try {
       if (editingDevice) {
-        await api.put(`/attendance/terminal/devices/${editingDevice.id}`, payload);
+        await api.put(`/attendance/terminal/devices/${editingDevice.id}`, deviceMode === "assign" ? assignment : payload);
         toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" updated", { value0: (form.device_name) }), "success");
       } else {
         await api.post("/attendance/terminal/devices", payload);
         toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" registered", { value0: (form.device_name) }), "success");
       }
       closeDeviceModal();
+      if (selectedBranchId !== "all" && form.branch_id) setSelectedBranchId(form.branch_id);
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save device";
@@ -455,7 +466,8 @@ export function useTerminalData() {
     setSelectedBranchId,
     searchTerm,
     setSearchTerm,
-    isDeviceModalOpen,
+    isDeviceModalOpen: deviceMode !== null,
+    assignmentOnly: deviceMode === "assign",
     editingDevice,
     savingDevice,
     isLocationModalOpen,

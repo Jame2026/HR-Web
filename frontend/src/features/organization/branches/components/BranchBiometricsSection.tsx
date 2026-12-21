@@ -36,7 +36,7 @@ export const BranchBiometricsSection = memo(function BranchBiometricsSection({
   const { sites } = useWorkSites(branchId);
 
   return (
-    <div className="p-5 border-b border-border">
+    <div className="p-5 md:pr-14 border-b border-border">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
           <i className="ri-fingerprint-line" />{$ui("Biometric Machines")}{devices.length > 0 && (

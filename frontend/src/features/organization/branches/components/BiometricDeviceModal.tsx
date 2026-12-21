@@ -6,9 +6,12 @@ import type { BiometricDevice, BiometricDeviceFormState, WorkSite } from "../typ
 
 interface BiometricDeviceModalProps {
   isOpen: boolean;
+  assignmentOnly?: boolean;
   editingDevice: BiometricDevice | null;
   sites: WorkSite[];
   branchName?: string;
+  branches?: ReadonlyArray<{ id: string; name: string }>;
+  defaultBranchId?: string;
   saving: boolean;
   onClose: () => void;
   onSubmit: (form: BiometricDeviceFormState) => void;
@@ -16,9 +19,12 @@ interface BiometricDeviceModalProps {
 
 export const BiometricDeviceModal = memo(function BiometricDeviceModal({
   isOpen,
+  assignmentOnly = false,
   editingDevice,
   sites,
   branchName,
+  branches,
+  defaultBranchId = "",
   saving,
   onClose,
   onSubmit,
@@ -34,6 +40,11 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
     work_location_id: "",
   });
 
+  const branchNames = new Map(branches?.map(branch => [branch.id, branch.name]));
+  const availableSites = branches
+    ? sites.filter(site => branchNames.has(site.branch_id) && (!form.branch_id || site.branch_id === form.branch_id))
+    : sites;
+  const selectedBranchName = branchNames.get(form.branch_id ?? "");
   const cloudServerIp = "hrsystem.opssolution.tech";
   const cloudServerPort = "443";
 
@@ -41,6 +52,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
     if (editingDevice) {
       setConnectionType(editingDevice.device_ip ? "local" : "cloud");
       setForm({
+        branch_id: sites.find(site => site.id === editingDevice.work_location_id)?.branch_id || editingDevice.branch_id || "",
         device_name: editingDevice.device_name || "",
         device_serial: editingDevice.device_serial || "",
         device_ip: editingDevice.device_ip || "192.168.1.201",
@@ -56,10 +68,11 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
         device_ip: "",
         device_port: "4370",
         device_model: "ZKTeco K40 / SilkBio",
-        work_location_id: sites[0]?.id || "",
+        branch_id: defaultBranchId,
+        work_location_id: branches ? "" : sites[0]?.id || "",
       });
     }
-  }, [editingDevice, isOpen, sites]);
+  }, [editingDevice, isOpen, sites, branches, defaultBranchId]);
 
   const handleCopyCloudIp = () => {
     navigator.clipboard.writeText(cloudServerIp);
@@ -68,7 +81,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.device_name.trim() || !form.device_serial.trim()) {
+    if (!assignmentOnly && (!form.device_name.trim() || !form.device_serial.trim())) {
       toast(appUiText("Required fields"), appUiText("Please enter device name and serial number."), "error");
       return;
     }
@@ -76,6 +89,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
   };
 
   if (!isOpen) return null;
+  const deviceTitle = editingDevice ? $ui("Edit Connected Device") : $ui("Connect Fingerprint Machine");
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
@@ -90,9 +104,11 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             </div>
             <div>
               <h2 className="text-[15px] font-bold text-foreground">
-                {editingDevice ? $ui("Edit Connected Device") : $ui("Connect Fingerprint Machine")}
+                {assignmentOnly ? $ui("Assign BU") : deviceTitle}
               </h2>
-              <p className="text-[11px] text-muted-foreground">{$ui("Set up a terminal for")}{" "}{branchName || $ui("this business unit")}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {assignmentOnly ? editingDevice?.device_name : `${$ui("Set up a terminal for")} ${branchName || selectedBranchName || $ui("this business unit")}`}
+              </p>
             </div>
           </div>
           <button
@@ -106,7 +122,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
 
         <div className="p-5 space-y-4 overflow-y-auto">
           {/* Device Name & Serial */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <fieldset disabled={assignmentOnly} className={assignmentOnly ? "hidden" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
             <div>
               <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Device Name *")}</label>
               <input
@@ -129,23 +145,42 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
                 className="w-full px-3 py-2 border border-border rounded-lg text-xs focus:outline-none focus:border-primary"
               />
             </div>
-          </div>
+          </fieldset>
 
-          {/* Assigned Branch Site */}
+          {branches && (
+            <label className="block text-[11px] font-semibold text-foreground">
+              {$ui("Business Unit")} *
+              <select
+                required
+                value={form.branch_id ?? ""}
+                onChange={e => setForm({ ...form, branch_id: e.target.value, work_location_id: "" })}
+                className="mt-1 w-full px-3 py-2 border border-border rounded-lg text-xs font-normal focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="">{$ui("Select Business Unit")}</option>
+                {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+              </select>
+            </label>
+          )}
+
           <div>
-            <label className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Assigned BU Site")}</label>
+            <label htmlFor="device-site" className="block text-[11px] font-semibold text-foreground mb-1">{$ui("Assigned BU Site")}</label>
             <select
+              id="device-site"
               value={form.work_location_id}
-              onChange={(e) => setForm({ ...form, work_location_id: e.target.value })}
+              onChange={(e) => {
+                const site = availableSites.find(item => item.id === e.target.value);
+                setForm({ ...form, work_location_id: e.target.value, branch_id: site?.branch_id || form.branch_id });
+              }}
               className="w-full px-3 py-2 border border-border rounded-lg text-xs focus:outline-none focus:border-primary cursor-pointer"
             >
               <option value="">{branchName || $ui("Main BU Location")}</option>
-              {sites.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+              {availableSites.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}{branches && !form.branch_id ? ` — ${branchNames.get(s.branch_id)}` : ""}</option>
               ))}
             </select>
           </div>
 
+          <fieldset disabled={assignmentOnly} className={assignmentOnly ? "hidden" : "min-w-0 space-y-4"}>
           <div className="border-t border-border pt-4">
             <label className="mb-2 block text-[11px] font-semibold text-foreground">{$ui("Connection method")}</label>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -208,6 +243,7 @@ export const BiometricDeviceModal = memo(function BiometricDeviceModal({
             </div>
           </div>
           )}
+          </fieldset>
         </div>
 
         <div className="flex gap-2.5 p-5 border-t border-border shrink-0">

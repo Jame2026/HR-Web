@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type MouseEvent } from "react";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { resolveStorageImage } from "@/hooks/useStorageImage";
 import {
@@ -81,6 +81,30 @@ const KIND_STYLES: Record<AttachmentKind, { icon: string; tone: string; label: s
   },
 };
 
+function AttachmentIcon({ kind, fileName, viewLabel, onClick }: Readonly<{
+  kind: AttachmentKind;
+  fileName: string;
+  viewLabel: string;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+}>) {
+  const style = KIND_STYLES[kind];
+  const iconClass = `flex size-8 shrink-0 items-center justify-center rounded border ${style.tone}`;
+  const icon = <i aria-hidden="true" className={`${style.icon} text-sm`} />;
+  if (!onClick) return <span className={iconClass}>{icon}</span>;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={viewLabel}
+      aria-label={`${viewLabel} ${style.label}: ${fileName}`}
+      className={`${iconClass} cursor-pointer hover:border-current`}
+    >
+      {icon}
+    </button>
+  );
+}
+
 export const AttachmentRow = memo(function AttachmentRow({
   name,
   url,
@@ -106,23 +130,23 @@ export const AttachmentRow = memo(function AttachmentRow({
 
   const cardOpens = clickable && !!view;
 
+  function handleView(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    view?.();
+  }
+
   return (
     <div
       onClick={cardOpens ? view : undefined}
       className={`flex items-center gap-2.5 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs transition-colors hover:border-input dark:hover:border-slate-600 ${cardOpens ? "cursor-pointer hover:bg-accent" : ""}`}
     >
-      <span
-        aria-hidden="true"
-        className={`flex size-8 shrink-0 items-center justify-center rounded border ${style.tone}`}
-      >
-        <i className={`${style.icon} text-sm`} />
-      </span>
+      <AttachmentIcon kind={kind} fileName={fileName} viewLabel={viewLabel} onClick={view && handleView} />
 
       <div className="min-w-0 flex-1">
         {view ? (
           <button
             type="button"
-            onClick={(event) => { event.stopPropagation(); view(); }}
+            onClick={handleView}
             title={fileName}
             className="block w-full cursor-pointer truncate text-left font-medium text-foreground hover:text-primary hover:underline"
           >
@@ -143,7 +167,7 @@ export const AttachmentRow = memo(function AttachmentRow({
         {view ? (
           <button
             type="button"
-            onClick={(event) => { event.stopPropagation(); view(); }}
+            onClick={handleView}
             title={viewLabel}
             aria-label={`${viewLabel}: ${fileName}`}
             className="inline-flex cursor-pointer items-center gap-1 rounded border border-sky-300 bg-white px-2 py-1 text-[11px] font-bold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-700 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-sky-950/40"

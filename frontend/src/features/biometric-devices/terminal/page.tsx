@@ -36,7 +36,7 @@ export default function TerminalPage() {
   const {
     loading, devices, locations, employees, filteredEmployees, branches,
     commands, migrationLogs, selectedBranchId, setSelectedBranchId, searchTerm,
-    setSearchTerm, isDeviceModalOpen, editingDevice, savingDevice,
+    setSearchTerm, isDeviceModalOpen, assignmentOnly, editingDevice, savingDevice,
     isLocationModalOpen, editingLocation, savingLocation, testingPingId,
     syncingDeviceId, migrating, workSitesForModal, openAddDevice, openEditDevice,
     closeDeviceModal, openAddLocation, openEditLocation, closeLocationModal,
@@ -122,8 +122,9 @@ export default function TerminalPage() {
       )}
 
       <BiometricDeviceModal
+        assignmentOnly={assignmentOnly}
         isOpen={isDeviceModalOpen} editingDevice={editingDeviceForModal} sites={workSitesForModal}
-        branchName={selectedBranchId !== "all" ? branches.find((b) => b.id === selectedBranchId)?.name : undefined}
+        branches={branches} defaultBranchId={selectedBranchId === "all" ? "" : selectedBranchId}
         saving={savingDevice} onClose={closeDeviceModal} onSubmit={handleSaveDevice}
       />
       <ClockLocationModal
