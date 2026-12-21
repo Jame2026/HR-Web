@@ -127,9 +127,11 @@ export const CreateMissionBasicInfoSection: React.FC<CreateMissionBasicInfoSecti
         <FieldRow label={$ui("Total Days")}>
           <input
             type="number"
+            required
             min={1}
-            value={totalDays}
-            onChange={(e) => setTotalDays(Math.max(1, parseInt(e.target.value) || 1))}
+            max={365}
+            value={totalDays || ""}
+            onChange={(e) => setTotalDays(Number(e.target.value))}
             className={`${INPUT} sm:max-w-[10rem]`}
           />
         </FieldRow>
