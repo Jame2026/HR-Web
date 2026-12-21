@@ -1,5 +1,12 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import type { TerminalDevice, BiometricDeviceCommand } from "../types";
 
 interface DevicesTabProps {
@@ -68,9 +75,8 @@ export function DevicesTab({
   const [sortField, setSortField] = useState<SortField>("device_name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
-  // Top action dropdown & row gear menus
+  // Top action dropdown
   const [topActionMenuOpen, setTopActionMenuOpen] = useState(false);
-  const [openRowActionId, setOpenRowActionId] = useState<string | null>(null);
   const [showCommandsQueue, setShowCommandsQueue] = useState(false);
 
   // Pagination
@@ -78,16 +84,12 @@ export function DevicesTab({
   const pageSize = 15;
 
   const topActionRef = useRef<HTMLDivElement>(null);
-  const rowActionRef = useRef<HTMLDivElement>(null);
 
   // Close menus on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (topActionRef.current && !topActionRef.current.contains(event.target as Node)) {
         setTopActionMenuOpen(false);
-      }
-      if (rowActionRef.current && !rowActionRef.current.contains(event.target as Node)) {
-        setOpenRowActionId(null);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -334,7 +336,7 @@ export function DevicesTab({
       </div>
 
       {/* 3. Devices Data Table */}
-      <div className="bg-card rounded border border-border shadow-2xs overflow-hidden" ref={rowActionRef}>
+      <div className="bg-card rounded border border-border shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
@@ -411,7 +413,6 @@ export function DevicesTab({
                   const connectionBadge = device.device_ip ? "TCP/IP" : "Cloud ADMS";
                   const brand = "ZK";
                   const isActive = device.status === "online" || device.status === "active";
-                  const isRowMenuOpen = openRowActionId === device.id;
                   const isPinging = testingPingId === device.id;
                   const isSyncing = syncingDeviceId === device.id;
 
@@ -481,75 +482,52 @@ export function DevicesTab({
                       </td>
 
                       {/* Gear Dropdown Action */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap relative">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenRowActionId(isRowMenuOpen ? null : device.id)
-                          }
-                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-sky-300 dark:border-sky-700 text-primary dark:text-sky-400 bg-card hover:bg-sky-50 dark:hover:bg-slate-800 rounded text-xs cursor-pointer shadow-2xs select-none transition-colors"
-                          title={$ui("Actions")}
-                        >
-                          <i className="ri-settings-3-line text-xs" />
-                          <i className="ri-arrow-down-s-line text-xs" />
-                        </button>
-
-                        {/* Action Menu */}
-                        {isRowMenuOpen && (
-                          <div className="absolute right-4 top-10 w-44 bg-card border border-border rounded-lg shadow-xl py-1 z-50 text-left animate-in fade-in zoom-in-95 duration-100">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              onClick={() => {
-                                setOpenRowActionId(null);
-                                onOpenEditDevice(device);
-                              }}
-                              className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 border border-sky-300 dark:border-sky-700 text-primary dark:text-sky-400 bg-card hover:bg-sky-50 dark:hover:bg-slate-800 rounded text-xs cursor-pointer shadow-2xs select-none transition-colors"
+                              title={$ui("Actions")}
+                            >
+                              <i className="ri-settings-3-line text-xs" />
+                              <i className="ri-arrow-down-s-line text-xs" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" sideOffset={6} className="w-44 p-1 z-50">
+                            <DropdownMenuItem
+                              onSelect={() => onOpenEditDevice(device)}
+                              className="min-h-0 px-3 py-1.5 text-xs gap-2 cursor-pointer"
                             >
                               <i className="ri-edit-line text-sm text-primary" />
                               <span>{$ui("Edit Device")}</span>
-                            </button>
-
-                            <button
-                              type="button"
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
                               disabled={isPinging}
-                              onClick={() => {
-                                setOpenRowActionId(null);
-                                onTestPing(device);
-                              }}
-                              className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                              onSelect={() => onTestPing(device)}
+                              className="min-h-0 px-3 py-1.5 text-xs gap-2 cursor-pointer"
                             >
                               <i className="ri-wifi-line text-sm text-emerald-600" />
                               <span>{isPinging ? $ui("Testing...") : $ui("Test Connection")}</span>
-                            </button>
-
-                            <button
-                              type="button"
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
                               disabled={isSyncing}
-                              onClick={() => {
-                                setOpenRowActionId(null);
-                                onSyncEmployees(device);
-                              }}
-                              className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                              onSelect={() => onSyncEmployees(device)}
+                              className="min-h-0 px-3 py-1.5 text-xs gap-2 cursor-pointer"
                             >
                               <i className="ri-user-shared-line text-sm text-purple-600" />
                               <span>{isSyncing ? $ui("Syncing...") : $ui("Sync Users")}</span>
-                            </button>
-
-                            <div className="my-1 border-t border-border" />
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenRowActionId(null);
-                                onDeleteDevice(device);
-                              }}
-                              className="w-full px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer"
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onSelect={() => onDeleteDevice(device)}
+                              className="min-h-0 px-3 py-1.5 text-xs gap-2 text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40 cursor-pointer"
                             >
                               <i className="ri-delete-bin-line text-sm" />
                               <span>{$ui("Delete Device")}</span>
-                            </button>
-                          </div>
-                        )}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
