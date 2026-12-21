@@ -8,7 +8,7 @@ import type { MissionRecord } from "../../types";
 const actions = {
   approve: { label: "Approve", prompt: "Do you want to approve the mission for {{name}}?", fieldLabel: "Reason for Approval" },
   reject: { label: "Reject", prompt: "Reject the mission for {{name}} and record why it was denied.", fieldLabel: "Reason for Rejection" },
-  void: { label: "Void", prompt: "Void the mission for {{name}}. It will remain in the list as Rejected.", fieldLabel: "Reason for Voiding" },
+  void: { label: "Void", prompt: "Void the mission for {{name}}. It will remain in the list as Voided.", fieldLabel: "Reason for Voiding" },
   delete: { label: "Delete", prompt: "Delete the mission for {{name}}? It moves to the Recycle Bin with its status kept, so restoring it brings it back as it was.", fieldLabel: "Reason for Deleting" },
 } as const;
 

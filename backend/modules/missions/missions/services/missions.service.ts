@@ -311,17 +311,12 @@ export class MissionsService {
     return redactOneEmployeePay(req, serializeMission(updated));
   }
 
-  /**
-   * Voids a mission. Missions have no Cancelled status, so a void is recorded as a rejection with its reason.
-   * - Waiting for approval: only an approver of the waiting step (or a CC) may void it, as on Time Request;
-   *   the approval is closed as rejected and the requester is told.
-   * - Approved, or an older mission without approval: anyone who may edit the mission may void it; the status
-   *   becomes Rejected and the reason goes to the audit log.
-   */
+  /** Reviewers void pending missions. Managers can void completed or recorded missions. */
   async voidMission(req: Request, id: string, remark: string) {
     const { mission, owner } = await loadMission(id);
     const access = await getRequestAccess(req, 'missions');
     if (mission.status !== MissionStatus.PendingApproval) assertMissionManager(access, owner.branchId);
+    if (mission.status === MissionStatus.Voided) throw new ConflictError('This mission is already voided');
     if (mission.status === MissionStatus.Cancelled) throw new ConflictError('This mission is already cancelled');
     if (mission.status === MissionStatus.Rejected) throw new ConflictError('This mission is already rejected');
     const actor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
@@ -334,8 +329,8 @@ export class MissionsService {
         if (!getApprovalDecisionRole(flow, state.snapshot, state.stage, actor)) {
           throw new ForbiddenError('Only an approver of this mission can void it');
         }
-        // Voiding the main employee (whose approval the team follows) rejects the whole mission. Voiding a team
-        // member, or one employee of an older mission while others still wait, rejects only that record.
+        // Voiding the main employee (whose approval the team follows) voids the whole mission. Voiding a team
+        // member, or one employee of an older mission while others still wait, voids only that record.
         const team = await findMissionTeam(tx, mission.id);
         const othersWaiting = team.filter(row => row.id !== mission.id && !row.deleted_at && row.status === MissionStatus.PendingApproval);
         const withOwnApproval = new Set((await tx.approval_instances.findMany({
@@ -343,26 +338,26 @@ export class MissionsService {
         })).map(row => row.request_id));
         const followers = othersWaiting.filter(row => !withOwnApproval.has(row.id));
         if (!othersWaiting.length || (flow.request_id === mission.id && followers.length > 0)) {
-          await applyApprovalDecisionToModule(tx, flow, actor, 'reject', `Voided: ${remark}`, actorName);
+          await applyApprovalDecisionToModule(tx, flow, actor, 'cancel', remark, actorName, 'reviewerVoid');
           return;
         }
-        if (flow.request_id === mission.id) await recordApprovalDecision(tx, flow, actor, 'reject', `Voided: ${remark}`);
+        if (flow.request_id === mission.id) await recordApprovalDecision(tx, flow, actor, 'cancel', remark, 'reviewerVoid');
 
       }
       const saved = await tx.missions.updateMany({
         where: { id: mission.id, status: mission.status, deleted_at: null },
-        data: { status: MissionStatus.Rejected, updated_at: new Date() },
+        data: { status: MissionStatus.Voided, updated_at: new Date() },
       });
       if (!saved.count) throw new ConflictError('This mission changed. Refresh and try again.');
       await tx.audit_logs.create({ data: {
         // audit_logs only accepts set module names and actions; missions are logged under 'tasks'.
-        module: 'tasks', action: 'rejected', entity_type: 'mission', entity_id: mission.id,
+        module: 'tasks', action: 'updated', entity_type: 'mission', entity_id: mission.id,
         actor_name: actorName, actor_role: req.user?.role || 'Staff', branch_id: mission.branch_id,
         description: `Voided mission "${mission.title}": ${remark}`,
-        metadata: { reason: remark, previous_status: mission.status },
+        metadata: { status: MissionStatus.Voided, reason: remark, previous_status: mission.status },
       } });
     });
-    return { id: mission.id, status: MissionStatus.Rejected };
+    return { id: mission.id, status: MissionStatus.Voided };
   }
 
   /**

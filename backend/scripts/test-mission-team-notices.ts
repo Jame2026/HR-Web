@@ -1,3 +1,4 @@
+import { applyApprovalDecisionToModule } from '../modules/approval-flows/services/approval-module-actions.js';
 import { prepareRequestApproval } from '../modules/approval-flows/services/approval-request-start.js';
 // Run with backend/node_modules/.bin/tsx --test backend/scripts/test-mission-team-notices.ts
 import assert from 'node:assert/strict';
@@ -148,6 +149,21 @@ for (const status of ['pending', 'approved', 'rejected', 'cancelled'] as const) 
     }
   });
 }
+
+test('reviewer void marks the mission and team as voided', async () => {
+  const { tx, lead, stored } = fixture();
+  const actor = { userId: 'manager', employeeId: randomUUID() };
+  const instance = {
+    module: 'mission', request_id: lead.id, employee_id: lead.employee_id, status: 'pending', requester_user_ids: [],
+    decisions: [], version: 0, flow_snapshot: { name: 'Mission', stages: [
+      { number: 1, mode: 'OR', groups: [[{ employeeId: actor.employeeId, userIds: [actor.userId], name: 'Manager' }]] },
+    ] },
+  } as unknown as approval_instances;
+  await applyApprovalDecisionToModule(tx, instance, actor, 'cancel', 'Duplicate', 'Manager', 'reviewerVoid');
+  for (const row of stored) assert.equal(row.status, 'voided');
+  const view = await readMissionTeamNotice(tx, lead.id, 'manager');
+  assert.deepEqual(view.team.map(row => row.status), ['voided', 'voided']);
+});
 
 test('identical submissions generate distinct group IDs', async () => {
   const { tx, stored } = fixture();

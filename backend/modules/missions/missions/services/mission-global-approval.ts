@@ -184,7 +184,7 @@ export async function startApprovalForExistingMission(tx: Tx, missionId: string)
  * result and a note naming whose approval decided it. Deleted records
  * follow too, so a restore brings them back with the mission's status. Refused when the decided record is deleted.
  */
-export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalResult, actor: Actor, remark: string) {
+export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalResult, actor: Actor, remark: string, reviewerVoid = false) {
   const record = await tx.missions.findUnique({ where: { id }, select: { id: true, deleted_at: true, employee_id: true } });
   if (!record) throw new ConflictError('Mission not found');
   if (record.deleted_at) throw new ConflictError('This mission was deleted. Restore it from the Recycle Bin to decide it.');
@@ -192,7 +192,7 @@ export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalR
   const waiting = team.filter((row) => row.status === MissionStatus.PendingApproval);
   if (!waiting.some((row) => row.id === id)) throw new ConflictError('Mission is no longer pending approval');
   if (result.status === 'pending') return MissionStatus.PendingApproval;
-  const status = result.status;
+  const status = reviewerVoid ? MissionStatus.Voided : result.status;
   await tx.missions.updateMany({
     where: { id: { in: waiting.map((row) => row.id) }, status: MissionStatus.PendingApproval },
     data: { status, updated_at: result.at },
@@ -214,7 +214,7 @@ export async function applyMissionApproval(tx: Tx, id: string, result: ApprovalR
     await tx.approval_instances.updateMany({
       where: { id: other.id, version: other.version, status: 'pending' },
       data: {
-        status, current_step: null, completed_at: result.at, version: { increment: 1 },
+        status: result.status, current_step: null, completed_at: result.at, version: { increment: 1 },
         decisions: [...decisions, { step: other.current_step, userId: actor.userId, employeeId: actor.employeeId, action, remark: note, at: result.at.toISOString() }],
       },
     });

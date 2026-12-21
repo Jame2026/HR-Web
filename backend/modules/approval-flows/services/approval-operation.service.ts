@@ -54,11 +54,13 @@ export async function reviewApproval(req: Request, id: string) {
       reviewerProfiles: await loadReviewerProfiles(prisma, instance),
     }),
   };
-  if (['time_request', 'overtime'].includes(instance.module) && instance.status === 'cancelled') {
+  if (['time_request', 'overtime', 'mission'].includes(instance.module) && instance.status === 'cancelled') {
     const query = { where: { id: instance.request_id }, select: { status: true } } as const;
     const request = instance.module === 'overtime'
       ? await prisma.overtime_records.findUnique(query)
-      : await prisma.time_requests.findUnique(query);
+      : instance.module === 'mission'
+        ? await prisma.missions.findUnique(query)
+        : await prisma.time_requests.findUnique(query);
     const voided = request?.status === 'voided' || (instance.module === 'time_request' && request?.status === 'cancelled' &&
       (await legacyTimeRequestVoids([instance.request_id])).has(instance.request_id));
     if (voided) {
