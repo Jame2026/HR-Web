@@ -1,6 +1,6 @@
 import type { approval_instances } from '@prisma/client';
 import { ConflictError } from '../../../utils/http-error.js';
-import { syncTimeRequestAttendance } from '../../attendance/services/time-request-attendance.js';
+import { syncTimeRequestAttendance } from '../../time-requests/services/time-request-attendance.js';
 import { applyLeaveApproval } from '../../leave/services/leave-global-approval.js';
 import { applyAssetApproval } from '../../it-management/assets/services/asset-global-approval.js';
 import { applyMissionApproval } from '../../missions/missions/services/mission-global-approval.js';

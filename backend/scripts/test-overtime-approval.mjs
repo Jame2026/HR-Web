@@ -75,7 +75,7 @@ const db = {
   $transaction: async callback => callback(db),
 };
 globalThis.prisma = db;
-const { overtimeRoutes } = await import('../modules/attendance/routes/overtime.routes.ts');
+const { overtimeRoutes } = await import('../modules/overtime/index.ts');
 const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { errorHandler } = await import('../middleware/error/error.middleware.ts');
 

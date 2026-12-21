@@ -19,43 +19,43 @@ export const updateAccess = jsonRouteHandler(async req => {
 });
 
 export const registerModule = jsonRouteHandler(async req => {
-  const [module] = await config.registerApprovalModules([moduleRegistrationSchema.parse(req.body)]);
+  const [module] = await config.registerApprovalModules([moduleRegistrationSchema.parse(req.body)], req.user!.id);
   return module;
 });
 
 export const registerModules = jsonRouteHandler(req =>
-  config.registerApprovalModules(moduleBatchSchema.parse(req.body)));
+  config.registerApprovalModules(moduleBatchSchema.parse(req.body), req.user!.id));
 
 export const renameModule = jsonRouteHandler(req =>
-  config.renameModule(moduleCode.parse(req.params.code), moduleRenameSchema.parse(req.body).name));
+  config.renameModule(moduleCode.parse(req.params.code), moduleRenameSchema.parse(req.body).name, req.user!.id));
 
-export const removeModule = jsonRouteHandler(req => config.removeModule(moduleCode.parse(req.params.code)));
+export const removeModule = jsonRouteHandler(req => config.removeModule(moduleCode.parse(req.params.code), req.user!.id));
 
 export const employees = jsonRouteHandler(req => repository.searchEmployees(employeeSearchSchema.parse(req.query.search)));
 
 export const createFlow = jsonRouteHandler(req => repository.createFlow(flowSchema.parse(req.body), req.user!.id));
 
 export const updateFlow = jsonRouteHandler(req =>
-  repository.updateFlow(idSchema.parse(req.params.id), flowSchema.parse(req.body)));
+  repository.updateFlow(idSchema.parse(req.params.id), flowSchema.parse(req.body), req.user!.id));
 
 export const updateSteps = jsonRouteHandler(req =>
-  repository.updateSteps(idSchema.parse(req.params.id), stepUpdateSchema.parse(req.body)));
+  repository.updateSteps(idSchema.parse(req.params.id), stepUpdateSchema.parse(req.body), req.user!.id));
 
-export const deleteFlow = jsonRouteHandler(req => repository.deleteFlow(idSchema.parse(req.params.id)));
+export const deleteFlow = jsonRouteHandler(req => repository.deleteFlow(idSchema.parse(req.params.id), req.user!.id));
 
 export const createAssignment = jsonRouteHandler(req => {
   const { module, ...fields } = assignmentSchema.parse(req.body);
-  return config.saveApprovalAssignments(fields, [module]);
+  return config.saveApprovalAssignments(fields, [module], req.user!.id);
 });
 
 export const createAssignments = jsonRouteHandler(req => {
   const { modules, fields } = assignmentBatchSchema.parse(req.body);
-  return config.saveApprovalAssignments(fields, modules);
+  return config.saveApprovalAssignments(fields, modules, req.user!.id);
 });
 
 export const updateAssignment = jsonRouteHandler(req => {
   const { module, ...fields } = assignmentSchema.parse(req.body);
-  return config.saveApprovalAssignments(fields, [module], idSchema.parse(req.params.id));
+  return config.saveApprovalAssignments(fields, [module], req.user!.id, idSchema.parse(req.params.id));
 });
 
-export const deleteAssignment = jsonRouteHandler(req => repository.deleteAssignment(idSchema.parse(req.params.id)));
+export const deleteAssignment = jsonRouteHandler(req => repository.deleteAssignment(idSchema.parse(req.params.id), req.user!.id));

@@ -1,5 +1,4 @@
 import { Router, type Request } from 'express';
-import { overtimeRoutes } from './overtime.routes.js';
 import { attendanceController } from '../controllers/attendance.controller.js';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { CheckInSchema, CheckOutSchema, OutsideCheckOutSchema, AttendanceRecordCreateSchema, AttendanceRecordUpdateSchema } from '../validators/attendance.validator.js';
@@ -12,7 +11,6 @@ import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 import { requireRoles } from '../../../middleware/guards/rbac.middleware.js';
 import * as selfAttendance from '../services/self-attendance.service.js';
 import { terminalRoutes } from './terminal.routes.js';
-import { timeRequestRoutes } from './time-requests.routes.js';
 import { timeLogRoutes } from './time-log.routes.js';
 import { employeeRecordsRoutes } from './employee-records.routes.js';
 import { attendanceLeaveRoutes } from './attendance-leave.routes.js';
@@ -26,7 +24,6 @@ const router = Router();
 router.use(authenticate);
 router.use(scheduleTemplateRoutes);
 router.use('/terminal', terminalRoutes);
-router.use('/time-requests', timeRequestRoutes);
 
 function selfEmployeeId(req: Request) {
   if (!req.user?.employeeId) throw new ForbiddenError('No employee record is linked to this account');
@@ -134,7 +131,5 @@ router.post('/rebuild-biometric', requireRoles('SUPER_ADMIN', 'ADMIN', 'HR ADMIN
 router.use(employeeRecordsRoutes);
 router.use(timeLogRoutes);
 router.use(attendanceLeaveRoutes);
-
-router.use(overtimeRoutes);
 
 export const attendanceRoutes = router;

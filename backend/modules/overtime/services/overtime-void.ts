@@ -56,5 +56,5 @@ export async function voidOvertime({ id, actor, actorName, employeeScope, remark
       module: 'attendance', action: 'updated', entity_type: 'overtime_records',
       entity_id: id, branch_id: record.branch_id, actor_name: actorName, description: 'Voided pending overtime request',
     } });
-  });
+  }, { maxWait: 2000, timeout: 5000 });
 }

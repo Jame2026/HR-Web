@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Prisma } from '@prisma/client';
 import { resolveRequestAccess } from '../services/request-access-policy.js';
-import { canManageTimeRequest, isTimeRequestWorkLocationAllowed, listScope } from '../modules/attendance/controllers/time-request/time-request-shared.js';
+import { canManageTimeRequest, isTimeRequestWorkLocationAllowed, listScope } from '../modules/time-requests/services/time-request-shared.js';
 
 test('time requests allow an assigned or recorded site outside the current branch', async () => {
   const employee = { id: 'employee', branch_id: 'A', default_work_location_id: 'default' };

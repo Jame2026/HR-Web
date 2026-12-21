@@ -8,7 +8,11 @@ import { recycleBinService, type RecycleBinService } from '../services/recycle-b
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../../../utils/http-error.js';
 
 type BinId = bigint | string;
-const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, entry) => (typeof entry === 'bigint' ? Number(entry) : entry)));
+const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, entry) => {
+  if (typeof entry !== 'bigint') return entry;
+  const num = Number(entry);
+  return Number.isSafeInteger(num) ? num : entry.toString();
+}));
 
 function isForeignKeyConstraintError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -54,6 +58,7 @@ export class RecycleBinController {
       if (!req.user?.id) throw new UnauthorizedError();
       const role = await this.service.findCallerRole(req.user.id, req.user.email);
       const data = await this.service.list(role, req.user.employeeId, req.user.branchId, branch.data);
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, data: plain(data) });
     } catch (error) { next(error); }
   };
@@ -69,6 +74,7 @@ export class RecycleBinController {
       if (!where) throw new ForbiddenError('Access to this recycle bin item is not permitted');
       const data = await this.service.detail(target.table, target.id, where);
       if (!data) throw new NotFoundError('Item not found in the recycle bin');
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, data: plain(data) });
     } catch (error) { next(error); }
   };

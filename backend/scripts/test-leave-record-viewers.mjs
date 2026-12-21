@@ -41,8 +41,8 @@ const db = {
 };
 globalThis.prisma = db;
 const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
-const { timeRequestController } = await import('../modules/attendance/controllers/time-request.controller.ts');
-const { overtimeRoutes } = await import('../modules/attendance/routes/overtime.routes.ts');
+const { timeRequestRoutes } = await import('../modules/time-requests/index.ts');
+const { overtimeRoutes } = await import('../modules/overtime/index.ts');
 const { missionsRoutes } = await import('../modules/missions/routes/missions.routes.ts');
 const { canReadRequests, notifyRequestCc } = await import('../modules/approval-flows/services/request-access.ts');
 const { referenceRoutes } = await import('../modules/reference-tools/reference/routes/reference.routes.ts');
@@ -61,7 +61,7 @@ function api(user) {
   app.use(sanitizeRequest);
   if (user) app.use((req, _res, next) => { req.user = user; next(); });
   app.use('/approval-flows', approvalFlowRoutes);
-  app.use('/attendance/time-requests', timeRequestController.router);
+  app.use('/attendance/time-requests', timeRequestRoutes);
   app.use('/attendance', overtimeRoutes);
   app.use('/missions', missionsRoutes);
   app.use('/reference', referenceRoutes);

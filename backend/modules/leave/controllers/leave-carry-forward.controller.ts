@@ -36,7 +36,8 @@ export class LeaveCarryForwardController extends BaseController {
       const requested = (parsed.data.employeeIds ?? '')
         .split(',')
         .map((id) => id.trim())
-        .filter((id) => z.uuid().safeParse(id).success);
+        .filter((id) => z.uuid().safeParse(id).success)
+        .slice(0, 100);
 
       const scoped = await prisma.employees.findMany({
         where: {
@@ -45,6 +46,7 @@ export class LeaveCarryForwardController extends BaseController {
           ...leaveEmployeeScopeWhere(scope),
         },
         select: { id: true },
+        take: 1000,
       });
 
       const carriedIn = await annualLeaveRolloverService.carriedInForYear(
@@ -56,6 +58,7 @@ export class LeaveCarryForwardController extends BaseController {
         .map((row) => ({ employeeId: row.id, carriedForward: toDays(carriedIn.get(row.id) ?? 0) }))
         .filter((entry) => entry.carriedForward > 0);
 
+      res.set('Cache-Control', 'private, no-store');
       return this.ok(res, {
         year,
         entries,

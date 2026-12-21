@@ -9,7 +9,7 @@ import { cacheService } from '../../../services/cache.service.js';
 import { prepareRequestApproval } from './approval-flow.service.js';
 import { canReadRequests } from './request-access.js';
 import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadReviewerProfiles } from './approval-review.service.js';
-import { legacyTimeRequestVoids } from '../../attendance/services/time-request-voids.js';
+import { legacyTimeRequestVoids } from '../../time-requests/services/time-request-voids.js';
 import { applyApprovalDecisionToModule } from './approval-module-actions.js';
 import type { PreviewQuery, DecisionInput } from '../validators/approval-flow.validator.js';
 

@@ -65,15 +65,16 @@ export class LeaveController extends BaseController {
   decision = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
-      if (await hasLeaveFlowApproval(prisma, routeParam(req.params.id))) throw new ConflictError(FLOW_MANAGED_MESSAGE);
+      const leaveId = routeParam(req.params.id);
+      if (!z.uuid().safeParse(leaveId).success) throw new ValidationError('Invalid leave request ID');
+      if (await hasLeaveFlowApproval(prisma, leaveId)) throw new ConflictError(FLOW_MANAGED_MESSAGE);
       const key = req.get('Idempotency-Key');
       if (!key || !z.uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
       const result = await recordLeaveDecision(prisma, {
-        leaveId: routeParam(req.params.id), actorEmployeeId: req.user.employeeId, idempotencyKey: key,
+        leaveId, actorEmployeeId: req.user.employeeId, idempotencyKey: key,
         stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
       }, resolveLeavePolicy);
       if (!result.replayed) {
-        const leaveId = routeParam(req.params.id);
         const actorEmployeeId = req.user.employeeId;
         const note = req.body.note ?? '';
         recordLeaveDecisionSideEffects({
@@ -92,6 +93,8 @@ export class LeaveController extends BaseController {
       if (!req.user?.employeeId) throw new ForbiddenError('An employee account is required');
       const actorId = req.user.employeeId;
       const leaveId = routeParam(req.params.id);
+      if (!z.uuid().safeParse(leaveId).success) throw new ValidationError('Invalid leave request ID');
+      res.set('Cache-Control', 'private, no-store');
       const [leave, { global, branchId, branchAccess }] = await Promise.all([
         prisma.leave_requests.findFirst({
           where: { id: leaveId, deleted_at: null },
@@ -147,6 +150,8 @@ export class LeaveController extends BaseController {
   decisionTrail = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const leaveId = routeParam(req.params.id);
+      if (!z.uuid().safeParse(leaveId).success) throw new ValidationError('Invalid leave request ID');
+      res.set('Cache-Control', 'private, no-store');
       const [leave, { global, branchId, branchAccess }] = await Promise.all([
         prisma.leave_requests.findFirst({
           where: { id: leaveId, deleted_at: null },
@@ -229,9 +234,10 @@ export class LeaveController extends BaseController {
       }
       const select = { id: true, first_name: true, last_name: true, display_name: true, full_name: true, gender: true, role: true, position: true, department: true, division: true, site: true, bu_full_name: true, code_bu: true, join_date: true, start_date: true, employment_type: true, contract_type: true, employee_level: true, hiring_status: true, al_confirmed_at: true, status: true, nationality: true, annual_leave_days: true, avatar_url: true, branch_id: true, email: true, reports_to: true, line_manager: true, head_of_department: true, head_of_department_id: true, leave_approval_condition: true, employee_code: true, biometric_user_id: true, branches: { select: { id: true, name: true } } } as const;
       const [employees, manager] = await Promise.all([
-        prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' } }),
+        prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' }, take: 1000 }),
         employee?.reports_to ? prisma.employees.findFirst({ where: { id: employee.reports_to, deleted_at: null }, select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true } }) : null,
       ]);
+      res.set('Cache-Control', 'private, no-store');
       return this.ok(res, { employees, manager });
     } catch (err) { next(err); }
   };

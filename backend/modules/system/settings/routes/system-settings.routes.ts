@@ -2,11 +2,19 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { prisma } from '../../../../config/database.js';
 import { getModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
+import { createRateLimiter } from '../../../../middleware/security/rate-limit.middleware.js';
 import { ForbiddenError } from '../../../../utils/http-error.js';
 import { systemSettingsController } from '../controllers/system-settings.controller.js';
 
+const systemSettingsLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 60,
+  keyGenerator: req => req.user?.id ? `system-settings:${req.user.id}` : (req.ip || req.socket.remoteAddress || 'unknown'),
+});
+
 const router = Router();
 router.use(authenticate);
+router.use(systemSettingsLimiter);
 
 export async function hasCompanySettings(req: Request) {
   const access = await getModuleAccess(req, 'settings');

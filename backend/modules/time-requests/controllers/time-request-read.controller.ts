@@ -1,18 +1,18 @@
-import { canReadRequests } from '../../../approval-flows/services/request-access.js';
-import { employeeDisplayName } from '../../../approval-flows/repositories/approval-account-lookup.js';
-import { exportApprovalReviewers } from '../../../approval-flows/services/approval-export-reviewers.js';
-import { canFileForEmployee } from '../../../../services/request-access-policy.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { readApprovalState, getApprovalDecisionRole } from '../../../approval-flows/services/approval-flow.service.js';
-import { loadAttendanceDay } from '../../services/self-attendance-context.js';
-import { attachLeaveToRecords, loadHolidayDates } from '../../services/attendance-leave-calendar.js';
-import { adjustmentSchedule } from '../../services/time-request-calculation.js';
-import { legacyTimeRequestVoids } from '../../services/time-request-voids.js';
-import { prisma } from '../../../../config/database.js';
-import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from './time-request-shared.js';
+import { prisma } from '../../../config/database.js';
+import { getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { canFileForEmployee } from '../../../services/request-access-policy.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { employeeDisplayName } from '../../approval-flows/repositories/approval-account-lookup.js';
+import { exportApprovalReviewers } from '../../approval-flows/services/approval-export-reviewers.js';
+import { getApprovalDecisionRole, readApprovalState } from '../../approval-flows/services/approval-flow.service.js';
+import { canReadRequests } from '../../approval-flows/services/request-access.js';
+import { attachLeaveToRecords, loadHolidayDates } from '../../attendance/services/attendance-leave-calendar.js';
+import { loadAttendanceDay } from '../../attendance/services/self-attendance-context.js';
+import { adjustmentSchedule } from '../services/time-request-calculation.js';
+import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from '../services/time-request-shared.js';
+import { legacyTimeRequestVoids } from '../services/time-request-voids.js';
 
 const creationMetadata = z.object({
   original_punches: z.object({ in: z.string().nullable(), out: z.string().nullable() }),
@@ -34,6 +34,7 @@ async function loadReportHistory(ids: string[]) {
   });
   for (const log of logs) {
     if (!log.entity_id) continue;
+    if (log.metadata && typeof log.metadata === 'object' && (log.metadata as Record<string, unknown>).source === 'client') continue;
     const record = history.get(log.entity_id) ?? {};
     if (log.action === 'created') {
       const parsed = creationMetadata.safeParse(log.metadata);
@@ -67,7 +68,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const status = input.data.status;
       if (status && status !== 'all') where.status = status === 'voided' ? { in: ['voided', 'cancelled'] } : status;
       if (input.data.startDate || input.data.endDate) where.date = dateRangeWhere(input.data.startDate, input.data.endDate);
-      const rows = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' } });
+      const rows = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' }, take: 500 });
       const voids = await legacyTimeRequestVoids(rows.filter(row => row.status === 'cancelled').map(row => row.id));
       const requests = rows.map(row => voids.has(row.id) ? { ...row, status: 'voided' } : row)
         .filter(row => !status || status === 'all' || row.status === status);
@@ -93,6 +94,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const headNames = new Map(heads.map(head => [head.id, employeeDisplayName(head)]));
       const approvalsByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
       const user = req.user!;
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, data: requests.map(request => {
         const approval = approvalsByRequest.get(request.id);
         const state = approval?.status === 'pending' && request.status === 'pending' ? readApprovalState(approval) : null;
@@ -133,6 +135,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
         attachLeaveToRecords([{ employee_id: employeeId, date }], { employeeIds: [employeeId], from: date, to: date, branchId: employee.branch_id }),
         loadHolidayDates(date, date, employee.branch_id),
       ]);
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, data: {
         ...adjustmentSchedule(ctx, assignmentRules), leave: day?.leave ?? null, isHoliday: holidays.has(date),
       } });

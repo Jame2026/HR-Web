@@ -30,9 +30,9 @@ async function loadEmployeeNames(employeeIds: Set<string>) {
 
 export async function loadApprovalSettings() {
   const [flows, assignments, roles, savedModules, readyModules] = await Promise.all([
-    prisma.approval_flows.findMany({ orderBy: { name: 'asc' } }),
-    prisma.approval_flow_assignments.findMany({ orderBy: [{ module: 'asc' }, { priority: 'asc' }] }),
-    prisma.app_roles.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.approval_flows.findMany({ orderBy: { name: 'asc' }, take: 500 }),
+    prisma.approval_flow_assignments.findMany({ orderBy: [{ module: 'asc' }, { priority: 'asc' }], take: 500 }),
+    prisma.app_roles.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 500 }),
     getApprovalModuleStore(prisma).then(store => store.list()),
     loadDatabaseAcceptedModules(prisma),
   ]);

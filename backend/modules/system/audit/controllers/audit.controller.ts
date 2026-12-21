@@ -45,6 +45,7 @@ export class AuditController extends BaseController {
       const access = await getModuleAccess(req, 'audit-log');
       if (!access.hasModule) return this.ok(res, []);
       const rows = await this.service.list({ module: query.data.module, branchId: access.branchId, global: access.global, limit: query.data.limit ?? 300 });
+      res.set('Cache-Control', 'private, no-store');
       return this.ok(res, rows);
     } catch (error) { next(error); }
   };

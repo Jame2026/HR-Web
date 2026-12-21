@@ -1,16 +1,15 @@
-import type { Request } from 'express';
-import { requestAttachments } from '../../../../shared/request-attachments.js';
-import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
-import { canFileForEmployee } from '../../../../services/request-access-policy.js';
-import type { Router } from 'express';
+import type { Request, Router } from 'express';
 import { z } from 'zod';
-import { notifyRequestCc } from '../../../approval-flows/services/request-access.js';
-import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../../approval-flows/services/approval-flow.service.js';
-import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
-import { prisma } from '../../../../config/database.js';
-import { getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { canManageTimeRequest, approvalApproverNames, audit, timeRequestAuditData, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time } from './time-request-shared.js';
+import { prisma } from '../../../config/database.js';
+import { getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { canFileForEmployee } from '../../../services/request-access-policy.js';
+import { requestAttachments } from '../../../shared/request-attachments.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { findRequestApproval, prepareRequestApproval, startRequestApproval } from '../../approval-flows/services/approval-flow.service.js';
+import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
+import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
+import { syncTimeRequestAttendance } from '../services/time-request-attendance.js';
+import { approvalApproverNames, audit, canManageTimeRequest, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time, timeRequestAuditData } from '../services/time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.string().trim().min(1).max(50000),
@@ -25,6 +24,45 @@ function validateAttachments(req: Request, fields: { attachment_url?: string | n
     if (!retained.has(url)) assertStorageUrl(req, 'attachment_url', url);
   }
   return files;
+}
+
+function resolveDirectApproverRole(autoApprove: boolean, hasFlow: boolean, reportsTo: string | null): 'supervisor' | 'department_head' | null {
+  if (autoApprove || hasFlow) return null;
+  return reportsTo ? 'supervisor' : 'department_head';
+}
+
+function validateDirectApprover(
+  approverId: string | null,
+  requestedApproverId: string | null | undefined,
+  employeeId: string,
+) {
+  if (requestedApproverId && requestedApproverId !== approverId) {
+    throw new ValidationError('The approver must match the employee reporting line');
+  }
+  if (!approverId || approverId === employeeId) {
+    throw new ValidationError('No supervisor or approver found for this employee');
+  }
+}
+
+async function resolveApproverAndApproval(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  params: {
+    autoApprove: boolean;
+    employee: { id: string; branch_id: string | null; reports_to: string | null; head_of_department_id: string | null };
+    requestedApproverId?: string | null;
+    creatorId: string;
+  },
+) {
+  if (params.autoApprove) return { prepared: null, approverId: null };
+  const prepared = await prepareRequestApproval(tx, {
+    module: 'time_request',
+    employeeId: params.employee.id,
+    branchId: params.employee.branch_id,
+    creator: params.creatorId,
+  });
+  const approverId = params.employee.reports_to || params.employee.head_of_department_id;
+  if (!prepared) validateDirectApprover(approverId, params.requestedApproverId, params.employee.id);
+  return { prepared, approverId: prepared ? null : approverId };
 }
 
 export function registerTimeRequestWriteRoutes(router: Router) {
@@ -48,22 +86,18 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         if (fields.work_location_id && !await isTimeRequestWorkLocationAllowed(tx, employee, fields.work_location_id, date)) {
           throw new ValidationError('Invalid work location for this employee');
         }
-        const prepared = autoApprove ? null : await prepareRequestApproval(tx, {
-          module: 'time_request', employeeId: fields.employee_id, branchId: employee.branch_id, creator: req.user!.id,
+        const { prepared, approverId } = await resolveApproverAndApproval(tx, {
+          autoApprove,
+          employee,
+          requestedApproverId: fields.approver_id,
+          creatorId: req.user!.id,
         });
-        const approverId = employee.reports_to || employee.head_of_department_id;
-        if (!autoApprove && !prepared && fields.approver_id && fields.approver_id !== approverId) {
-          throw new ValidationError('The approver must match the employee reporting line');
-        }
-        if (!autoApprove && !prepared && (!approverId || approverId === fields.employee_id)) {
-          throw new ValidationError('No supervisor or approver found for this employee');
-        }
         const original = await tx.attendance_records.findFirst({
           where: { employee_id: fields.employee_id, date, deleted_at: null },
           select: { clock_in: true, clock_out: true },
         });
         const created = await tx.time_requests.create({ data: {
-          ...fields, approver_id: autoApprove || prepared ? null : approverId,
+          ...fields, approver_id: approverId,
           branch_id: employee.branch_id, date,
           requested_time_in: time(fields.requested_time_in), requested_time_out: time(fields.requested_time_out),
           created_by: req.user!.id, status: autoApprove ? 'record' : 'pending',
@@ -76,7 +110,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
           ...(attachments.length && { attachments }),
         }) : null;
         const metadata = {
-          direct_approver_role: autoApprove || prepared ? null : employee.reports_to ? 'supervisor' : 'department_head',
+          direct_approver_role: resolveDirectApproverRole(autoApprove, Boolean(prepared), employee.reports_to),
           original_punches: {
             in: original?.clock_in?.toISOString().slice(11, 16) ?? null,
             out: original?.clock_out?.toISOString().slice(11, 16) ?? null,
@@ -86,7 +120,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
         await tx.audit_logs.create({ data: { ...timeRequestAuditData(req, 'created', created, description), metadata } });
         if (!approval) await notifyRequestCc(tx, 'time_request', created.id, created.branch_id, created.status, [req.user!.id]);
         return { request: created, approvalId: approval?.id ?? null, metadata };
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       return res.status(201).json({ success: true, data: { ...serialize(request), ...metadata, approval_instance_id: approvalId, can_view_approval: Boolean(approvalId) } });
     } catch (error) { next(error); }
   });
@@ -121,7 +155,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
           });
         }
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       await audit(req, 'updated', updated, 'Updated Time Request attachment');
       const flow = await findRequestApproval(prisma, 'time_request', updated.id);
       return res.json({ success: true, data: {

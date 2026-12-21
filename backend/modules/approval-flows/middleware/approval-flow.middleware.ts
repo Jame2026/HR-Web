@@ -1,8 +1,23 @@
 import type { Request, RequestHandler } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { createRateLimiter } from '../../../middleware/security/rate-limit.middleware.js';
 import { getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
+
+function userRateLimiter(max: number, message: string): RequestHandler {
+  return createRateLimiter({
+    windowMs: 60 * 1000,
+    max,
+    message,
+    keyGenerator: req => req.user?.id ? `approval_flow:${req.user.id}` : (req.ip || req.socket.remoteAddress || 'unknown'),
+  });
+}
+
+export const approvalDecisionLimiter = userRateLimiter(30, 'Too many approval decisions. Please wait a moment and try again.');
+export const approvalPreviewLimiter = userRateLimiter(60, 'Too many approval preview requests. Please wait a moment.');
+export const approvalSearchLimiter = userRateLimiter(60, 'Too many employee search requests. Please wait a moment.');
+export const approvalSettingsLimiter = userRateLimiter(30, 'Too many approval settings requests. Please wait a moment.');
 
 export function jsonRouteHandler(action: (req: Request) => Promise<unknown>): RequestHandler {
   return async (req, res, next) => {

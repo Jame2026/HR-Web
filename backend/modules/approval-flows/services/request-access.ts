@@ -66,6 +66,7 @@ export async function listRequestAccess() {
     where: { OR: [{ id: { in: ids.filter(id => z.uuid().safeParse(id).success) } },
       { employee_code: { in: [...(lists.get(legacy) ?? [])] } }] },
     select: employeeSelect,
+    take: 500,
   });
   return employees.map(employee => {
     const existing = lists.get(legacy);

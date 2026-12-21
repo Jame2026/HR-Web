@@ -1,6 +1,9 @@
 import { prisma } from '../../../config/database.js';
 
-/** Earlier versions saved both reviewer voids and requester cancellations as cancelled. */
+function isClientSource(metadata: unknown) {
+  return Boolean(metadata && typeof metadata === 'object' && (metadata as Record<string, unknown>).source === 'client');
+}
+
 export async function legacyTimeRequestVoids(ids: string[]) {
   if (!ids.length) return new Set<string>();
   const logs = await prisma.audit_logs.findMany({
@@ -8,7 +11,7 @@ export async function legacyTimeRequestVoids(ids: string[]) {
       module: 'attendance', entity_type: 'time_request', entity_id: { in: ids },
       action: 'updated', description: { startsWith: 'Voided Time Request' },
     },
-    select: { entity_id: true },
+    select: { entity_id: true, metadata: true },
   });
-  return new Set(logs.map(log => log.entity_id));
+  return new Set(logs.filter(log => !isClientSource(log.metadata)).map(log => log.entity_id));
 }

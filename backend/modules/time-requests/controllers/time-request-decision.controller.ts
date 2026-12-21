@@ -1,16 +1,15 @@
-import { canManageTimeRequest } from './time-request-shared.js';
 import type { Router } from 'express';
 import { z } from 'zod';
-import { findRequestApproval } from '../../../approval-flows/services/approval-flow.service.js';
-import { applyApprovalDecisionToModule } from '../../../approval-flows/services/approval-module-actions.js';
-import { syncTimeRequestAttendance } from '../../services/time-request-attendance.js';
-import { prisma } from '../../../../config/database.js';
-import { assertRecordAccess, getRequestAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ConflictError, ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
-import { audit, timeRequestAuditData, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize } from './time-request-shared.js';
-import { notifyTimeRequestHrReviewers } from './time-request-hr-reviewers.js';
+import { prisma } from '../../../config/database.js';
+import { assertRecordAccess, getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { ConflictError, ForbiddenError, ValidationError } from '../../../utils/http-error.js';
+import { findRequestApproval } from '../../approval-flows/services/approval-flow.service.js';
+import { applyApprovalDecisionToModule } from '../../approval-flows/services/approval-module-actions.js';
+import { syncTimeRequestAttendance } from '../services/time-request-attendance.js';
+import { audit, canManageTimeRequest, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize, timeRequestAuditData } from '../services/time-request-shared.js';
+import { notifyTimeRequestHrReviewers } from './time-request-hr-reviewers.controller.js';
 
-const requiredReason = z.object({ reason: z.string().trim().min(1).max(4000) });
+const requiredReason = z.object({ reason: z.string().trim().min(1).max(4000) }).strict();
 
 export function registerTimeRequestDecisionRoutes(router: Router) {
   router.post('/:id/approve', async (req, res, next) => {
@@ -23,7 +22,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-      if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-approval is not allowed');
+      if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
       if (!access.global && !access.isSuperAdmin && !isAssignedReviewer(request, access.employeeId)) {
         throw new ForbiddenError('Only the assigned supervisor can approve this request');
       }
@@ -38,7 +37,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         await syncTimeRequestAttendance(tx, current, req.user?.email || 'Administrator');
         await tx.audit_logs.create({ data: timeRequestAuditData(req, 'updated', current, `Approved Time Request and synced attendance. Remark: ${body.data.remark}`) });
         return current;
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       await notifyTimeRequestHrReviewers(updated, 'approved', req.user?.id);
       return res.json({ success: true, data: { ...serialize(updated), decision_remark: body.data.remark } });
     } catch (error) { next(error); }
@@ -53,7 +52,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
-      if (request.employee_id === access.employeeId && !access.isSuperAdmin) throw new ForbiddenError('Self-rejection is not allowed');
+      if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
       if (!access.global && !access.isSuperAdmin && !isAssignedReviewer(request, access.employeeId)) {
         throw new ForbiddenError('Only the assigned supervisor can reject this request');
       }
@@ -61,7 +60,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         const claimed = await tx.time_requests.updateMany({ where: { id: request.id, status: 'pending', deleted_at: null }, data: { status: 'rejected', rejection_reason: body.data.reason, approved_by: access.employeeId, approved_at: new Date(), updated_at: new Date() } });
         if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       await audit(req, 'updated', updated, 'Rejected Time Request');
       await notifyTimeRequestHrReviewers(updated, 'rejected', req.user?.id);
       return res.json({ success: true, data: serialize(updated) });
@@ -79,17 +78,17 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         const actor = { userId: req.user!.id, employeeId: req.user!.employeeId ?? null };
         const updated = await prisma.$transaction(async (tx) => {
           const flow = await findRequestApproval(tx, 'time_request', request.id);
-          if (!flow || flow.status !== 'pending') throw new ConflictError('Time request was already decided or deleted');
+          if (flow?.status !== 'pending') throw new ConflictError('Time request was already decided or deleted');
           await applyApprovalDecisionToModule(tx, flow, actor, 'cancel', body.data.remark, req.user?.email || 'Employee', 'reviewerVoid');
           return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
-        });
+        }, { maxWait: 2000, timeout: 5000 });
         await audit(req, 'updated', updated, `Voided Time Request through the approval flow. Remark: ${body.data.remark}`);
         return res.json({ success: true, data: serialize(updated) });
       }
       const access = await getRequestAccess(req, 'attendance');
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       const isSupervisor = isAssignedReviewer(request, access.employeeId);
-      if (!access.isSuperAdmin && (request.employee_id === access.employeeId || (!isSupervisor && !access.global))) {
+      if (request.employee_id === access.employeeId || (!access.isSuperAdmin && !isSupervisor && !access.global)) {
         throw new ForbiddenError('Only an authorized reviewer can void this request');
       }
       const updated = await prisma.$transaction(async (tx) => {
@@ -100,7 +99,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         if (!claimed.count) throw new ConflictError('Time request was already decided or deleted');
         await tx.audit_logs.create({ data: timeRequestAuditData(req, 'updated', request, `Voided Time Request. Remark: ${body.data.remark}`) });
         return tx.time_requests.findUniqueOrThrow({ where: { id: request.id }, include });
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       await notifyTimeRequestHrReviewers(updated, 'voided', req.user?.id);
       return res.json({ success: true, data: serialize(updated) });
     } catch (error) { next(error); }
@@ -128,7 +127,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
           description: `Deleted Time Request: ${reason}`,
           metadata: { reason, status: request.status, date: request.date.toISOString().slice(0, 10), employee_id: request.employee_id },
         } });
-      });
+      }, { maxWait: 2000, timeout: 5000 });
       return res.json({ success: true, data: { id: request.id } });
     } catch (error) { next(error); }
   });

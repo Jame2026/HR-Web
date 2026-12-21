@@ -27,7 +27,7 @@ const db = {
 };
 globalThis.prisma = db;
 const { missionsRoutes } = await import('../modules/missions/routes/missions.routes.ts');
-const { timeRequestController } = await import('../modules/attendance/controllers/time-request.controller.ts');
+const { timeRequestRoutes } = await import('../modules/time-requests/index.ts');
 const { approvalFlowRoutes } = await import('../modules/approval-flows/index.ts');
 const { errorHandler } = await import('../middleware/error/error.middleware.ts');
 
@@ -36,7 +36,7 @@ function api(user) {
   app.use(express.json());
   if (user) app.use((req, _res, next) => { req.user = user; next(); });
   app.use('/missions', missionsRoutes);
-  app.use('/time-requests', timeRequestController.router);
+  app.use('/time-requests', timeRequestRoutes);
   app.use('/approvals', approvalFlowRoutes);
   app.use(errorHandler);
   return request(app);

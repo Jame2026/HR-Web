@@ -1,15 +1,18 @@
 import type { Prisma, time_requests } from '@prisma/client';
-import { loadAttendanceDay } from './self-attendance-context.js';
+import { loadAttendanceDay } from '../../attendance/services/self-attendance-context.js';
 import { adjustmentSchedule, calculateAdjustedAttendance } from './time-request-calculation.js';
 
-/**
- * Lock the attendance day, merge corrected punches, and save recalculated totals in the approval
- * transaction.
- */
+function describeChangedPunches(changedIn: boolean, changedOut: boolean) {
+  if (changedIn && changedOut) return 'both';
+  if (changedIn) return 'in';
+  if (changedOut) return 'out';
+  return 'none';
+}
+
 export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, request: time_requests, approverName: string) {
   const date = request.date.toISOString().slice(0, 10);
-  // Use the same lock as self-service attendance, including days without a record yet.
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${request.employee_id}:${date}`}))`;
+  const lockKey = `check-in:${request.employee_id}:${date}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
   await tx.$executeRaw`SELECT id FROM public.attendance_records WHERE employee_id = ${request.employee_id}::uuid AND date = ${request.date} FOR UPDATE`;
   const existing = await tx.attendance_records.findUnique({ where: { employee_id_date: { employee_id: request.employee_id, date: request.date } } });
   const active = existing?.deleted_at ? null : existing;
@@ -22,7 +25,7 @@ export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, re
   };
   const changedIn = punches.clock_in?.getTime() !== active?.clock_in?.getTime();
   const changedOut = punches.clock_out?.getTime() !== active?.clock_out?.getTime();
-  const changedPunches = changedIn && changedOut ? 'both' : changedIn ? 'in' : changedOut ? 'out' : 'none';
+  const changedPunches = describeChangedPunches(changedIn, changedOut);
   const data = {
     ...punches, ...calculateAdjustedAttendance(punches, adjustmentSchedule(ctx, assignmentRules)),
     work_location_id: locationId || defaultWorkLocationId,

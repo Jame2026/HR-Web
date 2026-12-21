@@ -1,16 +1,15 @@
-import type { RequestAccess } from '../../../../services/request-access-policy.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { employeeDisplayName } from '../../../approval-flows/repositories/approval-account-lookup.js';
-import { readApprovalState } from '../../../approval-flows/services/approval-flow.service.js';
-import { prisma } from '../../../../config/database.js';
-import type { ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { NotFoundError } from '../../../../utils/http-error.js';
+import { prisma } from '../../../config/database.js';
+import type { ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import type { RequestAccess } from '../../../services/request-access-policy.js';
+import { NotFoundError } from '../../../utils/http-error.js';
+import { employeeDisplayName } from '../../approval-flows/repositories/approval-account-lookup.js';
+import { readApprovalState } from '../../approval-flows/services/approval-flow.service.js';
 
-export const idParams = z.object({ id: z.uuid() });
-export const decisionRemark = z.object({ remark: z.string().trim().min(1).max(4000) });
+export const idParams = z.object({ id: z.uuid() }).strict();
+export const decisionRemark = z.object({ remark: z.string().trim().min(1).max(4000) }).strict();
 
-/** Accept a branch site, the employee's assigned default, or the recorded site for that day. */
 export async function isTimeRequestWorkLocationAllowed(
   tx: Prisma.TransactionClient,
   employee: { id: string; branch_id: string | null; default_work_location_id: string | null },
@@ -37,7 +36,7 @@ export function isAssignedReviewer(request: {
   ));
 }
 
-export const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() });
+export const listFilters = z.object({ branchId: z.uuid().optional(), status: z.string().optional(), startDate: z.iso.date().optional(), endDate: z.iso.date().optional() }).strict();
 
 type RequestTimesInput = {
   request_type: 'in' | 'out' | 'both';
@@ -164,6 +163,7 @@ export async function listScope(access: RequestAccess, userId: string, db: Prism
     where: { module: 'time_request', OR: [
       { participant_user_ids: { has: userId } }, { requester_user_ids: { has: userId } },
     ] }, select: { request_id: true },
+    take: 1000,
   });
   if (approvals.length) OR.push({ id: { in: approvals.map(row => row.request_id) } });
   return { OR };

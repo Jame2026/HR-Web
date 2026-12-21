@@ -1,5 +1,5 @@
 import { ValidationError } from '../../../utils/http-error.js';
-import { dayOfWeek, dayTimes, resolveDailySchedule, scheduleForDate, scheduleFromShift, toMin, type DayContext, type ShiftRow } from './web-attendance-rules.js';
+import { dayOfWeek, dayTimes, resolveDailySchedule, scheduleForDate, scheduleFromShift, toMin, type DayContext, type ShiftRow } from '../../attendance/services/web-attendance-rules.js';
 
 export interface AdjustmentSchedule {
   startTime: string;
@@ -13,9 +13,6 @@ export interface AdjustmentSchedule {
   overnight: boolean;
 }
 
-/**
- * Resolve the employee's date-specific schedule, preserving OFF days and configured fallbacks.
- */
 export function adjustmentSchedule(ctx: DayContext, rules?: Omit<ShiftRow, 'id'> | null): AdjustmentSchedule {
   const resolved = resolveDailySchedule(ctx);
   const times = dayTimes(ctx);
@@ -36,17 +33,11 @@ export function adjustmentSchedule(ctx: DayContext, rules?: Omit<ShiftRow, 'id'>
   };
 }
 
-/**
- * Recalculate merged punches using actual or scheduled breaks, overnight hours, and grace rules.
- */
 export function calculateAdjustedAttendance(
   punches: { clock_in: Date | null; clock_out: Date | null; break_out?: Date | null; break_in?: Date | null },
   schedule: AdjustmentSchedule,
 ) {
   const start = toMin(schedule.startTime);
-  /**
-   * Convert stored UTC times to the overnight shift's minute timeline.
-   */
   const minute = (value: Date) => {
     const raw = value.getUTCHours() * 60 + value.getUTCMinutes() + value.getUTCSeconds() / 60;
     return schedule.overnight && raw < start - 720 ? raw + 1440 : raw;
@@ -64,9 +55,6 @@ export function calculateAdjustedAttendance(
   const rawEarly = !schedule.isOff && clockOut !== null ? Math.max(0, Math.floor(end - clockOut)) : 0;
   let hours: number | null = null;
   if (clockIn !== null && clockOut !== null) {
-    /**
-     * Place scheduled breaks on the same overnight timeline as the punches.
-     */
     const breakMinute = (value: string) => {
       const raw = toMin(value);
       return schedule.overnight && raw < start ? raw + 1440 : raw;
