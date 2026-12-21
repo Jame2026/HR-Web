@@ -14,7 +14,8 @@ import type { AssetWorkflowRequest } from '../assignments/workflowTypes';
 import type { AssetCategoryCardConfig } from '../../constants';
 import { assetCategoryId } from '../categories/tab/assetCategoryMembership';
 import { assetStatusConfig, assetStatusOptions, matchesAssetStatus } from '../../assetStatuses';
-import { CORE_CATEGORIES, coreCategory, coreCsv, coreExportRows, coreModel, coreStatus, filterCoreAssets } from './assetCore';
+import { CORE_CATEGORIES, coreCategory, coreExportRows, coreModel, coreStatus, filterCoreAssets } from './assetCore';
+import { exportTablePdf } from '@/shared/lib/exportTablePdf';
 import { printAssetReport } from './printAssetReport';
 import '../../asset-ui.css';
 import './assetCore.css';
@@ -70,15 +71,16 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
         reset();
         if (buScope?.canViewAll) buScope.setAllBranches(true);
     };
-    const download = async (format: 'csv' | 'xlsx') => {
+    const download = async (format: 'pdf' | 'xlsx') => {
         if (exporting) return;
         setExporting(true);
         try {
             const filename = `asset_register_${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date())}`;
+            const matrix = coreExportRows(visible, holder);
             if (format === 'xlsx') {
                 const { utils, writeFile } = await import('@/lib/xlsx');
                 const workbook = utils.book_new();
-                const sheet = utils.aoa_to_sheet(coreExportRows(visible, holder));
+                const sheet = utils.aoa_to_sheet(matrix);
                 sheet['!cols'] = [22, 18, 32, 42, 24, 22, 22, 28, 18, 18, 14, 12].map(wch => ({ wch }));
                 sheet['!freezeRows'] = 1;
                 sheet['!autoFilter'] = true;
@@ -86,13 +88,13 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                 utils.book_append_sheet(workbook, sheet, 'Asset Register');
                 writeFile(workbook, `${filename}.xlsx`);
             } else {
-                const blob = new Blob([coreCsv(visible, holder)], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `${filename}.csv`;
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                const [headers = [], ...rows] = matrix;
+                exportTablePdf({
+                    title: t('Asset Register Report'),
+                    headers: headers.map(String),
+                    rows,
+                    orientation: 'landscape',
+                });
             }
         } catch {
             toast(t('Error'), t('Could not export or print the report.'), 'error');
@@ -134,8 +136,8 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                     <DropdownMenuTrigger asChild><button className="inline-flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium hover:bg-muted disabled:opacity-50" type="button" disabled={loading || exporting} aria-busy={exporting}><i className={exporting ? "ri-loader-4-line animate-spin" : "ri-download-2-line"} aria-hidden="true" />{t('Export')}<i className="ri-arrow-down-s-line" aria-hidden="true" /></button></DropdownMenuTrigger>
                     <DropdownMenuContent data-asset-popup="" align="end">
                         <DropdownMenuLabel>{t('Export Data')}</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => void download('pdf')}><i className="ri-file-pdf-2-line text-rose-500" aria-hidden="true" />{t('Export as PDF')}</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => void download('xlsx')}><i className="ri-file-excel-line text-emerald-700" aria-hidden="true" />{t('Export as Excel')}</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => void download('csv')}><i className="ri-file-text-line text-blue-600" aria-hidden="true" />{t('Export as CSV')}</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 {canManage && <button className="core-button core-primary" type="button" disabled={loading} onClick={onAdd}><i className="ri-add-line" aria-hidden="true" />{t('Add Asset')}</button>}

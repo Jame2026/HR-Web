@@ -1,12 +1,11 @@
 import { createContext, useContext } from "react";
-import type { SystemFont } from "./systemFont";
 
 export type ThemeMode = "light" | "dark";
 export type SystemThemeMode = "both" | ThemeMode;
 
 export interface ThemeContextValue {
-  systemFont: SystemFont;
-  setSystemFont: (font: SystemFont) => void;
+  systemFont: string;
+  setSystemFont: (font: string) => void;
   theme: ThemeMode;
   preference: ThemeMode;
   systemThemeMode: SystemThemeMode;

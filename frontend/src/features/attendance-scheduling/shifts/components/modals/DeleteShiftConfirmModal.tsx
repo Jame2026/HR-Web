@@ -21,23 +21,30 @@ export const DeleteShiftConfirmModal = memo(function DeleteShiftConfirmModal({
   if (!show || !selectedShift) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl p-5">
-        <h3 className="text-[15px] font-bold text-foreground">{$ui("Delete Shift?")}</h3>
-        <p className="text-xs text-muted-foreground mt-1.5">{$ui("Are you sure you want to delete")}<span className="font-semibold text-foreground">{selectedShift.name}</span>{$ui("? Any assigned workers will be removed.")}</p>
-        <div className="flex items-center justify-end gap-2 mt-5">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+        <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />
+          {$ui("Confirm action")}
+        </div>
+        <h3 className="text-base font-semibold text-foreground">{$ui("Delete this record?")}</h3>
+        <p className="mt-3 break-words text-sm leading-6 text-muted-foreground">
+          {$ui("Are you sure you want to delete")}{" "}<span className="font-semibold text-foreground">"{selectedShift.name}"</span>? {$ui("Any assigned workers will be removed.")}
+        </p>
+        <div className="mt-6 flex gap-2 max-[360px]:flex-col">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-foreground hover:bg-accent rounded-lg cursor-pointer"
+            disabled={submitting}
+            className="min-h-10 flex-1 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:opacity-50"
           >{$ui("Cancel")}</button>
           <button
             type="button"
             onClick={onConfirm}
             disabled={submitting}
-            className="px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+            className="min-h-10 flex-1 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:opacity-50"
           >
-            {submitting ? $ui("Deleting...") : $ui("Delete Shift")}
+            {submitting ? $ui("Deleting...") : $ui("Delete")}
           </button>
         </div>
       </div>

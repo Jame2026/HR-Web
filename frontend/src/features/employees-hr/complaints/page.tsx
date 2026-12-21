@@ -16,6 +16,7 @@ import { ComplaintDetailModal } from "./components/ComplaintDetailModal";
 import { CreateComplaintForm } from "./components/CreateComplaintForm";
 import { EMPTY_COMPLAINT_FORM, type ComplaintSuggestion, type ComplaintFormState } from "./types";
 import { exportComplaintXLSX } from "./exports/exportComplaintXLSX";
+import { exportComplaintsPDF } from "./exports/exportComplaintsPDF";
 
 export default function ComplaintsPage() {
   const { user } = useAuth();
@@ -153,6 +154,7 @@ export default function ComplaintsPage() {
         setEndDate={setEndDate}
 
         onExportXLSX={() => exportComplaintXLSX(filtered)}
+        onExportPDF={() => exportComplaintsPDF(filtered)}
       />
 
       <ComplaintTable

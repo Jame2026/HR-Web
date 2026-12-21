@@ -33,6 +33,21 @@ function cleanText(value: string) {
   return HAS_CONTENT_RE.test(head) ? head : "";
 }
 
+const TIME_REQUEST_NOTE_RE = /\[time request\][^|\n]*(?:\|\s*punches:\s*[^|\n]*)?(?:\|\s*reason:\s*([^|\n]+))?/gi;
+
+function extractTimeRequestLine(text: string): { handled: boolean; reason: string } {
+  if (!/\[time request\]/i.test(text)) return { handled: false, reason: text };
+  const reasons: string[] = [];
+  for (const match of text.matchAll(TIME_REQUEST_NOTE_RE)) {
+    const cleaned = cleanText(match[1] ?? "");
+    if (cleaned) reasons.push(cleaned);
+  }
+  const remainder = text.replaceAll(TIME_REQUEST_NOTE_RE, "").replaceAll(/\s*\|\s*/g, " ").trim();
+  const extra = remainder ? cleanText(remainder) : "";
+  if (extra) reasons.push(extra);
+  return { handled: true, reason: reasons.join(" · ") };
+}
+
 export interface AttendanceNoteParts {
   late: string | null;
   early: string | null;
@@ -77,6 +92,12 @@ export function parseAttendanceNote(
     }
 
     if (TECHNICAL_LINE_RE.test(text)) continue;
+
+    const timeRequest = extractTimeRequestLine(text);
+    if (timeRequest.handled) {
+      if (timeRequest.reason) loose.push(timeRequest.reason);
+      continue;
+    }
 
     const free = cleanText(text);
     if (free) loose.push(free);

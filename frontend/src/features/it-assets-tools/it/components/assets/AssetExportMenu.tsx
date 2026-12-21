@@ -38,6 +38,10 @@ export function AssetExportMenu({ onExport, disabled }: {
             </DropdownMenuTrigger>
             <DropdownMenuContent data-asset-popup="" align="end">
                 <DropdownMenuLabel>{tx("Export Data")}</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => void download("pdf")}>
+                    <i className="ri-file-pdf-2-line text-rose-500" aria-hidden="true" />
+                    {tx("Export as PDF")}
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("excel")}>
                     <i className="ri-file-excel-line text-emerald-700" aria-hidden="true" />
                     {tx("Export as Excel")}

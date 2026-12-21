@@ -6,7 +6,8 @@ interface NssfToolbarProps {
   setStatusFilter: (s: "all" | "registered" | "unregistered") => void;
   onOpenImport: () => void;
   onExportXLSX: () => void;
-  exportLoading: "xlsx" | null;
+  onExportPDF: () => void;
+  exportLoading: "xlsx" | "pdf" | null;
 }
 
 export function NssfToolbar({
@@ -16,6 +17,7 @@ export function NssfToolbar({
   setStatusFilter,
   onOpenImport,
   onExportXLSX,
+  onExportPDF,
   exportLoading,
 }: NssfToolbarProps) {
   const $ui = useAppUiText();
@@ -59,6 +61,20 @@ export function NssfToolbar({
           className="flex items-center gap-1.5 px-3.5 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-xl hover:bg-[#1e3167] transition-colors cursor-pointer shadow-xs"
         >
           <i className="ri-upload-cloud-2-line" />{$ui("Import")}</button>
+
+        <button
+          type="button"
+          onClick={onExportPDF}
+          disabled={exportLoading === "pdf"}
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-border text-xs font-semibold text-foreground rounded-xl hover:bg-accent transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+        >
+          {exportLoading === "pdf" ? (
+            <span className="w-3 h-3 border border-gray-500 border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <i className="ri-file-pdf-2-line text-rose-500" />
+          )}
+          PDF
+        </button>
 
         <button
           type="button"

@@ -11,7 +11,7 @@ const getXLSX = async () => {
   return await import("xlsx");
 };
 
-async function loadScheduleLabels(requests: TimeRequest[]) {
+export async function loadScheduleLabels(requests: TimeRequest[]) {
   const dates = requests.map(({ employee_id, date }) => ({
     employeeId: employee_id,
     date: date.slice(0, 10),

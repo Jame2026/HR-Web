@@ -16,6 +16,7 @@ import { ExitTable } from "./components/ExitTable";
 import { ExitFormModal } from "./components/ExitFormModal";
 import { ExitInterviewModal } from "./components/ExitInterviewModal";
 import { exportExitXLSX } from "./exports/exportExitXLSX";
+import { exportExitPDF } from "./exports/exportExitPDF";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { EMPTY_EXIT_FORM, exitToFormState, type EmployeeExit, type ExitFormState } from "./types";
@@ -108,6 +109,7 @@ export default function ExitPage() {
   );
 
   const handleExportXLSX = useCallback(() => exportExitXLSX(filtered), [filtered]);
+  const handleExportPDF = useCallback(() => exportExitPDF(filtered), [filtered]);
 
   const displayedExits = filterReasonType === "all"
     ? filtered
@@ -147,6 +149,7 @@ export default function ExitPage() {
           showSalary={showSalary}
           onToggleSalary={() => setShowSalary(!showSalary)}
           onExportXLSX={handleExportXLSX}
+          onExportPDF={handleExportPDF}
           exitTypeOptions={exitTypes}
         />
 

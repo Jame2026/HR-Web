@@ -39,27 +39,21 @@ export const TimeRequestDeleteModal = memo(function TimeRequestDeleteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-      <form onSubmit={submit} className="bg-white rounded-2xl shadow-xl border border-border max-w-md w-full p-5 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 flex items-center justify-center shrink-0">
-            <i className="ri-delete-bin-line text-lg" />
-          </div>
-          <div>
-            <h3 className="font-bold text-foreground text-sm">
-              {request ? $ui("Delete Time Request") : $ui("Delete {{value0}} Time Requests", { value0: count })}
-            </h3>
-            <p className="text-xs text-muted-foreground">{$ui("It moves to the Recycle Bin with its status kept, so restoring it brings it back as it was.")}</p>
-          </div>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+        <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />
+          {$ui("Confirm action")}
         </div>
-        {request && (
-          <p className="text-xs text-foreground">{$ui("Are you sure you want to delete the time request for")}{" "}
-            <strong className="text-foreground">
-              {$ui(getAttendanceEmployeeName(request.employees))}
-            </strong>{" "}{$ui("on")} {request.date}?
-          </p>
-        )}
-        <label className="block space-y-1.5 text-xs">
+        <h3 className="text-base font-semibold text-foreground">
+          {request ? $ui("Delete this record?") : $ui("Delete {{value0}} records?", { value0: count })}
+        </h3>
+        <p className="mt-2 break-words text-sm leading-6 text-muted-foreground">
+          {request
+            ? `${$ui("Are you sure you want to delete the time request for")} ${$ui(getAttendanceEmployeeName(request.employees))} ${$ui("on")} ${request.date}?`
+            : $ui("It moves to the Recycle Bin with its status kept, so restoring it brings it back as it was.")}
+        </p>
+        <label className="mt-4 block space-y-1.5 text-xs">
           <span className="font-semibold text-foreground">{$ui("Reason for Deleting")}<span className="text-destructive"> *</span></span>
           <textarea
             rows={3}
@@ -69,20 +63,20 @@ export const TimeRequestDeleteModal = memo(function TimeRequestDeleteModal({
             disabled={isActioning}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="mt-6 flex gap-2 max-[360px]:flex-col">
           <button
             type="button"
             onClick={onClose}
             disabled={isActioning}
-            className="px-3.5 py-1.5 rounded-xl border border-border text-xs font-semibold text-foreground hover:bg-accent cursor-pointer disabled:opacity-50"
+            className="min-h-10 flex-1 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:opacity-50"
           >{$ui("Cancel")}</button>
           <button
             type="submit"
             disabled={isActioning || !reason.trim()}
-            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+            className="min-h-10 flex-1 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring cursor-pointer disabled:opacity-50"
           >
             {isActioning ? $ui("Deleting...") : $ui("Delete")}
           </button>

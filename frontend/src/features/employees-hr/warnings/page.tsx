@@ -11,6 +11,7 @@ import { WarningDetailModal } from "./components/WarningDetailModal";
 import { CreateEmployeeWarningForm } from "./components/CreateEmployeeWarningForm";
 import { Pagination } from "./components/Pagination";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { exportDisciplinaryPDF, exportDisciplinaryXLSX } from "./exports";
 
 export default function DisciplinaryPage() {
   const location = useLocation();
@@ -137,7 +138,8 @@ export default function DisciplinaryPage() {
           setStartDate={setStartDate}
           endDate={endDate}
           setEndDate={setEndDate}
-
+          onExportPDF={() => exportDisciplinaryPDF(filteredRecords)}
+          onExportXLSX={() => void exportDisciplinaryXLSX(filteredRecords)}
         />
 
         {/* Warning Records Table */}

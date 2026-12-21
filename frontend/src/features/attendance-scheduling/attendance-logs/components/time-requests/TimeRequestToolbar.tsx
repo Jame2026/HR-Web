@@ -3,10 +3,16 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo } from "react";
 import type { TimeRequest, WorkLocation } from "../../types";
-import { exportTimeRequestsXLSX } from "../../exports";
+import { exportTimeRequestsPDF, exportTimeRequestsXLSX } from "../../exports";
 import { toast } from "@/components/Toast";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { FilterFlyoutMenu } from "../filters/FilterFlyoutMenu";
 import { TimeRequestListFilters } from "./TimeRequestListFilters";
 import { useTimeRequestFilterOptions } from "./useTimeRequestFilterOptions";
@@ -84,13 +90,22 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
   /**
    * Export matching requests with feedback; skip empty results.
    */
-  const handleExport = async () => {
+  const handleExport = async (format: "pdf" | "xlsx") => {
     if (sortedRequests.length === 0) {
       return toast(appUiText("No Data"), appUiText("There are no time requests to export."), "info");
     }
     try {
-      await exportTimeRequestsXLSX(sortedRequests);
-      toast(appUiText("Export Complete"), appUiText("Time requests report exported to Excel."), "success");
+      if (format === "pdf") {
+        const opened = await exportTimeRequestsPDF(sortedRequests);
+        if (!opened) {
+          toast(appUiText("Export Failed"), appUiText("Please allow pop-ups to export PDF."), "error");
+          return;
+        }
+        toast(appUiText("Export Complete"), appUiText("Time requests PDF opened for printing."), "success");
+      } else {
+        await exportTimeRequestsXLSX(sortedRequests);
+        toast(appUiText("Export Complete"), appUiText("Time requests report exported to Excel."), "success");
+      }
     } catch (err: any) {
       toast(appUiText("Export Failed"), err.message || appUiText("Failed to export time requests."), "error");
     }
@@ -127,9 +142,24 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
             employeeTypes={options.employeeTypes}
             employeeLevels={options.employeeLevels}
           />
-          <Button type="button" variant="outline" size="sm" className="h-9 rounded-full shadow-none md:h-10 md:rounded-lg" onClick={handleExport}>
-            <i className="ri-download-line text-sm" aria-hidden="true" />{$ui("Export")}
-          </Button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="sm" aria-haspopup="menu" className="h-9 rounded-full shadow-none md:h-10 md:rounded-lg">
+                <i className="ri-download-line text-sm" aria-hidden="true" />{$ui("Export")}
+                <i className="ri-arrow-down-s-line text-xs text-muted-foreground" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44 rounded-lg border-border bg-card p-1 shadow-lg">
+              <DropdownMenuItem onSelect={() => void handleExport("pdf")} className="cursor-pointer gap-2 text-xs">
+                <i className="ri-file-pdf-2-line text-sm text-rose-500" aria-hidden="true" />
+                <span>{$ui("PDF (.pdf)")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleExport("xlsx")} className="cursor-pointer gap-2 text-xs">
+                <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+                <span>{$ui("Excel (.xlsx)")}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {selectedCount > 0 && canDelete && (
             <Button type="button" variant="destructive" size="sm" onClick={onBulkDelete} disabled={isActioningBulkDelete}>
               <AppIcon className="ri-delete-bin-6-line size-4" />

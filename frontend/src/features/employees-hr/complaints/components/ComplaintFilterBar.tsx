@@ -18,6 +18,7 @@ interface ComplaintFilterBarProps {
   endDate: string;
   setEndDate: (v: string) => void;
   onExportXLSX?: () => void;
+  onExportPDF?: () => void;
 }
 
 export const ComplaintFilterBar = memo(function ComplaintFilterBar({
@@ -32,6 +33,7 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
   endDate,
   setEndDate,
   onExportXLSX,
+  onExportPDF,
 }: ComplaintFilterBarProps) {
   const $ui = useAppUiText();
   const [showExport, setShowExport] = useState(false);
@@ -61,7 +63,7 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
       onSearchChange={setSearchQuery}
       searchAriaLabel={$ui("Search...")}
       searchPlaceholder={$ui("Search...")}
-      actions={onExportXLSX ? (
+      actions={onExportXLSX || onExportPDF ? (
         <div className="relative" ref={exportRef}>
           <Button type="button" variant="outline" size="sm" onClick={() => setShowExport((open) => !open)} aria-haspopup="menu" aria-expanded={showExport} aria-controls="complaint-export-menu">
             <AppIcon className="ri-download-2-line size-4" />
@@ -70,14 +72,26 @@ export const ComplaintFilterBar = memo(function ComplaintFilterBar({
           </Button>
           {showExport && (
             <div id="complaint-export-menu" className="absolute right-0 top-full z-50 mt-2 w-40 rounded-md border border-border bg-popover p-1 shadow-lg">
-              <button
-                type="button"
-                onClick={() => { setShowExport(false); onExportXLSX(); }}
-                className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-              >
-                <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
-                <span>{$ui("Excel (.xlsx)")}</span>
-              </button>
+              {onExportPDF && (
+                <button
+                  type="button"
+                  onClick={() => { setShowExport(false); onExportPDF(); }}
+                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                >
+                  <i className="ri-file-pdf-2-line text-sm text-rose-500" aria-hidden="true" />
+                  <span>{$ui("PDF (.pdf)")}</span>
+                </button>
+              )}
+              {onExportXLSX && (
+                <button
+                  type="button"
+                  onClick={() => { setShowExport(false); onExportXLSX(); }}
+                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                >
+                  <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+                  <span>{$ui("Excel (.xlsx)")}</span>
+                </button>
+              )}
             </div>
           )}
         </div>

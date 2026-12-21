@@ -6,6 +6,7 @@ import { NssfTableRow } from "../components/NssfTableRow";
 import { NssfToolbar } from "../components/NssfToolbar";
 import { NssfMetricCards } from "../components/NssfMetricCards";
 import { exportNssfXLSX } from "../exports/exportNssfXLSX";
+import { exportNssfPDF } from "../exports/exportNssfPDF";
 
 export const NssfTab = memo(function NssfTab() {
   const $ui = useAppUiText();
@@ -27,11 +28,17 @@ export const NssfTab = memo(function NssfTab() {
     migrationNeeded,
   } = useNssf();
 
-  const [exportLoading, setExportLoading] = useState<"xlsx" | null>(null);
+  const [exportLoading, setExportLoading] = useState<"xlsx" | "pdf" | null>(null);
 
   const handleExportXLSX = async () => {
     setExportLoading("xlsx");
     await exportNssfXLSX(filtered);
+    setExportLoading(null);
+  };
+
+  const handleExportPDF = () => {
+    setExportLoading("pdf");
+    exportNssfPDF(filtered);
     setExportLoading(null);
   };
 
@@ -66,7 +73,7 @@ export const NssfTab = memo(function NssfTab() {
         setStatusFilter={setStatusFilter}
         onOpenImport={() => setImportModal(true)}
         onExportXLSX={handleExportXLSX}
-
+        onExportPDF={handleExportPDF}
         exportLoading={exportLoading}
       />
 

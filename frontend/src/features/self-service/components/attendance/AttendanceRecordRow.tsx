@@ -50,6 +50,14 @@ function formatTime(t: string | null) {
   return `${hour % 12 || 12}:${m} ${ampm}`;
 }
 
+function formatTime24Compact(t: string | null) {
+  if (!t) return "—";
+  const [h, m] = t.split(":");
+  const hour = Number.parseInt(h, 10);
+  if (Number.isNaN(hour) || !m) return "—";
+  return `${hour}:${m}`;
+}
+
 /** 134 -> "2h 14m", 14 -> "14m". */
 function formatMinutes(mins: number) {
   if (mins < 60) return `${mins}m`;
@@ -73,20 +81,31 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const monthDay = d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
   const weekday = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
 
-  const today = new Date();
-  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const dayDiff = Math.round((startOfDay(today) - startOfDay(d)) / 86400000);
-  const isTodayRecord = dayDiff === 0;
-  const dayTitle = isTodayRecord ? `${$ui("Today")} · ${weekday}, ${monthDay}` : `${weekday}, ${monthDay}`;
+  const dayNumber = d.getDate();
+  const mobileDayLabel = `${weekday} ${dayNumber}`;
 
   const rawHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
   // calcNetHours reports "0h" for an in/out pair in the same minute.
   const netHours = rawHours === "0h" ? "< 1m" : rawHours;
   const lateLabel = r.late_minutes > 0 ? formatMinutes(r.late_minutes) : "";
 
+  const today = new Date();
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const isTodayRecord = Math.round((startOfDay(today) - startOfDay(d)) / 86400000) === 0;
   const stillCheckedIn = isTodayRecord && !!r.clock_in && !r.clock_out;
   const missingCheckout = !isTodayRecord && !!r.clock_in && !r.clock_out;
   const hasEarlyLeave = !!r.clock_in && !!r.clock_out && (r.is_early_checkout || (r.early_leave_minutes || 0) > 0);
+  const in24 = formatTime24Compact(r.clock_in);
+  const out24 = formatTime24Compact(r.clock_out);
+  const mobileSummary = r.clock_in
+    ? r.clock_out
+      ? `${in24} – ${out24} · ${$ui(netHours)}`
+      : stillCheckedIn
+        ? `${in24} – … · ${$ui("In progress")}`
+        : `${in24} – — · ${$ui("Missing out")}`
+    : outsideCheckout
+      ? $ui("Outside Checkout")
+      : $ui(meta.label);
 
   const note = parseAttendanceNote(r.notes, r.late_minutes > 0, {
     lateReason: r.late_reason ?? null,
@@ -155,88 +174,23 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
         </div>
       </div>
 
-      {/* Mobile: records list row */}
-      <div
+      {/* Mobile: compact single-line records list row */}
+      <button
+        type="button"
         onClick={openDetail}
-        className={`cursor-pointer px-4 py-3 transition-colors active:bg-accent/60 sm:hidden ${
+        className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-accent/60 sm:hidden ${
           isLast ? "" : "border-b border-slate-100 dark:border-border"
         }`}
       >
-        <div className="flex items-baseline gap-2">
-          <h3 className="min-w-0 truncate text-[13px] font-bold leading-tight text-foreground">{dayTitle}</h3>
-          <span className="ml-auto shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-            {!r.clock_in ? "—" : r.clock_out ? $ui(netHours) : $ui("In progress")}
-          </span>
-        </div>
-
-        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] leading-snug tabular-nums">
-          {r.clock_in ? (
-            <>
-              <span className="shrink-0 text-muted-foreground">
-                {$ui("In")} <span className="font-semibold text-foreground">{formatTime(r.clock_in)}</span>
-              </span>
-
-              {r.late_minutes > 0 && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                  <i className="ri-time-line text-[10px]" aria-hidden="true" />
-                  {$ui("Late")} {lateLabel}
-                </span>
-              )}
-
-              <i className="ri-arrow-right-line shrink-0 text-[11px] text-slate-300 dark:text-slate-600" aria-hidden="true" />
-
-              {r.clock_out ? (
-                <span className="min-w-0 text-muted-foreground">
-                  {$ui("Out")} <span className="font-semibold text-foreground">{formatTime(r.clock_out)}</span>
-                </span>
-              ) : missingCheckout ? (
-                <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-rose-600 dark:text-rose-400">
-                  <i className="ri-error-warning-line text-[11px]" aria-hidden="true" />
-                  {$ui("Missing check-out")}
-                </span>
-              ) : (
-                <span className="min-w-0 truncate text-muted-foreground">{$ui("Not checked out")}</span>
-              )}
-
-              <OutsideCheckoutChip record={r} />
-            </>
-          ) : (
-            <>
-              <span className="min-w-0 truncate text-muted-foreground">
-                {$ui(outsideCheckout ? "Outside Checkout" : "No check-in recorded")}
-              </span>
-              <OutsideCheckoutChip record={r} />
-            </>
-          )}
-        </div>
-
-        {(stillCheckedIn || hasEarlyLeave || !r.clock_in) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {stillCheckedIn && (
-              <span className="inline-flex items-center rounded-md bg-sky-100 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
-                {$ui("Checked in")}
-              </span>
-            )}
-            {hasEarlyLeave && (
-              <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                {$ui("Early leave")}
-              </span>
-            )}
-            {!r.clock_in && (
-              <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${meta.bg} ${meta.text}`}>
-                <span className="capitalize">{$ui(meta.label)}</span>
-              </span>
-            )}
-          </div>
-        )}
-
-        {reasonLines.map((line) => (
-          <p key={line.label} className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
-            <span>{$ui(line.label)} </span>
-            <span className="font-medium text-foreground">{line.text}</span>
-          </p>
-        ))}
-      </div>
+        <span className="min-w-0 truncate text-[14.5px] font-semibold leading-tight text-foreground">
+          {mobileDayLabel}
+        </span>
+        <span className={`shrink-0 whitespace-nowrap text-[14px] leading-tight tabular-nums ${
+          missingCheckout ? "font-medium text-rose-600 dark:text-rose-400" : "text-muted-foreground"
+        }`}>
+          {mobileSummary}
+        </span>
+      </button>
     </div>
   );
 });

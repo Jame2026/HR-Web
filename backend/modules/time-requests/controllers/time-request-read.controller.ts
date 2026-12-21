@@ -21,6 +21,23 @@ const creationMetadata = z.object({
 
 const decisionPrefixes = ['Approved Time Request and synced attendance. Remark: ', 'Voided Time Request. Remark: '];
 
+function isClientAuditLog(metadata: unknown) {
+  return Boolean(metadata && typeof metadata === 'object' && (metadata as Record<string, unknown>).source === 'client');
+}
+
+function applyAuditLogEntry(
+  record: Partial<z.infer<typeof creationMetadata>> & { decision_remark?: string },
+  log: { action: string; description: string | null; metadata: unknown },
+) {
+  if (log.action === 'created') {
+    const parsed = creationMetadata.safeParse(log.metadata);
+    if (parsed.success) Object.assign(record, parsed.data);
+    return;
+  }
+  const prefix = decisionPrefixes.find(value => log.description?.startsWith(value));
+  if (prefix) record.decision_remark = log.description?.slice(prefix.length);
+}
+
 async function loadReportHistory(ids: string[]) {
   const history = new Map<string, Partial<z.infer<typeof creationMetadata>> & { decision_remark?: string }>();
   if (!ids.length) return history;
@@ -33,16 +50,9 @@ async function loadReportHistory(ids: string[]) {
     orderBy: { created_at: 'asc' },
   });
   for (const log of logs) {
-    if (!log.entity_id) continue;
-    if (log.metadata && typeof log.metadata === 'object' && (log.metadata as Record<string, unknown>).source === 'client') continue;
+    if (!log.entity_id || isClientAuditLog(log.metadata)) continue;
     const record = history.get(log.entity_id) ?? {};
-    if (log.action === 'created') {
-      const parsed = creationMetadata.safeParse(log.metadata);
-      if (parsed.success) Object.assign(record, parsed.data);
-    } else {
-      const prefix = decisionPrefixes.find(value => log.description?.startsWith(value));
-      if (prefix) record.decision_remark = log.description?.slice(prefix.length);
-    }
+    applyAuditLogEntry(record, log);
     history.set(log.entity_id, record);
   }
   return history;
@@ -55,6 +65,42 @@ function dateRangeWhere(startDate?: string, endDate?: string) {
   };
 }
 
+function buildListWhere(
+  scope: Record<string, unknown>,
+  input: z.infer<typeof listFilters>,
+  isGlobal: boolean,
+) {
+  const where: Record<string, unknown> = { deleted_at: null, ...scope };
+  if (input.branchId && isGlobal) where.branch_id = input.branchId;
+  if (input.status && input.status !== 'all') {
+    where.status = input.status === 'voided' ? { in: ['voided', 'cancelled'] } : input.status;
+  }
+  if (input.startDate || input.endDate) where.date = dateRangeWhere(input.startDate, input.endDate);
+  return where;
+}
+
+async function loadListExtras(ids: string[], headIds: string[]) {
+  const [heads, history, approvals] = await Promise.all([
+    headIds.length ? prisma.employees.findMany({
+      where: { id: { in: headIds }, deleted_at: null },
+      select: { id: true, first_name: true, last_name: true, display_name: true },
+    }) : [],
+    loadReportHistory(ids),
+    prisma.approval_instances.findMany({
+      where: { module: 'time_request', request_id: { in: ids } },
+      select: {
+        created_at: true, id: true, request_id: true, status: true, version: true, flow_snapshot: true, decisions: true,
+        participant_user_ids: true, requester_user_ids: true, module: true, employee_id: true,
+      },
+    }),
+  ]);
+  return {
+    headNames: new Map(heads.map(head => [head.id, employeeDisplayName(head)])),
+    history,
+    approvalsByRequest: new Map(approvals.map(approval => [approval.request_id, approval])),
+  };
+}
+
 export function registerTimeRequestReadRoutes(router: Router) {
   router.get('/', async (req, res, next) => {
     try {
@@ -63,13 +109,10 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const access = await getRequestAccess(req, 'attendance');
       const extended = await canReadRequests(prisma, 'time_request', access.employeeId);
       const scope = extended ? {} : await listScope(access, req.user!.id);
-      const where: any = { deleted_at: null, ...scope };
-      if (input.data.branchId && access.global) where.branch_id = input.data.branchId;
-      const status = input.data.status;
-      if (status && status !== 'all') where.status = status === 'voided' ? { in: ['voided', 'cancelled'] } : status;
-      if (input.data.startDate || input.data.endDate) where.date = dateRangeWhere(input.data.startDate, input.data.endDate);
+      const where = buildListWhere(scope, input.data, access.global);
       const rows = await prisma.time_requests.findMany({ where, include, orderBy: { created_at: 'desc' }, take: 500 });
       const voids = await legacyTimeRequestVoids(rows.filter(row => row.status === 'cancelled').map(row => row.id));
+      const status = input.data.status;
       const requests = rows.map(row => voids.has(row.id) ? { ...row, status: 'voided' } : row)
         .filter(row => !status || status === 'all' || row.status === status);
       const ids = requests.map(request => request.id);
@@ -77,22 +120,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
         const id = request.employees_time_requests_employee_idToemployees.head_of_department_id;
         return id ? [id] : [];
       }))];
-      const [heads, history, approvals] = await Promise.all([
-        headIds.length ? prisma.employees.findMany({
-          where: { id: { in: headIds }, deleted_at: null },
-          select: { id: true, first_name: true, last_name: true, display_name: true },
-        }) : [],
-        loadReportHistory(ids),
-        prisma.approval_instances.findMany({
-          where: { module: 'time_request', request_id: { in: ids } },
-          select: {
-            created_at: true, id: true, request_id: true, status: true, version: true, flow_snapshot: true, decisions: true,
-            participant_user_ids: true, requester_user_ids: true, module: true, employee_id: true,
-          },
-        }),
-      ]);
-      const headNames = new Map(heads.map(head => [head.id, employeeDisplayName(head)]));
-      const approvalsByRequest = new Map(approvals.map(approval => [approval.request_id, approval]));
+      const { headNames, history, approvalsByRequest } = await loadListExtras(ids, headIds);
       const user = req.user!;
       res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, data: requests.map(request => {

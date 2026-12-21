@@ -225,6 +225,24 @@ export function useMissionsData() {
     }
   }, [filteredMissions]);
 
+  const handleExportPDF = useCallback(async () => {
+    if (filteredMissions.length === 0) {
+      toast.info(appUiText("No records to export"));
+      return;
+    }
+
+    try {
+      const { exportMissionsPDF } = await import("../utils/missionExport");
+      if (!exportMissionsPDF(filteredMissions)) {
+        toast.error(appUiText("Please allow pop-ups to export PDF"));
+        return;
+      }
+      toast.success(appUiText("Missions PDF opened for printing"));
+    } catch {
+      toast.error(appUiText("Failed to export records"));
+    }
+  }, [filteredMissions]);
+
   return {
     loading,
     search,
@@ -250,5 +268,6 @@ export function useMissionsData() {
     handleDateRangePreset,
     handleMissionDecision,
     handleExportExcel,
+    handleExportPDF,
   };
 }

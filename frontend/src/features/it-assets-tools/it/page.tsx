@@ -230,7 +230,7 @@ export default function ITManagement() {
         if (assets.length) handleAssetAction("delete", assets);
     };
 
-    const handleExportAssets = async (format: "excel" | "json") => {
+    const handleExportAssets = async (format: "pdf" | "excel" | "json") => {
         const selected = selectedVisibleAssets(registerDisplayRows, selectedAssetIds);
         const dataToExport = selected.length ? selected : registerDisplayRows;
         if (!dataToExport.length) {
@@ -238,9 +238,17 @@ export default function ITManagement() {
             return;
         }
         try {
-            if (format === "excel") await exportAssetsToExcel(dataToExport, lifecycleDates ?? latestAssetLifecycleDates(it.viewHistory));
-            else exportToJSON(dataToExport, "asset_inventory");
-            toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
+            if (format === "pdf") {
+                const { exportITAssetsPDF } = await import("./exports");
+                exportITAssetsPDF(dataToExport);
+                toast(appUiText("Export Started"), appUiText("Opening PDF preview..."), "info");
+            } else if (format === "excel") {
+                await exportAssetsToExcel(dataToExport, lifecycleDates ?? latestAssetLifecycleDates(it.viewHistory));
+                toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
+            } else {
+                exportToJSON(dataToExport, "asset_inventory");
+                toast(appUiText("Export Started"), appUiText("Downloading assets..."), "info");
+            }
         } catch (error) {
             toast(
                 appUiText("Error"),

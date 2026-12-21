@@ -70,7 +70,7 @@ export default function WorkingOutsidePage() {
         </div>
       ) : (
         <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans space-y-4">
-      <h1 className="pt-1 pb-3 text-xl font-normal text-foreground tracking-tight">{$ui("Working Outside")}</h1>
+      <h1 className="pt-1 text-xl font-normal leading-tight text-foreground tracking-tight">{$ui("Working Outside")}</h1>
 
       {activeOutsideRecord && <OutsideWorkActiveBanner activeRecord={activeOutsideRecord} />}
 

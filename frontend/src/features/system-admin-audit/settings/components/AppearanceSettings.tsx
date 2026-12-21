@@ -98,27 +98,27 @@ export function AppearanceSettings() {
         </fieldset>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <fieldset disabled={systemThemeMode !== "both"}>
-          <legend className="text-base font-semibold text-foreground">{tx("Display Mode")}</legend>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {([
-              { key: "light", label: "Light", icon: "ri-sun-line" },
-              { key: "dark", label: "Dark", icon: "ri-moon-line" },
-            ] as const).map((option) => (
-              <button key={option.key} type="button" disabled={systemThemeMode !== "both"} onClick={() => setTheme(option.key)} aria-pressed={theme === option.key} className={optionClass(theme === option.key)}>
-                <i aria-hidden="true" className={`${option.icon} text-xl`} />
-                {tx(option.label)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {systemThemeMode === "both"
-            ? tx("This preference is saved on this browser and applies across the system.")
-            : tx("The system theme is set by an administrator.")}
-        </p>
-      </section>
+      {savedMode === "both" && (
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <fieldset>
+            <legend className="text-base font-semibold text-foreground">{tx("Display Mode")}</legend>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {([
+                { key: "light", label: "Light", icon: "ri-sun-line" },
+                { key: "dark", label: "Dark", icon: "ri-moon-line" },
+              ] as const).map((option) => (
+                <button key={option.key} type="button" onClick={() => setTheme(option.key)} aria-pressed={theme === option.key} className={optionClass(theme === option.key)}>
+                  <i aria-hidden="true" className={`${option.icon} text-xl`} />
+                  {tx(option.label)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {tx("This preference is saved on this browser and applies across the system.")}
+          </p>
+        </section>
+      )}
 
       <FontSettings />
 

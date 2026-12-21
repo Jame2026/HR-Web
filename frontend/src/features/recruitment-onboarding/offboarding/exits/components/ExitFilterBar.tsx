@@ -21,6 +21,7 @@ interface ExitFilterBarProps {
   showSalary: boolean;
   onToggleSalary: () => void;
   onExportXLSX?: () => void;
+  onExportPDF?: () => void;
   exitTypeOptions?: Array<{ id: string; name: string }>;
 }
 
@@ -34,6 +35,7 @@ export const ExitFilterBar = memo(function ExitFilterBar({
   showSalary,
   onToggleSalary,
   onExportXLSX,
+  onExportPDF,
   exitTypeOptions = [],
 }: ExitFilterBarProps) {
   const $ui = useAppUiText();
@@ -51,7 +53,7 @@ export const ExitFilterBar = memo(function ExitFilterBar({
       onSearchChange={setSearchQuery}
       searchAriaLabel={$ui("Search exits")}
       searchPlaceholder={$ui("Search exits...")}
-      actions={onExportXLSX ? (
+      actions={onExportXLSX || onExportPDF ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="outline" size="sm" aria-haspopup="menu" className="group">
@@ -61,13 +63,24 @@ export const ExitFilterBar = memo(function ExitFilterBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={8} className="w-40 rounded-md shadow-lg">
-            <DropdownMenuItem
-              onSelect={() => onExportXLSX()}
-              className="px-3 text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-            >
-              <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
-              <span>{$ui("Excel (.xlsx)")}</span>
-            </DropdownMenuItem>
+            {onExportPDF && (
+              <DropdownMenuItem
+                onSelect={() => onExportPDF()}
+                className="px-3 text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <i className="ri-file-pdf-2-line text-sm text-rose-500" aria-hidden="true" />
+                <span>{$ui("PDF (.pdf)")}</span>
+              </DropdownMenuItem>
+            )}
+            {onExportXLSX && (
+              <DropdownMenuItem
+                onSelect={() => onExportXLSX()}
+                className="px-3 text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+                <span>{$ui("Excel (.xlsx)")}</span>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

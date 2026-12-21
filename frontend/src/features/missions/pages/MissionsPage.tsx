@@ -41,6 +41,7 @@ export default function MissionsPage() {
     handleDateRangePreset,
     handleMissionDecision,
     handleExportExcel,
+    handleExportPDF,
   } = useMissionsData();
 
   const [page, setPage] = useState(1);
@@ -90,6 +91,7 @@ export default function MissionsPage() {
             dateRange={dateRange}
             onDateRangeChange={(...args) => { handleDateRangePreset(...args); setPage(1); }}
             onExportExcel={handleExportExcel}
+            onExportPDF={handleExportPDF}
           />
         </div>
 

@@ -94,7 +94,7 @@ export function DetailLocationCard({
     <div className="bg-white border border-border rounded-lg shadow-2xs overflow-hidden">
       <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-border">
         <i className="ri-map-pin-line text-primary dark:text-blue-400 text-xs" />
-        <h3 className="text-xs font-bold text-foreground">{$ui("Location Information")}</h3>
+        <h3 className="wo-detail-heading text-[11px] font-bold text-foreground sm:text-xs">{$ui("Location Information")}</h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 [&>*]:min-w-0">

@@ -30,7 +30,7 @@ export function AttendanceHistoryCard({
   const displayTotal = totalHoursFormatted || `${totalHours.toFixed(1)}h`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-white shadow-2xs dark:bg-slate-900">
+    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-2xs dark:bg-slate-900 sm:rounded-xl">
       <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <span className="text-[13px] font-bold text-foreground sm:text-sm">{$ui("Records")}</span>
         <span className="shrink-0 text-[11px] font-semibold text-muted-foreground sm:text-xs">

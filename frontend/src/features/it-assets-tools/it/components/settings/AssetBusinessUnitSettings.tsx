@@ -225,9 +225,13 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
             </Dialog>
 
             <Dialog open={mode === 'delete'} onOpenChange={(next) => { if (!next) close(); }}>
-                <DialogContent data-asset-popup="" className="sm:max-w-md">
-                    <DialogTitle>{tx('Delete BU')}</DialogTitle>
-                    <DialogDescription>
+                <DialogContent data-asset-popup="" className="max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />
+                        {tx('Confirm action')}
+                    </div>
+                    <DialogTitle className="text-base font-semibold text-foreground">{tx('Delete this record?')}</DialogTitle>
+                    <DialogDescription className="text-sm leading-6 text-muted-foreground">
                         {tx('Are you sure you want to delete "{{value0}}"? This cannot be undone.', { value0: target?.name ?? '' })}
                     </DialogDescription>
                     {!!target?.employee_count && (
@@ -236,9 +240,9 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
                         </p>
                     )}
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                    <div className="flex justify-end gap-2">
-                        <button type="button" disabled={saving} onClick={close} className="rounded-lg border border-input px-4 py-2 text-sm">{tx('Cancel')}</button>
-                        <button type="button" disabled={saving} onClick={remove} className="rounded-lg bg-destructive px-4 py-2 text-sm text-destructive-foreground disabled:opacity-60">
+                    <div className="mt-2 flex gap-2 max-[360px]:flex-col">
+                        <button type="button" disabled={saving} onClick={close} className="min-h-10 flex-1 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">{tx('Cancel')}</button>
+                        <button type="button" disabled={saving} onClick={remove} className="min-h-10 flex-1 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
                             <AssetActionLabel loading={saving}>{tx('Delete')}</AssetActionLabel>
                         </button>
                     </div>

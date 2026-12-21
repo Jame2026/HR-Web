@@ -47,19 +47,19 @@
 }
 
 @media (min-width: 768px) {
-  h1 {
+  h1:not(.wo-detail-heading) {
     font-size: var(--type-page-title-size) !important;
     font-weight: var(--type-page-title-weight) !important;
     line-height: var(--type-page-title-leading) !important;
   }
 
-  h2:not(.mobile-drawer-title, .mobile-drawer-sheet-title) {
+  h2:not(.mobile-drawer-title, .mobile-drawer-sheet-title, .wo-detail-heading) {
     font-size: var(--type-section-title-size) !important;
     font-weight: var(--type-section-title-weight) !important;
     line-height: var(--type-section-title-leading) !important;
   }
 
-  h3 {
+  h3:not(.wo-detail-heading) {
     font-size: var(--type-card-title-size) !important;
     font-weight: var(--type-card-title-weight) !important;
     line-height: var(--type-card-title-leading) !important;

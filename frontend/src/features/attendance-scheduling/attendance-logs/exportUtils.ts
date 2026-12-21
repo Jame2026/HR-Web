@@ -4,4 +4,5 @@ export {
   exportAttendanceSummaryPDF,
   exportAttendanceSummaryXLSX,
   exportTimeRequestsXLSX,
+  exportTimeRequestsPDF,
 } from "./exports";

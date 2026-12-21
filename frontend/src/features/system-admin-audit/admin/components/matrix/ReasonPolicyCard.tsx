@@ -82,8 +82,8 @@ export const ReasonPolicyCard = memo(function ReasonPolicyCard({
                           onClick={() => onToggleReason(role, column.key)}
                           className={`mx-auto flex w-5 h-5 rounded border-2 items-center justify-center transition-all cursor-pointer ${
                             isChecked
-                              ? "bg-emerald-500 border-emerald-500 text-white shadow-2xs"
-                              : "bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 hover:border-emerald-400"
+                              ? "bg-blue-600 border-blue-600 text-white shadow-2xs"
+                              : "bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 hover:border-blue-400"
                           }`}
                         >
                           {isChecked && <i className="ri-check-line text-[11px] font-bold text-white" />}

@@ -1,3 +1,5 @@
+import { exportTablePdf } from "@/shared/lib/exportTablePdf";
+
 export { exportITAssetsPDF, exportITAssetsXLSX, exportITTicketsPDF, exportITTicketsXLSX } from "./exports";
 
 export { exportITAssetsXLSX as exportAssetsToExcel } from "./exports/exportITAssetsXLSX";
@@ -15,11 +17,21 @@ export const exportToJSON = (data: unknown, filename = "export") => {
     URL.revokeObjectURL(url);
 };
 
-export type AssetExportFormat = "excel" | "json";
+export type AssetExportFormat = "pdf" | "excel" | "json";
 export type AssetExportRow = Record<string, string | number | boolean | null | undefined>;
 
 export async function exportAssetRows(rows: AssetExportRow[], filename: string, format: AssetExportFormat) {
     if (!rows.length) return;
+    if (format === "pdf") {
+        const headers = Object.keys(rows[0] || {});
+        exportTablePdf({
+            title: filename.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+            headers,
+            rows: rows.map((row) => headers.map((h) => row[h])),
+            orientation: "landscape",
+        });
+        return;
+    }
     if (format === "json") {
         exportToJSON(rows, filename);
         return;

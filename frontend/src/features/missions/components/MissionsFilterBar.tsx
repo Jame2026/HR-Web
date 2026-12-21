@@ -9,6 +9,7 @@ import { EMPTY_EMPLOYEE_FILTERS, countActiveEmployeeFilters, type EmployeeFilter
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -28,6 +29,7 @@ export interface MissionsFilterBarProps {
   dateRange: MissionDateRange;
   onDateRangeChange: (preset: string, start?: string, end?: string, label?: string) => void;
   onExportExcel: () => void;
+  onExportPDF: () => void;
 }
 
 type FilterOption = { value: string; label: string };
@@ -86,6 +88,7 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
   dateRange,
   onDateRangeChange,
   onExportExcel,
+  onExportPDF,
 }) => {
   const $ui = useAppUiText();
   const { attributes, filters: appearance, hiddenControls } = useRecordControls();
@@ -161,10 +164,25 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
           filterEmploymentType={employeeFilters.employmentType || "all"}
           filterEmployeeLevel={employeeFilters.employeeLevel || ""}
         />
-        <button type="button" onClick={onExportExcel} title={$ui("Export to Excel")} className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <i className="ri-download-2-line text-muted-foreground" aria-hidden="true" />
-          {$ui("Export")}
-        </button>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-haspopup="menu" className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <i className="ri-download-2-line text-muted-foreground" aria-hidden="true" />
+              {$ui("Export")}
+              <i className="ri-arrow-down-s-line text-xs text-muted-foreground" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 rounded-lg border-border bg-card p-1 shadow-lg">
+            <DropdownMenuItem onSelect={onExportPDF} className="cursor-pointer gap-2 text-xs">
+              <i className="ri-file-pdf-2-line text-sm text-rose-500" aria-hidden="true" />
+              <span>{$ui("PDF (.pdf)")}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onExportExcel} className="cursor-pointer gap-2 text-xs">
+              <i className="ri-file-excel-2-line text-sm text-emerald-600" aria-hidden="true" />
+              <span>{$ui("Excel (.xlsx)")}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {hasActiveFilters && (
           <button
             type="button"
