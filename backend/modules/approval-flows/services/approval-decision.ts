@@ -26,7 +26,7 @@ async function authorizeDecision(
   if (action === 'cancel' && !reviewerVoid) {
     if (!instance.requester_user_ids.includes(actor.userId)) throw new ForbiddenError('Only the requester can cancel this approval');
   } else {
-    if (!role || (reviewerVoid && !['time_request', 'overtime'].includes(instance.module))) {
+    if (!role || (reviewerVoid && !['time_request', 'overtime', 'mission'].includes(instance.module))) {
       throw new ForbiddenError('You cannot decide this approval step');
     }
     const active = await tx.employees.findFirst({ where: { id: actor.employeeId!, deleted_at: null, status: 'active' }, select: { id: true } });

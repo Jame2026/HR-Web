@@ -89,7 +89,7 @@ export async function deleteMission(id: string, reason: string): Promise<void> {
 }
 
 /**
- * Voids a mission; it is recorded as Rejected with the reason. While waiting, only an approver of the waiting
+ * Voids a mission with the supplied reason. While waiting, only an approver of the waiting
  * step may; once approved, anyone who may edit it.
  */
 export async function voidMission(id: string, remark: string): Promise<void> {

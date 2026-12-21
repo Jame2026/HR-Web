@@ -25,7 +25,7 @@ export async function applyApprovalDecisionToModule(
     return result;
   }
   if (module === 'mission') {
-    await applyMissionApproval(tx, instance.request_id, result, actor, remark);
+    await applyMissionApproval(tx, instance.request_id, result, actor, remark, decision === 'void');
     return result;
   }
   if (module === 'asset_purchase' || module === 'asset_repair') {

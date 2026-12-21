@@ -6,10 +6,10 @@ import type { MissionDecision } from "../components/table/MissionDecisionDialog"
 export const canDecideMission = (mission: MissionRecord) =>
   mission.status === MissionStatus.PendingApproval && mission.approval_decision_version !== undefined;
 
-/** Void records a rejection: those approvers while waiting; administrators once it is no longer waiting. */
+/** Reviewers can void pending missions. Managers can void completed or recorded missions. */
 export function canVoidMission(mission: MissionRecord): boolean {
   if (mission.status === MissionStatus.PendingApproval) return canDecideMission(mission);
-  return mission.can_manage_mission === true && mission.status !== MissionStatus.Rejected && mission.status !== MissionStatus.Cancelled;
+  return mission.can_manage_mission === true && mission.status !== MissionStatus.Voided && mission.status !== MissionStatus.Rejected && mission.status !== MissionStatus.Cancelled;
 }
 
 /** The records of a mission an action applies to; Delete applies to every employee. */

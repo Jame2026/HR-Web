@@ -20,8 +20,7 @@ async function applyMissionDecision(mission: MissionRecord, action: MissionDecis
 
 /**
  * Approve, reject, void or delete, as Time Request does. For a mission with several employees the action runs on
- * each employee's record it is allowed on (approve and reject on the ones waiting on you). Void records a rejection
- * with its reason (missions have no Cancelled status). Shows the result; throws, keeping the dialog open, only when
+ * each employee's record it is allowed on (approve and reject on the ones waiting on you). Shows the result; throws, keeping the dialog open, only when
  * nothing was changed. The caller reloads its data afterwards either way.
  */
 export async function runMissionDecision(missions: MissionRecord[], action: MissionDecision, remark: string) {

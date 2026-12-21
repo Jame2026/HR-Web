@@ -4,6 +4,7 @@ export enum MissionStatus {
     Approved = 'approved',
     Record = 'record',
     Rejected = 'rejected',
+    Voided = 'voided',
     Cancelled = 'cancelled',
     Todo = 'todo',
     InProgress = 'in_progress',

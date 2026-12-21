@@ -7,7 +7,6 @@ export const MISSION_FILTER_LABELS: Record<string, string> = {
 
 /**
  * Mission statuses as the API stores and returns them; same values as the backend MissionStatus enum.
- * New missions start as PendingApproval; the approval flow sets Approved or Rejected (Void also records Rejected).
  */
 export const MissionStatus = {
   PendingApproval: "pending_approval",
@@ -15,7 +14,7 @@ export const MissionStatus = {
   /** Created by a super admin with "Create New Mission": recorded directly, no approval flow. */
   Record: "record",
   Rejected: "rejected",
-  /** No longer written: Void now records Rejected. Older rows may still have it; shown as Rejected. */
+  Voided: "voided",
   Cancelled: "cancelled",
   /** Saved before every mission needed approval; still found on older rows. */
   Todo: "todo",
@@ -33,6 +32,7 @@ export const MissionDisplayStatus = {
   /** Recorded directly by a super admin, like a Time Request "Record". */
   Record: "record",
   Rejected: "rejected",
+  Voided: "voided",
   /** Saved before every mission needed approval and never sent through a flow. */
   NoApproval: "no_approval",
 } as const;
@@ -42,6 +42,7 @@ export const MISSION_STATUS_LABELS: Record<MissionDisplayStatus, string> = {
   [MissionDisplayStatus.Approved]: "Approved",
   [MissionDisplayStatus.Record]: "Record",
   [MissionDisplayStatus.Pending]: "Pending",
+  [MissionDisplayStatus.Voided]: "Voided",
   [MissionDisplayStatus.Rejected]: "Rejected",
   [MissionDisplayStatus.NoApproval]: "No Approval",
 };
