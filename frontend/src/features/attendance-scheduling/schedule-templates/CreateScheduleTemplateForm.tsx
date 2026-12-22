@@ -49,6 +49,10 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
   const [title, setTitle] = useState(initialData?.title || "");
   const [siteId, setSiteId] = useState(initialData?.site_id || effectiveBranchId || "");
   const [siteName, setSiteName] = useState(initialData?.site_name || effectiveBranchName || "All");
+  const [effectiveFrom, setEffectiveFrom] = useState(
+    initialData?.effective_from || new Date().toISOString().slice(0, 10),
+  );
+  const [effectiveTo, setEffectiveTo] = useState(initialData?.effective_to || "");
   const [days, setDays] = useState<ScheduleTemplateDayAssignment>(initialData?.days || DEFAULT_DAYS);
   const initialTotals = initialData
     ? resolveScheduleTemplateTotals(initialData)
@@ -113,6 +117,10 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
       alert(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
       return;
     }
+    if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) {
+      alert(appUiText("Effective To date must be on or after Effective From date."));
+      return;
+    }
     setSaveMenuOpen(false);
     setSaving(true);
     try {
@@ -121,6 +129,8 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
         title: title.trim(),
         site_id: siteId || undefined,
         site_name: siteName,
+        effective_from: effectiveFrom || undefined,
+        effective_to: effectiveTo || null,
         days: { mon: days.mon || "OFF", tue: days.tue || "OFF", wed: days.wed || "OFF", thu: days.thu || "OFF", fri: days.fri || "OFF", sat: days.sat || "OFF", sun: days.sun || "OFF" },
         day_off_weekend: dayOffWeekend,
         working_days: workingDays,
@@ -166,6 +176,10 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
           siteName={siteName}
           setSiteName={setSiteName}
           setSiteId={setSiteId}
+          effectiveFrom={effectiveFrom}
+          setEffectiveFrom={setEffectiveFrom}
+          effectiveTo={effectiveTo}
+          setEffectiveTo={setEffectiveTo}
           days={days}
           setDays={setDays}
           dayOffWeekend={dayOffWeekend}

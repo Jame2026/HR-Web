@@ -84,7 +84,7 @@ export function EmployeeFieldsTab() {
 
   return (
     <div className="space-y-6 max-w-4xl font-sans">
-      <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase pb-2 border-b border-border">{$ui("EMPLOYEE FIELD INFO")}</h3>
+      <h3 className="text-sm font-bold text-[#1976D2] tracking-wider uppercase pb-2 border-b border-border">{$ui("EMPLOYEE FIELD INFO")}</h3>
 
       <div className="space-y-4 pt-1">
         {FIELD_CONFIGS.map(({ key, label }) => (
@@ -99,7 +99,7 @@ export function EmployeeFieldsTab() {
               disabled={loading || saving}
               className="w-4 h-4 rounded border-input text-[#1976D2] focus:ring-0 cursor-pointer accent-[#1976D2]"
             />
-            <span className="text-xs text-foreground font-normal group-hover:text-foreground dark:group-hover:text-white transition-colors">
+            <span className="text-sm text-foreground font-normal group-hover:text-foreground dark:group-hover:text-white transition-colors">
               {$ui(label)}
             </span>
           </label>

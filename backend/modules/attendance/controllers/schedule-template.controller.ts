@@ -26,8 +26,16 @@ const scheduleTemplateSchema = z.object({
 
 const scheduleTemplatesSchema = z.array(scheduleTemplateSchema).max(MAX_ASSIGNED_EMPLOYEES);
 
-const idsSchema = z.object({ employeeIds: z.array(uuid).max(MAX_ASSIGNED_EMPLOYEES) }).strict();
-const templateSchema = z.object({ templateId: z.string().min(1).max(200).nullable() }).strict();
+const idsSchema = z.object({
+  employeeIds: z.array(uuid).max(MAX_ASSIGNED_EMPLOYEES),
+  effectiveFrom: z.iso.date().optional(),
+  effectiveTo: z.iso.date().nullable().optional(),
+}).strict();
+const templateSchema = z.object({
+  templateId: z.string().min(1).max(200).nullable(),
+  effectiveFrom: z.iso.date().optional(),
+  effectiveTo: z.iso.date().nullable().optional(),
+}).strict();
 const scheduleOverrideSchema = z.discriminatedUnion('kind', [
   z.object({ employeeId: uuid, date: z.iso.date(), kind: z.literal('shift'), shiftId: uuid }).strict(),
   z.object({ employeeId: uuid, date: z.iso.date(), kind: z.literal('off') }).strict(),
@@ -100,7 +108,7 @@ export class ScheduleTemplateController extends BaseController {
       const employee = await this.service.findScheduleEmployee(employeeId.data);
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
-      return this.ok(res, { schedule_template_id: await this.service.getEmployeeTemplateId(employee.id) });
+      return this.ok(res, await this.service.getEmployeeTemplateAssignment(employee.id));
     } catch (error) { next(error); }
   };
 
@@ -114,7 +122,11 @@ export class ScheduleTemplateController extends BaseController {
       const employee = await this.service.findScheduleEmployee(employeeId.data);
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
-      const result = await withConflictMapping([employee.id], () => this.service.setEmployeeTemplate(employee.id, body.data.templateId));
+      const result = await withConflictMapping([employee.id], () => this.service.setEmployeeTemplate(
+        employee.id,
+        body.data.templateId,
+        { effectiveFrom: body.data.effectiveFrom, effectiveTo: body.data.effectiveTo },
+      ));
       return this.ok(res, result);
     } catch (error) { next(error); }
   };
@@ -135,7 +147,11 @@ export class ScheduleTemplateController extends BaseController {
         if (employees.some((employee) => employee.branch_id !== access.branchId)) throw new ForbiddenError('Employees from another branch cannot be assigned');
         if (await this.service.countForeignAssignments(template.id, access.branchId)) throw new ForbiddenError('Template has assignments in another branch');
       }
-      const result = await withConflictMapping(employeeIds, () => this.service.replaceAssignments(template.id, employeeIds));
+      const result = await withConflictMapping(employeeIds, () => this.service.replaceAssignments(
+        template.id,
+        employeeIds,
+        { effectiveFrom: parsed.data.effectiveFrom, effectiveTo: parsed.data.effectiveTo },
+      ));
       return this.ok(res, result);
     } catch (error) { next(error); }
   };

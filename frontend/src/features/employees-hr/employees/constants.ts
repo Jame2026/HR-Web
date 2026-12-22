@@ -350,6 +350,8 @@ export const INITIAL_EMPLOYEE_FORM: EmployeeFormState = {
   leave_approval_condition: "",
   working_shift_id: "",
   schedule_template_id: "",
+  schedule_effective_from: "",
+  schedule_effective_to: "",
   contract_type: "FDC",
   fdc_end_date: "",
   contract_effective_date: new Date().toISOString().split("T")[0],

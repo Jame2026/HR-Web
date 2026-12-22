@@ -20,8 +20,21 @@ export const saveAttendanceSetting = (key: AttendanceSettingKey, value: unknown[
 
 export const listLegacyScheduleTemplates = () => api.get<any[]>("/attendance/schedule-templates");
 
-export const replaceScheduleTemplateAssignments = (templateId: string, employeeIds: string[]) =>
-  api.put(`/attendance/schedule-templates/${templateId}/assignments`, { employeeIds });
+export interface ScheduleAssignmentPeriodInput {
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+}
+
+export const replaceScheduleTemplateAssignments = (
+  templateId: string,
+  employeeIds: string[],
+  period?: ScheduleAssignmentPeriodInput,
+) =>
+  api.put(`/attendance/schedule-templates/${templateId}/assignments`, {
+    employeeIds,
+    ...(period?.effectiveFrom ? { effectiveFrom: period.effectiveFrom } : {}),
+    ...(period?.effectiveTo !== undefined ? { effectiveTo: period.effectiveTo } : {}),
+  });
 
 export const setScheduleTemplateStatus = (templateId: string, status: "Active" | "Disabled") =>
   api.put(`/attendance/schedule-templates/${templateId}/status`, { status });

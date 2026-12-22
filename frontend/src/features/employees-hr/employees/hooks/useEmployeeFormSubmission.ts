@@ -283,6 +283,8 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           if (updateErr) throw updateErr;
           await api.put(`/attendance/employees/${encodeURIComponent(editingEmployeeId)}/schedule-template`, {
             templateId: form.schedule_template_id?.trim() || null,
+            ...(form.schedule_effective_from ? { effectiveFrom: form.schedule_effective_from } : {}),
+            ...(form.schedule_effective_to ? { effectiveTo: form.schedule_effective_to } : { effectiveTo: null }),
           });
           invalidateScheduleTemplatesCache();
 
@@ -315,6 +317,14 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           ...payload,
           schedule_template_id: form.schedule_template_id?.trim() || null,
         });
+        if (newEmp?.id && form.schedule_template_id?.trim() && (form.schedule_effective_from || form.schedule_effective_to)) {
+          await api.put(`/attendance/employees/${encodeURIComponent(newEmp.id)}/schedule-template`, {
+            templateId: form.schedule_template_id.trim(),
+            ...(form.schedule_effective_from ? { effectiveFrom: form.schedule_effective_from } : {}),
+            ...(form.schedule_effective_to ? { effectiveTo: form.schedule_effective_to } : { effectiveTo: null }),
+          });
+          invalidateScheduleTemplatesCache();
+        }
         if (newEmp?.id && !form.schedule_template_id?.trim() && form.working_shift_id?.trim()) {
           await syncWorkingShift(newEmp.id);
         }

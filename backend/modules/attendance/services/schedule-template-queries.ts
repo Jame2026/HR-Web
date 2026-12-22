@@ -1,6 +1,7 @@
 import { prisma } from '../../../config/database.js';
 import { employeeScopeWhere, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
-import { activeRosters } from './schedule-template-assignments.service.js';
+import { activePeriods, activeRosters } from './schedule-template-assignments.service.js';
+import { findJsonEmployeePeriod } from './schedule-template-json-periods.js';
 import { exemptStoredRow } from './attendance-reason-policy.js';
 import { reconcileOpenTodayRecordWithOutsideWork } from './self-attendance-context.js';
 import {
@@ -20,7 +21,7 @@ export function configuredTemplates(value: string | null | undefined): ScheduleT
   try {
     const parsed = value ? JSON.parse(value) : [];
     return Array.isArray(parsed) ? parsed : [];
-  } catch { /* Use legacy relational assignments if the setting is malformed. */
+  } catch { 
     return [];
   }
 }
@@ -52,13 +53,12 @@ export async function loadSnapshot(
   return { configured, legacy };
 }
 
-/** Templates with their active roster, for the template screen and the client cache. */
 export async function listTemplates() {
   const rows = await prisma.schedule_templates.findMany({ where: { deleted_at: null } });
-  const rosters = await activeRosters(prisma, rows.map((row) => row.id));
+  const periods = await activePeriods(prisma, rows.map((row) => row.id));
   return rows.map((row) => ({
     ...row,
-    schedule_template_assignments: (rosters.get(row.id) ?? []).map((employee_id) => ({ employee_id })),
+    schedule_template_assignments: periods.get(row.id) ?? [],
   }));
 }
 
@@ -76,23 +76,59 @@ export async function listTemplateNames() {
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
-/** Only active assignments are reported; deactivated history stays in the table. */
 export async function listAssignments() {
-  const rows = await prisma.schedule_template_assignments.findMany({ select: { id: true, template_id: true, employee_id: true, created_at: true } });
-  const active = await activeRosters(prisma, [...new Set(rows.map((row) => row.template_id))]);
-  return rows.filter((row) => (active.get(row.template_id) ?? []).includes(row.employee_id));
+  const rows = await prisma.schedule_template_assignments.findMany({
+    where: { is_active: true, deleted_at: null },
+    select: { id: true, template_id: true, employee_id: true, effective_from: true, effective_to: true, created_at: true },
+    orderBy: { effective_from: 'asc' },
+  });
+  return rows.map((row) => ({
+    ...row,
+    effective_from: day(row.effective_from),
+    effective_to: row.effective_to ? day(row.effective_to) : null,
+  }));
 }
 
 export function findScheduleEmployee(employeeId: string) {
   return prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true } });
 }
 
-export async function getEmployeeTemplateId(employeeId: string) {
+export async function getEmployeeTemplateAssignment(employeeId: string) {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = await prisma.$queryRaw<Array<{ template_id: string; effective_from: Date | string; effective_to: Date | string | null }>>`
+    SELECT template_id, effective_from, effective_to
+    FROM public.schedule_template_assignments
+    WHERE employee_id = ${employeeId}::uuid
+      AND is_active = true
+      AND deleted_at IS NULL
+      AND effective_from <= ${today}::date
+      AND (effective_to IS NULL OR effective_to >= ${today}::date)
+    ORDER BY effective_from DESC
+    LIMIT 1
+  `;
+  if (rows.length > 0) {
+    const row = rows[0];
+    const from = row.effective_from instanceof Date ? row.effective_from.toISOString().slice(0, 10) : String(row.effective_from).slice(0, 10);
+    const to = row.effective_to
+      ? (row.effective_to instanceof Date ? row.effective_to.toISOString().slice(0, 10) : String(row.effective_to).slice(0, 10))
+      : null;
+    return { schedule_template_id: row.template_id, effective_from: from, effective_to: to };
+  }
   const snapshot = await loadSnapshot(prisma, { activeOnly: true });
+  const jsonPeriod = findJsonEmployeePeriod(snapshot.configured, employeeId, today);
+  if (jsonPeriod) return jsonPeriod;
   const assigned = [...snapshot.configured, ...snapshot.legacy]
     .filter(isActiveTemplate)
     .find((template) => uniqueEmployeeIds(template.assigned_employee_ids).includes(employeeId));
-  return assigned?.id ? String(assigned.id) : null;
+  return {
+    schedule_template_id: assigned?.id ? String(assigned.id) : null,
+    effective_from: null,
+    effective_to: null,
+  };
+}
+
+export async function getEmployeeTemplateId(employeeId: string) {
+  return (await getEmployeeTemplateAssignment(employeeId)).schedule_template_id;
 }
 
 export function findTemplate(id: string) {
@@ -126,24 +162,25 @@ export async function getScheduleMatrix(access: ModuleAccess, year: number, mont
   });
   const employeeIds = employees.map((employee) => employee.id);
   const branchFilter = access.global || !access.branchId ? {} : { OR: [{ branch_id: access.branchId }, { branch_id: null }] };
-  const activeTemplates = await prisma.schedule_templates.findMany({
-    where: { deleted_at: null, status: { not: 'Disabled' } },
-    select: { id: true },
+  const assignmentRows = await prisma.schedule_template_assignments.findMany({
+    where: {
+      is_active: true,
+      deleted_at: null,
+      employee_id: { in: employeeIds },
+      effective_from: { lte: to },
+      OR: [{ effective_to: null }, { effective_to: { gte: from } }],
+      schedule_templates: { deleted_at: null, status: { not: 'Disabled' } },
+    },
+    select: { template_id: true, employee_id: true, effective_from: true, effective_to: true },
+    orderBy: { effective_from: 'asc' },
   });
-  const rosters = await activeRosters(prisma, activeTemplates.map((template) => template.id));
-  const rosterOwner = new Map<string, string>();
-  for (const [templateId, ids] of rosters) {
-    for (const employeeId of ids) {
-      if (!rosterOwner.has(employeeId)) rosterOwner.set(employeeId, templateId);
-    }
-  }
-  const templateAssignments = employeeIds
-    .filter((employeeId) => rosterOwner.has(employeeId))
-    .map((employeeId) => ({
-      id: `${rosterOwner.get(employeeId)}:${employeeId}`,
-      employee_id: employeeId,
-      template_id: rosterOwner.get(employeeId) as string,
-    }));
+  const templateAssignments = assignmentRows.map((row) => ({
+    id: `${row.template_id}:${row.employee_id}:${day(row.effective_from)}`,
+    employee_id: row.employee_id,
+    template_id: row.template_id,
+    effective_from: day(row.effective_from),
+    effective_to: row.effective_to ? day(row.effective_to) : null,
+  }));
 
   const [attendance, shifts, shiftAssignments, scheduleOverrides] = await Promise.all([
     prisma.attendance_records.findMany({ where: { employee_id: { in: employeeIds }, date: { gte: from, lte: to }, deleted_at: null }, select: { id: true, employee_id: true, date: true, clock_in: true, clock_out: true, status: true, hours_worked: true } }),

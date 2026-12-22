@@ -8,6 +8,12 @@ export interface ScheduleTemplateDayAssignment {
   sun: string;
 }
 
+export interface ScheduleTemplateAssignmentPeriod {
+  employee_id: string;
+  effective_from: string;
+  effective_to: string | null;
+}
+
 export interface ScheduleTemplate {
   id: string;
   title: string;
@@ -18,6 +24,9 @@ export interface ScheduleTemplate {
   working_days?: number;
   total_employee: number;
   assigned_employee_ids: string[];
+  assignment_periods?: ScheduleTemplateAssignmentPeriod[];
+  effective_from?: string;
+  effective_to?: string | null;
   remark?: string;
   status: "Active" | "Disabled";
   created_at?: string;

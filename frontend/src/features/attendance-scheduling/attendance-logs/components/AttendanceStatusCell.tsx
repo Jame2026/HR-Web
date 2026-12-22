@@ -29,11 +29,11 @@ function TimingStatusChip({ status, detailLines, $ui }: Readonly<{
   const preferences = useStatusPreferences();
   const chipColor = status === "Miss" ? MISS_CHIP_COLOR : LATE_CHIP_COLOR;
   return (
-    <span className="inline-flex items-start gap-1 whitespace-nowrap font-normal text-foreground">
+    <span className="inline-flex flex-wrap items-center gap-1 max-w-full font-normal text-foreground">
       <span style={badgeStyle(preferences[status])} className={`${TIMING_CHIP_CLASS} ${chipColor}`}>
         {preferences.labels?.[status] ?? $ui(status).toUpperCase()}
       </span>
-      <span style={columnStyle(preferences.columns?.Status)} className="flex flex-col text-[13px] leading-5 font-medium tabular-nums">
+      <span style={columnStyle(preferences.columns?.Status)} className="flex flex-col text-[11px] xl:text-[12px] leading-4 font-medium tabular-nums min-w-0">
         {detailLines.map((line, index) => (
           <span key={line}>{index === 0 ? ": " : ""}{$ui(line)}{index < detailLines.length - 1 && " /"}</span>
         ))}

@@ -1,14 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { AppError } from '../../../utils/http-error.js';
 
-/**
- * Conflict detection for the product rule "one employee = one active schedule template".
- */
 export type Tx = Prisma.TransactionClient;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Template ids minted by the browser (`st-<timestamp>`) are not UUIDs and cannot be stored relationally. */
 export const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && UUID_PATTERN.test(value);
 
@@ -32,7 +28,6 @@ export interface ActiveAssignmentRow {
   title: string | null;
 }
 
-/** 409 carrying every conflict, so a bulk assignment reports all of them at once. */
 export class ScheduleTemplateConflictError extends AppError {
   constructor(conflicts: AssignmentConflict[]) {
     super(
@@ -60,7 +55,6 @@ function targetColumnLabel(meta: { target?: unknown } | undefined): string {
   return '';
 }
 
-/** Postgres 23505 surfaces as meta.code for raw statements and as P2002 for typed ones. */
 export function isUniqueViolation(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const code = (error as { code?: unknown }).code;
@@ -68,7 +62,8 @@ export function isUniqueViolation(error: unknown): boolean {
   if (code === '23505' || meta?.code === '23505') return true;
   if (code !== 'P2002') return false;
   const target = targetColumnLabel(meta);
-  return target.length === 0 || /uniq_active_template_per_employee/.test(target);
+  return target.length === 0
+    || /uniq_active_template_per_employee|uniq_open_active_template_per_employee|uq_template_employee_period/.test(target);
 }
 
 async function employeeLabels(tx: Tx, ids: string[]): Promise<Map<string, string>> {
@@ -103,7 +98,6 @@ export function uuidList(ids: string[]) {
   return Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`));
 }
 
-/** Active rows for these employees, optionally excluding the template being edited and templates rewritten by the same payload. */
 export async function findActiveConflicts(
   tx: Tx,
   employeeIds: string[],
@@ -128,7 +122,6 @@ export async function findActiveConflicts(
   `;
 }
 
-/** Throws a 409 naming every employee that already holds a different active template. */
 export async function assertNoRosterConflicts(
   tx: Tx,
   employeeIds: string[],
@@ -143,7 +136,6 @@ export async function assertNoRosterConflicts(
   })));
 }
 
-/** Throws a 409 when one employee appears in two active templates of the same payload. */
 export async function assertNoSnapshotConflicts(tx: Tx, templates: ScheduleTemplateLike[]): Promise<void> {
   const firstAssignment = new Map<string, ScheduleTemplateLike>();
   const duplicates: Array<{ employeeId: string; templateId: string; template: string }> = [];

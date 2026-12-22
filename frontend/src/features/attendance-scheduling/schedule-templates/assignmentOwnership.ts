@@ -63,3 +63,44 @@ export function duplicateTemplate(template: ScheduleTemplate, id: string, now: s
     created_at: now,
   };
 }
+
+export function resolveTemplateForEmployeeDate(
+  templates: ScheduleTemplate[],
+  employeeId: string,
+  date: string,
+): ScheduleTemplate | undefined {
+  const day = date.slice(0, 10);
+  const periodMatches: Array<{ template: ScheduleTemplate; effectiveFrom: string }> = [];
+  let hasPeriodData = false;
+
+  for (const template of templates) {
+    if (!isTemplateActive(template)) continue;
+    const periods = template.assignment_periods;
+    if (!Array.isArray(periods) || periods.length === 0) continue;
+    hasPeriodData = true;
+    for (const period of periods) {
+      if (period.employee_id !== employeeId) continue;
+      if (period.effective_from <= day && (!period.effective_to || day <= period.effective_to)) {
+        periodMatches.push({ template, effectiveFrom: period.effective_from });
+      }
+    }
+  }
+
+  if (periodMatches.length > 0) {
+    periodMatches.sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
+    return periodMatches[0].template;
+  }
+
+  if (hasPeriodData) {
+    const legacy = templates.find(
+      (template) => isTemplateActive(template)
+        && !isUuid(template.id)
+        && template.assigned_employee_ids?.includes(employeeId),
+    );
+    if (legacy) return legacy;
+  }
+
+  return templates.find(
+    (template) => isTemplateActive(template) && template.assigned_employee_ids?.includes(employeeId),
+  );
+}

@@ -115,27 +115,27 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
   const scheduleCellContent = nonWorkingDay ? (
     <>
-      <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={nonWorkingDay.title}>
+      <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 min-w-0 leading-tight" title={nonWorkingDay.title}>
         <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
-        <span style={scheduleStyle} className="truncate max-w-[200px]">{nonWorkingDay.title}</span>
+        <span style={scheduleStyle} className="truncate min-w-0">{nonWorkingDay.title}</span>
       </span>
-      <span style={badgeStyle(preferences[dayStatus])} className={`mt-1 ${STATUS_CHIP_CLASS} ${nonWorkingDay.chipClass}`}>
+      <span style={badgeStyle(preferences[dayStatus])} className={`mt-1 max-w-full truncate ${STATUS_CHIP_CLASS} ${nonWorkingDay.chipClass}`}>
         {preferences.labels?.[dayStatus] ?? nonWorkingDay.chipLabel}
       </span>
     </>
   ) : (
     <>
-      <span className="flex items-center gap-1.5 flex-wrap">
-        <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 leading-tight" title={$ui(shiftTitle)}>
+      <span className="flex items-center gap-1.5 min-w-0">
+        <span style={columnStyle(columns?.Schedules)} className="text-[11px] font-semibold text-foreground flex items-center gap-1 min-w-0 leading-tight" title={$ui(shiftTitle)}>
           <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
-          <span className="truncate max-w-[200px]">{$ui(shiftTitle)}</span>
+          <span className="truncate min-w-0">{$ui(shiftTitle)}</span>
         </span>
       </span>
-      <span className="block space-y-0.5 mt-1 text-[11px] text-foreground">
+      <span className="block space-y-0.5 mt-1 text-[10.5px] xl:text-[11px] text-foreground">
         {!windowRepeatsTitle && windows.map((w, i) => (
-          <span key={w.id || i} className="flex items-center gap-1 leading-tight">
+          <span key={w.id || i} className="flex items-center gap-1 leading-tight min-w-0">
             <i className="ri-time-line text-muted-foreground text-[10px] shrink-0" />
-            <span>{w.time_in} - {w.time_out}</span>
+            <span className="truncate">{w.time_in} - {w.time_out}</span>
           </span>
         ))}
         <span className="block text-[10px] font-medium text-muted-foreground leading-tight">
@@ -152,12 +152,12 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       style={{ cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
-      <td style={columnStyle(columns?.["No."])} className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2.5 sm:text-left sm:font-bold">
+      <td style={columnStyle(columns?.["No."])} className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2 sm:text-left sm:font-bold">
         {index + 1}
       </td>
 
-      <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
-        <p style={columnStyle(columns?.Date)} className="font-bold text-foreground text-xs">{dmy}</p>
+      <td className="py-4 px-2 overflow-hidden sm:py-2.5 sm:px-2">
+        <p style={columnStyle(columns?.Date)} className="font-bold text-foreground text-xs truncate">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
           isSunday ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" : "bg-muted text-foreground border-border"
         }`}>
@@ -167,34 +167,34 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
-      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p style={columnStyle(columns?.Position)} className="font-medium text-foreground text-xs truncate max-w-[150px]" title={emp?.position || emp?.role || $ui("Staff Member")}>
+      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+        <p style={columnStyle(columns?.Position)} className="font-medium text-foreground text-xs truncate w-full" title={emp?.position || emp?.role || $ui("Staff Member")}>
           {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
       </td>
 
-      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p style={columnStyle(columns?.Division)} className="font-medium text-foreground text-xs truncate max-w-[140px]" title={emp?.division || "—"}>
+      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+        <p style={columnStyle(columns?.Division)} className="font-medium text-foreground text-xs truncate w-full" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
       </td>
 
-      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
-        <p style={columnStyle(columns?.Department)} className="font-bold text-foreground uppercase tracking-tight text-xs">{emp?.department || "—"}</p>
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-[150px] truncate" title={locationName}>
+      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+        <p style={columnStyle(columns?.Department)} className="font-bold text-foreground uppercase tracking-tight text-xs truncate w-full" title={emp?.department || "—"}>{emp?.department || "—"}</p>
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-full truncate" title={locationName}>
           <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
           <span className="truncate">{locationName}</span>
         </span>
       </td>
 
-      <td className="hidden py-2.5 px-3 whitespace-nowrap sm:table-cell">
+      <td className="hidden py-2.5 pl-2 pr-0.5 overflow-hidden sm:table-cell">
         {onOpenScheduleMenu ? (
           <button
             type="button"
             onClick={handleScheduleCellClick}
             aria-label={$ui("Edit Schedule")}
             title={$ui("Edit Schedule")}
-            className="w-full text-left rounded-md cursor-pointer hover:bg-blue-50/60 dark:hover:bg-blue-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            className="w-full min-w-0 text-left rounded-md cursor-pointer hover:bg-blue-50/60 dark:hover:bg-blue-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >
             {scheduleCellContent}
           </button>
@@ -210,8 +210,8 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
         onEditRecord={onEditRecord}
       />
 
-      <td className="hidden py-2.5 pl-1 pr-3 whitespace-nowrap sm:table-cell">
-        <div className="flex flex-col items-start justify-center gap-1">
+      <td className="hidden py-2.5 pl-0.5 pr-2 overflow-hidden sm:table-cell">
+        <div className="flex flex-col items-start justify-center gap-1 min-w-0">
           {!isNonWorkingDay && (
             <AttendanceStatusCell
               leave={leave}

@@ -11,14 +11,29 @@ import {
   setScheduleTemplateStatus,
 } from "@/features/attendance-scheduling/attendance-logs/services/attendanceSettingsService";
 import { toast } from "@/components/Toast";
-import type { ScheduleTemplate } from "./types";
+import type { ScheduleTemplate, ScheduleTemplateAssignmentPeriod } from "./types";
 import { setMemoryCachedScheduleTemplates } from "@/features/attendance-scheduling/attendance-logs/utils/scheduleCache";
 import { isUuid, withActiveTotals } from "./assignmentOwnership";
 
 const STORAGE_KEY = "hrm_ops_schedule_templates_v1";
 
 function mapLegacyRowToTemplate(row: any): ScheduleTemplate {
-  const assignedEmployeeIds = (row.schedule_template_assignments || []).map((a: any) => a.employee_id);
+  const assignments = Array.isArray(row.schedule_template_assignments) ? row.schedule_template_assignments : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const assignmentPeriods: ScheduleTemplateAssignmentPeriod[] = assignments
+    .filter((a: any) => a?.employee_id && a?.effective_from)
+    .map((a: any) => ({
+      employee_id: String(a.employee_id),
+      effective_from: String(a.effective_from).slice(0, 10),
+      effective_to: a.effective_to ? String(a.effective_to).slice(0, 10) : null,
+    }));
+  const activeIds: string[] = assignmentPeriods.length > 0
+    ? [...new Set(
+      assignmentPeriods
+        .filter((p) => p.effective_from <= today && (!p.effective_to || today <= p.effective_to))
+        .map((p) => p.employee_id),
+    )]
+    : assignments.map((a: any) => String(a.employee_id));
   return {
     id: row.id,
     title: row.title,
@@ -28,8 +43,9 @@ function mapLegacyRowToTemplate(row: any): ScheduleTemplate {
       mon: row.monday || "OFF", tue: row.tuesday || "OFF", wed: row.wednesday || "OFF",
       thu: row.thursday || "OFF", fri: row.friday || "OFF", sat: row.saturday || "OFF", sun: row.sunday || "OFF",
     },
-    total_employee: assignedEmployeeIds.length,
-    assigned_employee_ids: assignedEmployeeIds,
+    total_employee: activeIds.length,
+    assigned_employee_ids: activeIds,
+    ...(assignmentPeriods.length > 0 ? { assignment_periods: assignmentPeriods } : {}),
     remark: row.remark || "",
     status: (row.status === "Disabled" ? "Disabled" : "Active") as "Active" | "Disabled",
     created_at: row.created_at,
@@ -101,6 +117,11 @@ export function useScheduleTemplates(enabled: boolean = true) {
       setTemplates(normalized);
       templatesRef.current = normalized;
       setMemoryCachedScheduleTemplates(normalized);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      } catch {
+        // A full/blocked localStorage must not block loading.
+      }
     } catch (err) {
       console.warn("Error fetching schedule templates:", err);
     } finally {
@@ -127,7 +148,10 @@ export function useScheduleTemplates(enabled: boolean = true) {
     setActiveFormTemplate(null);
     try {
       if (isUuid(template.id)) {
-        await replaceScheduleTemplateAssignments(template.id, template.assigned_employee_ids);
+        await replaceScheduleTemplateAssignments(template.id, template.assigned_employee_ids, {
+          effectiveFrom: template.effective_from,
+          effectiveTo: template.effective_to ?? null,
+        });
       }
       await persistTemplatesToDb(normalized);
       toast.success(appUiText("Schedule template saved to database"));

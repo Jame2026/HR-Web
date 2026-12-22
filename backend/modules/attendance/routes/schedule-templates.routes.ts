@@ -26,7 +26,15 @@ router.get('/employees/:employeeId/schedule-template', scheduleTemplateControlle
 router.put('/employees/:employeeId/schedule-template', scheduleTemplateController.setEmployeeTemplate);
 router.get('/schedule-templates', scheduleTemplateController.listTemplates);
 router.get('/schedule-template-assignments', scheduleTemplateController.listAssignments);
-router.put('/schedule-templates/:id/assignments', validateBody(z.object({ employeeIds: z.array(uuid).max(5000) }).strict()), scheduleTemplateController.replaceAssignments);
+router.put(
+  '/schedule-templates/:id/assignments',
+  validateBody(z.object({
+    employeeIds: z.array(uuid).max(5000),
+    effectiveFrom: z.iso.date().optional(),
+    effectiveTo: z.iso.date().nullable().optional(),
+  }).strict()),
+  scheduleTemplateController.replaceAssignments,
+);
 router.put('/schedule-templates/:id/status', validateBody(z.object({ status: z.enum(['Active', 'Disabled']) }).strict()), scheduleTemplateController.setTemplateStatus);
 router.delete('/schedule-templates/:id', scheduleTemplateController.deleteTemplate);
 router.get('/schedule-matrix', scheduleTemplateController.scheduleMatrix);

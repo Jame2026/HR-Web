@@ -39,7 +39,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
   const isDeletableToday = canManage && isPersistedAttendanceRecordId(r.id) && isWithin24Hours(r.date);
 
   return (
-    <td className="py-3 px-1.5 w-[84px] text-center relative whitespace-nowrap sm:w-px sm:pl-0 sm:pr-3 sm:text-left">
+    <td className="py-3 px-1.5 w-[84px] text-center relative whitespace-nowrap sm:w-[4%] sm:px-1 sm:text-center">
       <div
         className="flex flex-col items-center gap-1 sm:hidden"
         aria-label={$ui("Check In") + " / " + $ui("Check Out")}
@@ -63,7 +63,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
           </span>
         </span>
       </div>
-      <div className="hidden text-left sm:inline-block">
+      <div className="hidden text-center sm:inline-block">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -71,7 +71,7 @@ export const AttendanceRowActions = memo(function AttendanceRowActions({
               title={$ui("Actions")}
               aria-label={$ui("Actions")}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent"
+              className="inline-flex size-8 xl:size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-accent"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="12" cy="5" r="2" />

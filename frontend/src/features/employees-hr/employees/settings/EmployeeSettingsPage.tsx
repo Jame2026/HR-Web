@@ -53,19 +53,19 @@ export default function EmployeeSettingsPage() {
     <div className="p-3 sm:p-4 lg:p-5 space-y-4 font-sans">
       {/* Header matching ERP design */}
       <div className="flex items-center justify-between pb-1">
-        <h1 className="text-xl font-normal text-foreground tracking-tight">{$ui("Employee Setting")}</h1>
+        <h1 className="text-2xl font-normal text-foreground tracking-tight">{$ui("Employee Setting")}</h1>
         <Link
           to="/employees"
-          className="flex items-center gap-1.5 px-3 py-1 bg-slate-200/80 hover:bg-slate-300 text-foreground text-xs font-medium rounded transition-colors shadow-2xs"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-200/80 hover:bg-slate-300 text-foreground text-sm font-medium rounded transition-colors shadow-2xs"
         >
-          <i className="ri-arrow-left-line text-xs" />
+          <i className="ri-arrow-left-line text-sm" />
           <span>{$ui("Back")}</span>
         </Link>
       </div>
 
       {/* Tabs */}
       <div className="border-b border-border">
-        <nav className="flex space-x-6 text-xs">
+        <nav className="flex space-x-6 text-sm">
           <button
             type="button"
             onClick={() => setActiveTab("employee-setting")}
@@ -100,7 +100,7 @@ export default function EmployeeSettingsPage() {
       <div className="bg-white rounded-lg border border-border p-6 sm:p-8">
         {activeTab === "employee-setting" && (
           loadingSettings ? (
-            <div className="py-20 text-center text-xs text-muted-foreground">
+            <div className="py-20 text-center text-sm text-muted-foreground">
               <div className="w-6 h-6 border-2 border-[#1976D2] border-t-transparent rounded-full animate-spin mx-auto mb-2" />{$ui("Loading settings...")}</div>
           ) : (
             <GeneralSettingTab

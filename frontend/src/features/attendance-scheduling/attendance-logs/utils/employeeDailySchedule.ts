@@ -1,5 +1,6 @@
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
+import { resolveTemplateForEmployeeDate } from "@/features/attendance-scheduling/schedule-templates/assignmentOwnership";
 import { getCachedScheduleTemplates } from "./scheduleCache";
 import { buildResolvedShift, parseShiftCodeToSchedule, time12To24 } from "./shiftScheduleUtils";
 import type { ResolvedDailySchedule } from "./scheduleTypes";
@@ -41,8 +42,10 @@ export function resolveEmployeeDailySchedule({
   // 2. Schedule Templates
   const allTemplates = (templates && templates.length > 0) ? templates : getCachedScheduleTemplates();
   if (employeeId && allTemplates.length > 0) {
-    const assignedTemplate = allTemplates.find(
-      (t) => t.status !== "Disabled" && t.assigned_employee_ids?.includes(employeeId)
+    const assignedTemplate = resolveTemplateForEmployeeDate(
+      allTemplates,
+      employeeId,
+      (date || "").slice(0, 10),
     );
 
     if (assignedTemplate && assignedTemplate.days) {

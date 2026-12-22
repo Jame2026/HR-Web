@@ -94,7 +94,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   return (
     <div className="bg-card text-card-foreground rounded-2xl border border-border shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-left text-xs border-collapse sm:table-auto">
+        <table className="w-full table-fixed text-left text-xs border-collapse">
           <AttendanceTableHeader
             sortField={sortField}
             sortOrder={sortOrder}

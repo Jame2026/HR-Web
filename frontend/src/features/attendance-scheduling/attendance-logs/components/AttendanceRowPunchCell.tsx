@@ -54,10 +54,10 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
   }
 
   return (
-    <td className="hidden py-2.5 pl-2 pr-0 whitespace-nowrap sm:table-cell">
+    <td className="hidden py-2.5 px-0.5 overflow-hidden sm:table-cell">
       <TooltipProvider delayDuration={150}>
-      <div className="flex flex-col gap-1 text-[11px] text-foreground font-sans">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-1 text-[10.5px] xl:text-[11px] text-foreground font-sans min-w-0">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
         <PunchTime value={hasClockIn ? formatTime(r.clock_in) : missingPunchText} reason={reasons.clockIn} className={punchClass(hasClockIn, requestedPunches.clockIn)} />
         <span className="text-muted-foreground text-[10px]">→</span>
         <PunchTime value={hasClockOut ? formatTime(r.clock_out) : missingPunchText} reason={reasons.clockOut} className={punchClass(hasClockOut, requestedPunches.clockOut)} />
@@ -65,7 +65,7 @@ export const AttendanceRowPunchCell = memo(function AttendanceRowPunchCell({
           <button
             type="button"
             onClick={() => onEditRecord(r)}
-            className="p-0.5 text-muted-foreground hover:text-primary dark:hover:text-sky-400 cursor-pointer rounded hover:bg-accent transition-colors ml-0.5"
+            className="p-0.5 text-muted-foreground hover:text-primary dark:hover:text-sky-400 cursor-pointer rounded hover:bg-accent transition-colors shrink-0"
             title={$ui("Edit Punch")}
           >
             <i className="ri-edit-line text-[11px]" />

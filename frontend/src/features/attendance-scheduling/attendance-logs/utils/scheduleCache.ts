@@ -86,8 +86,23 @@ export async function getOrFetchScheduleTemplates(options?: { force?: boolean })
       const dbRows = await api.get<any[]>("/attendance/schedule-templates").catch(() => [] as any[]);
 
       if (dbRows && dbRows.length > 0) {
+        const today = new Date().toISOString().slice(0, 10);
         const loaded: ScheduleTemplate[] = dbRows.map((row: any) => {
-          const assignedIds = (row.schedule_template_assignments || []).map((a: any) => a.employee_id);
+          const assignments = Array.isArray(row.schedule_template_assignments) ? row.schedule_template_assignments : [];
+          const assignmentPeriods = assignments
+            .filter((a: any) => a?.employee_id && a?.effective_from)
+            .map((a: any) => ({
+              employee_id: String(a.employee_id),
+              effective_from: String(a.effective_from).slice(0, 10),
+              effective_to: a.effective_to ? String(a.effective_to).slice(0, 10) : null,
+            }));
+          const assignedIds: string[] = assignmentPeriods.length > 0
+            ? [...new Set(
+              assignmentPeriods
+                .filter((p: { effective_from: string; effective_to: string | null }) => p.effective_from <= today && (!p.effective_to || today <= p.effective_to))
+                .map((p: { employee_id: string }) => p.employee_id),
+            )]
+            : assignments.map((a: any) => String(a.employee_id));
           return {
             id: row.id,
             title: row.title,
@@ -104,6 +119,7 @@ export async function getOrFetchScheduleTemplates(options?: { force?: boolean })
             },
             total_employee: assignedIds.length,
             assigned_employee_ids: assignedIds,
+            ...(assignmentPeriods.length > 0 ? { assignment_periods: assignmentPeriods } : {}),
             remark: row.remark || "",
             status: (row.status === "Disabled" ? "Disabled" : "Active") as "Active" | "Disabled",
             created_at: row.created_at,

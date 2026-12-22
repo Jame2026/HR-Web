@@ -72,13 +72,13 @@ export const RateItemsTab = memo(function RateItemsTab({
     <div className="space-y-4 font-sans">
       {/* Top Header */}
       <div className="flex items-center justify-between pb-2 border-b border-border">
-        <h3 className="text-xs font-bold text-[#1976D2] tracking-wider uppercase">{$ui("RATE ITEM INFO")}</h3>
+        <h3 className="text-sm font-bold text-[#1976D2] tracking-wider uppercase">{$ui("RATE ITEM INFO")}</h3>
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-[#54B4EB] text-[#1976D2] hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-sm border border-[#54B4EB] text-[#1976D2] hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer bg-white"
         >
-          <i className="ri-add-circle-line text-sm text-[#2196F3]" />
+          <i className="ri-add-circle-line text-base text-[#2196F3]" />
           <span>{$ui("Add Rate Item")}</span>
         </button>
       </div>
@@ -91,11 +91,11 @@ export const RateItemsTab = memo(function RateItemsTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={$ui("Search...")}
-            className="px-3 py-1.5 text-xs border border-input rounded-l bg-white text-foreground focus:outline-none focus:border-[#2196F3] w-48 sm:w-60"
+            className="px-3 py-2 text-sm border border-input rounded-l bg-white text-foreground focus:outline-none focus:border-[#2196F3] w-48 sm:w-60"
           />
           <button
             type="button"
-            className="bg-[#2196F3] hover:bg-[#1976D2] text-white px-3 py-1.5 rounded-r text-xs flex items-center justify-center transition-colors cursor-pointer"
+            className="bg-[#2196F3] hover:bg-[#1976D2] text-white px-3.5 py-2 rounded-r text-sm flex items-center justify-center transition-colors cursor-pointer"
           >
             <i className="ri-search-line" />
           </button>
@@ -105,16 +105,16 @@ export const RateItemsTab = memo(function RateItemsTab({
           <button
             type="button"
             onClick={() => setShowStatusMenu(!showStatusMenu)}
-            className="px-3.5 py-1 text-xs rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white"
+            className="px-4 py-1.5 text-sm rounded-full border border-sky-400 text-sky-600 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer bg-white"
           >
             <span>
               {statusFilter === "all" ? $ui("Status") : statusFilter === "active" ? $ui("Active") : $ui("Inactive")}
             </span>
-            <i className="ri-arrow-down-s-line text-xs" />
+            <i className="ri-arrow-down-s-line text-sm" />
           </button>
 
           {showStatusMenu && (
-            <div className="absolute right-0 top-full mt-1 z-30 w-28 bg-white border border-border rounded-lg shadow-lg py-1 text-xs">
+            <div className="absolute right-0 top-full mt-1 z-30 w-32 bg-white border border-border rounded-lg shadow-lg py-1 text-sm">
               {(["all", "active", "inactive"] as const).map((st) => (
                 <button
                   key={st}

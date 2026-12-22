@@ -1,6 +1,7 @@
 import type { AttendanceRecord, AttendanceScheduleOverride, Employee } from "../types";
 import type { ManagedShift } from "@/features/attendance-scheduling/attendance-logs/components/shifts-manager/types";
 import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule-templates/types";
+import { resolveTemplateForEmployeeDate } from "@/features/attendance-scheduling/schedule-templates/assignmentOwnership";
 import { getCachedScheduleTemplates } from "./scheduleCache";
 import { buildResolvedShift, formatWindowTime, parseShiftCodeToSchedule, time12To24 } from "./shiftScheduleUtils";
 import { resolveEmployeeDailySchedule } from "./employeeDailySchedule";
@@ -109,8 +110,10 @@ function resolveTemplateSchedule(
       ? scheduleTemplates
       : getCachedScheduleTemplates();
 
-    const assignedTemplate = templates.find(
-      (t) => t.status !== "Disabled" && t.assigned_employee_ids?.includes(empId)
+    const assignedTemplate = resolveTemplateForEmployeeDate(
+      templates,
+      empId,
+      (r.date || "").slice(0, 10),
     );
 
     if (assignedTemplate && assignedTemplate.days) {

@@ -359,6 +359,8 @@ export interface EmployeeFormState {
   leave_approval_condition?: "OR" | "AND" | string;
   working_shift_id?: string;
   schedule_template_id?: string;
+  schedule_effective_from?: string;
+  schedule_effective_to?: string;
   contract_type: string;
   fdc_end_date: string;
   contract_effective_date?: string;

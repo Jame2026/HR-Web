@@ -27,32 +27,33 @@ export const AttendanceRowEmployeeCell = memo(function AttendanceRowEmployeeCell
   const empName = getAttendanceEmployeeName(emp);
 
   return (
-    <td className="py-4 px-2 whitespace-nowrap sm:py-2.5 sm:px-3">
-      <div className="flex items-center gap-2.5">
-        <div className="hidden w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-foreground items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10 sm:flex">
+    <td className="py-4 px-2 overflow-hidden sm:py-2.5 sm:px-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="hidden lg:flex w-7 h-7 xl:w-8 xl:h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-foreground items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
           {emp?.avatar_url ? (
             <img src={emp.avatar_url} alt={empName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           ) : (
             <span>{$ui(getAttendanceEmployeeInitials(emp))}</span>
           )}
         </div>
-        <div className="min-w-0 flex flex-col justify-center">
+        <div className="min-w-0 flex-1 flex flex-col justify-center">
           <button
             type="button"
             style={columnStyle(columns?.Employee)}
             onClick={() => onSelectRecord(r)}
-            className="block w-full truncate text-left text-sm font-bold leading-snug text-foreground hover:text-primary hover:underline dark:hover:text-sky-400 cursor-pointer sm:max-w-[200px] sm:text-xs"
+            title={empName}
+            className="block w-full truncate text-left text-sm font-bold leading-snug text-foreground hover:text-primary hover:underline dark:hover:text-sky-400 cursor-pointer sm:text-xs"
           >
             {empName}
           </button>
           {bioId ? (
-            <div className="mt-0.5 hidden sm:block">
+            <div className="mt-0.5 hidden sm:block min-w-0">
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-foreground border border-border shrink-0"
+                className="inline-flex max-w-full items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-muted text-foreground border border-border"
                 title={$ui("Biometric ID: {{value0}}", { value0: (bioId) })}
               >
-                <i className="ri-fingerprint-line text-[10.5px] text-primary dark:text-sky-400" />
-                <span>{bioId}</span>
+                <i className="ri-fingerprint-line text-[10.5px] text-primary dark:text-sky-400 shrink-0" />
+                <span className="truncate">{bioId}</span>
               </span>
             </div>
           ) : (

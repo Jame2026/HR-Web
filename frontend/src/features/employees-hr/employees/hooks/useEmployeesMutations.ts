@@ -39,8 +39,13 @@ export function useEmployeesMutations({
         api.get<any>(`/reference/managed-shifts/employee/${encodeURIComponent(emp.id)}`).then((data) => {
           if (data?.shift_id) setForm((prev) => ({ ...prev, working_shift_id: data.shift_id }));
         }).catch(() => {});
-        api.get<{ schedule_template_id: string | null }>(`/attendance/employees/${encodeURIComponent(emp.id)}/schedule-template`).then((data) => {
-          setForm((prev) => ({ ...prev, schedule_template_id: data?.schedule_template_id || "" }));
+        api.get<{ schedule_template_id: string | null; effective_from?: string | null; effective_to?: string | null }>(`/attendance/employees/${encodeURIComponent(emp.id)}/schedule-template`).then((data) => {
+          setForm((prev) => ({
+            ...prev,
+            schedule_template_id: data?.schedule_template_id || "",
+            schedule_effective_from: data?.effective_from || "",
+            schedule_effective_to: data?.effective_to || "",
+          }));
         }).catch(() => {});
       }
     },
