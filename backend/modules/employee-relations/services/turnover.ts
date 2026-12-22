@@ -60,7 +60,7 @@ type Entry = {
 type Branch = { id: string; name: string };
 type Transfer = { date: Date; from: string; to: string };
 
-/** Both bounds are inclusive. Prisma represents date-only fields at UTC midnight. */
+/** Cover the whole month, including dates still ahead in the current one. Both bounds are inclusive. Prisma represents date-only fields at UTC midnight. */
 export function reportPeriod(requested: unknown, today: string) {
     const current = today.slice(0, 7);
     const month = requested ?? current;
@@ -69,8 +69,8 @@ export function reportPeriod(requested: unknown, today: string) {
     }
 
     const start = new Date(month + '-01');
-    const monthEnd = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
-    return { month, start, end: month === current ? new Date(today) : monthEnd };
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+    return { month, start, end };
 }
 
 function branchId(snapshot: unknown) {

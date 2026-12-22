@@ -158,7 +158,7 @@ export function Calculations({ view, onDetails }: Props) {
         </dl>
         <p className="border-t px-4 py-3 text-xs leading-relaxed">
           {t(
-            "The period runs from the first day through month-end or today in Cambodia, whichever comes first. Deleted employees and inactive employees without a dated exit are excluded.",
+            "The period runs from the first through the last day of the month. The current month includes joins and exits already dated later in the month. Deleted employees and inactive employees without a dated exit are excluded.",
           )}
         </p>
       </div>

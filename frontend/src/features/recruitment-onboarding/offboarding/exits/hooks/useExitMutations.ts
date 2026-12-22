@@ -126,10 +126,14 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
   // ── Delete ──────────────────────────────────────────────────────────────
   const deleteExit = useCallback(async (id: string): Promise<void> => {
     // 1. Fetch employee_id before deleting so we can reactivate them if appropriate
-    const { data: exitRow } = await recordTable("employee_exits")
-      .select("employee_id")
-      .eq("id", id)
-      .maybeSingle();
+    // The exits list cannot be filtered by id, so read the single record instead.
+    const { data: exitRow, error: lookupError } = await asResult(
+        api.get<{ employee_id: string | null }>(`/hr/exits/${encodeURIComponent(id)}`),
+    );
+    if (lookupError) {
+        toast(appUiText("Error"), lookupError.message || appUiText("Failed to delete exit record."), "error");
+        return;
+    }
 
     // 2. Delete record (or fallback to status: cancelled)
     let { error } = await recordTable("employee_exits").delete().eq("id", id);
@@ -144,19 +148,31 @@ export function useExitMutations({ loadData, actorName, actorRole }: UseExitMuta
     }
 
     // 3. Reactivate employee if they don't have other active exits
+    let statusError: { message: string } | null = null;
     if (exitRow?.employee_id) {
-      const { data: otherExits } = await recordTable("employee_exits")
+      const { data: otherExits, error: otherExitsError } = await recordTable("employee_exits")
         .select("id")
         .eq("employee_id", exitRow.employee_id)
         .neq("id", id)
         .neq("status", "cancelled");
 
-      if (!otherExits || otherExits.length === 0) {
-        await asResult(api.post(`/employees/${encodeURIComponent(exitRow.employee_id)}/status`, { status: "active" }));
+      statusError = otherExitsError;
+      if (!otherExitsError && !otherExits?.length) {
+        ({ error: statusError } = await asResult(
+            api.post(`/employees/${encodeURIComponent(exitRow.employee_id)}/status`, { status: "active" }),
+        ));
       }
     }
 
-    toast(appUiText("Deleted"), appUiText("Exit record removed successfully."), "success");
+    if (statusError) {
+        toast(
+            appUiText("Error"),
+            appUiText("Exit record removed, but the employee could not be set back to active. Update their status manually."),
+            "error",
+        );
+    } else {
+        toast(appUiText("Deleted"), appUiText("Exit record removed successfully."), "success");
+    }
     logActivity({
       module: "exit",
       action: "deleted",

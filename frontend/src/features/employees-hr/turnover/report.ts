@@ -73,6 +73,14 @@ function summarize(columns: Column[]): Record<Metric, Cell> {
     };
 }
 
+/** The report always covers the whole calendar month. */
+function monthPeriod(month: string) {
+    const [year, number] = month.split("-");
+    const lastDay = new Date(Number(year), Number(number), 0).getDate();
+    const suffix = "/" + number + "/" + year;
+    return "01" + suffix + " – " + lastDay + suffix;
+}
+
 /** A single visible branch serves as its own summary. Never duplicate its column. */
 export function buildReport(report: Report, branchId: string, t: (key: string) => string) {
     const selected = report.columns.filter((column) => !branchId || column.id === branchId);
@@ -96,7 +104,7 @@ export function buildReport(report: Report, branchId: string, t: (key: string) =
     }));
     return {
         month: report.month,
-        period: report.month + "-01 – " + report.through,
+        period: monthPeriod(report.month),
         missing: selected.reduce((sum, column) => sum + column.missing, 0),
         groups,
         rows,

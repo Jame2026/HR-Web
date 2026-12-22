@@ -97,9 +97,9 @@ test('all effective exits count once and restricted details omit exit types', ()
     assert.equal(restricted.exits[0].exitType, undefined);
 });
 
-test('period uses Cambodia today, handles leap years and rejects invalid months', () => {
+test('period covers the full month, handles leap years and rejects invalid months', () => {
     const today = '2026-12-22';
-    assert.equal(reportPeriod(undefined, today).end.toISOString().slice(0, 10), today);
+    assert.equal(reportPeriod(undefined, today).end.toISOString().slice(0, 10), '2026-12-31');
     assert.equal(reportPeriod('2024-02', today).end.toISOString().slice(0, 10), '2024-02-29');
     for (const month of ['2027-01', '2026-13', '2026-1', ['2026-01']]) {
         assert.throws(() => reportPeriod(month, today), /current or past/);
