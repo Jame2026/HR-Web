@@ -11,7 +11,7 @@ export const metrics = [
 ] as const;
 
 export type Metric = (typeof metrics)[number][0];
-export type Entry = { name: string | null; date: string; exitType?: string };
+export type Entry = { name: string | null; date: string; exitType?: string; isNewJoin?: boolean };
 type Column = { id: string; name: string; missing: number } & Record<CountKey, Entry[]>;
 export type Report = { month: string; through: string; columns: Column[] };
 

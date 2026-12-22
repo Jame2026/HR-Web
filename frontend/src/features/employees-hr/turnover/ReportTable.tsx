@@ -148,6 +148,11 @@ export function EmployeeDetails({
             <li key={i} className="flex justify-between gap-4 py-3">
               <span className="min-w-0 break-words">
                 {item.name || t("Restricted")}
+                {item.name && item.isNewJoin && (
+                    <span className="ml-2 inline-block rounded-full bg-gray-200 px-2 py-0.5 align-middle text-xs font-normal text-gray-700 dark:bg-gray-700 dark:text-gray-100">
+                        {t("New")}
+                    </span>
+                )}
                 {item.exitType && (
                   <span className="block text-xs text-muted-foreground">
                     {t("Exit Type")} · {item.exitType.replace(/_/g, " ")}

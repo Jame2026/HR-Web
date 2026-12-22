@@ -181,6 +181,7 @@ export default {
   "ui.Each applied transfer to another branch counts on its effective date. Transfers within a branch do not count.": "រាប់ការផ្ទេរចេញទៅសាខាផ្សេងដែលបានអនុវត្ត តាមកាលបរិច្ឆេទមានប្រសិទ្ធភាព។ មិនរាប់ការផ្ទេរក្នុងសាខាតែមួយទេ។",
   "ui.(Beginning active + ending active) ÷ 2.": "(ចំនួនដើមខែ + ចំនួនចុងគ្រា) ÷ ២។",
   "ui.Total exits ÷ average headcount × 100. A zero average gives N/A. The overall rate uses combined counts.": "ចំនួនចាកចេញសរុប ÷ ចំនួនបុគ្គលិកជាមធ្យម × ១០០។ បើមធ្យមស្មើសូន្យ បង្ហាញ N/A។ អត្រារួមគណនាតាមចំនួនសរុប។",
+  "ui.New": "ថ្មី",
   "ui.Branch example": "ឧទាហរណ៍តាមសាខា",
   "ui.How each row is calculated": "របៀបគណនាតាមជួរនីមួយៗ",
   "ui.The period runs from the first day through month-end or today in Cambodia, whichever comes first. Deleted employees and inactive employees without a dated exit are excluded.": "គណនាចាប់ពីថ្ងៃដំបូងនៃខែដល់ចុងខែ ឬត្រឹមថ្ងៃនេះតាមម៉ោងកម្ពុជា សម្រាប់ខែបច្ចុប្បន្ន។ មិនរាប់បុគ្គលិកដែលបានលុប និងបុគ្គលិកអសកម្មដែលគ្មានកាលបរិច្ឆេទចាកចេញទេ។",

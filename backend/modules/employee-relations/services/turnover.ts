@@ -11,7 +11,7 @@ type Employee = {
     employee_movements: { effective_date: Date; previous_values: unknown; new_values: unknown }[];
 };
 
-type Entry = { name: string | null; date: string; exitType?: string };
+type Entry = { name: string | null; date: string; exitType?: string; isNewJoin?: boolean };
 type Branch = { id: string; name: string };
 type Transfer = { date: Date; from: string; to: string };
 
@@ -129,7 +129,10 @@ export function calculateTurnover(
                 exitType: name ? exit.exit_type : undefined,
             });
         } else {
-            currentBranch?.closing.push(entry(end));
+            // A branch transfer alone does not make an existing employee a new hire.
+            const closing = entry(end);
+            if (name && join >= start) closing.isNewJoin = true;
+            currentBranch?.closing.push(closing);
         }
     }
     return [...columns.values()];

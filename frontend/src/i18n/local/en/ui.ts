@@ -181,6 +181,7 @@ export default {
   "ui.Each applied transfer to another branch counts on its effective date. Transfers within a branch do not count.": "Each applied transfer to another branch counts on its effective date. Transfers within a branch do not count.",
   "ui.(Beginning active + ending active) ÷ 2.": "(Beginning active + ending active) ÷ 2.",
   "ui.Total exits ÷ average headcount × 100. A zero average gives N/A. The overall rate uses combined counts.": "Total exits ÷ average headcount × 100. A zero average gives N/A. The overall rate uses combined counts.",
+  "ui.New": "New",
   "ui.Branch example": "Branch example",
   "ui.How each row is calculated": "How each row is calculated",
   "ui.The period runs from the first day through month-end or today in Cambodia, whichever comes first. Deleted employees and inactive employees without a dated exit are excluded.": "The period runs from the first day through month-end or today in Cambodia, whichever comes first. Deleted employees and inactive employees without a dated exit are excluded.",

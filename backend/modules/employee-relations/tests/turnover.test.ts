@@ -126,3 +126,17 @@ test('a join, two transfers and a same-day exit reconcile in every branch', () =
         );
     }
 });
+
+test('ending headcount marks new hires, including those transferred after joining', () => {
+    const transfer = { ...employee, branch_id: 'B', employee_movements: [move('2026-10-15', 'A', 'B')] };
+    const rows = [
+        transfer,
+        { ...transfer, join_date: new Date('2026-10-01') },
+        { ...employee, join_date: new Date('2026-10-31') },
+    ];
+    const [a, b] = october(rows);
+    assert.equal(a.closing[0].isNewJoin, true);
+    assert.equal(b.closing[0].isNewJoin, undefined);
+    assert.equal(b.closing[1].isNewJoin, true);
+    assert.equal(october(rows, 'B')[0].closing[1].isNewJoin, undefined);
+});
