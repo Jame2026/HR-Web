@@ -1,69 +1,136 @@
 import { hasExitStatus } from '../../../services/employee-exit-status.js';
+import { ValidationError } from '../../../utils/http-error.js';
 
 type Employee = {
-  first_name: string;
-  last_name: string;
-  branch_id: string | null;
-  status: string;
-  join_date: Date;
-  employee_exits: { last_working_day: Date; exit_type: string }[];
-  employee_movements: { effective_date: Date; previous_values: unknown; new_values: unknown }[];
+    first_name: string;
+    last_name: string;
+    branch_id: string | null;
+    status: string;
+    join_date: Date;
+    employee_exits: { last_working_day: Date; exit_type: string }[];
+    employee_movements: { effective_date: Date; previous_values: unknown; new_values: unknown }[];
 };
 
-function branch(value: unknown) {
-  const id = (value as { branch_id?: unknown } | null)?.branch_id;
-  return typeof id === 'string' && id ? id : null;
+type Entry = { name: string | null; date: string; exitType?: string };
+type Branch = { id: string; name: string };
+type Transfer = { date: Date; from: string; to: string };
+
+/** Both bounds are inclusive. Prisma represents date-only fields at UTC midnight. */
+export function reportPeriod(requested: unknown, today: string) {
+    const current = today.slice(0, 7);
+    const month = requested ?? current;
+    if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month) || month > current) {
+        throw new ValidationError('Select a current or past month');
+    }
+
+    const start = new Date(month + '-01');
+    const monthEnd = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+    return { month, start, end: month === current ? new Date(today) : monthEnd };
 }
 
-function column(id: string, name: string) {
-  const entries = () => [] as { name: string | null; date: string; exitType?: string }[];
-  return { id, name, opening: entries(), closing: entries(), joins: entries(), exits: entries(),
-    incoming: entries(), outgoing: entries(), missing: 0 };
+function branchId(snapshot: unknown) {
+    if (!snapshot || typeof snapshot !== 'object' || !('branch_id' in snapshot)) return null;
+    return typeof snapshot.branch_id === 'string' ? snapshot.branch_id : null;
 }
 
+/** Same-branch changes and incomplete snapshots cannot establish a transfer. */
+function branchTransfers(employee: Employee, start: Date): Transfer[] {
+    const transfers: Transfer[] = [];
+    for (const movement of employee.employee_movements) {
+        const date = movement.effective_date;
+        if (date < start || date < employee.join_date) continue;
+        const from = branchId(movement.previous_values);
+        const to = branchId(movement.new_values);
+        if (from && to && from !== to) transfers.push({ date, from, to });
+    }
+    return transfers;
+}
+
+function createColumn(id: string, name: string) {
+    const entries = (): Entry[] => [];
+    return {
+        id,
+        name,
+        opening: entries(),
+        closing: entries(),
+        joins: entries(),
+        exits: entries(),
+        incoming: entries(),
+        outgoing: entries(),
+        missing: 0,
+    };
+}
+
+/** Scope every event independently. A transfer can cross the viewer's branch boundary. */
+function reportColumns(branches: Branch[], scope: string | null) {
+    const columns = new Map<string, ReturnType<typeof createColumn>>();
+    for (const { id, name } of branches) {
+        if (!scope || scope === id) columns.set(id, createColumn(id, name));
+    }
+
+    function forBranch(id: string | null) {
+        if (scope && id !== scope) return;
+        const key = id ?? 'unassigned';
+        const existing = columns.get(key);
+        if (existing) return existing;
+
+        // Preserve historical counts if a branch is no longer in the directory.
+        const column = createColumn(key, id ? 'Former branch' : 'Unassigned');
+        columns.set(key, column);
+        return column;
+    }
+    return { forBranch, columns };
+}
+
+/**
+ * Process one employment period per profile. Exits and applied movements arrive
+ * oldest first. A person can join, transfer and exit within the same month.
+ */
 export function calculateTurnover(
-  employees: Employee[], branches: { id: string; name: string }[], start: Date, end: Date,
-  scope: string | null, canView: (employee: Employee) => boolean,
+    employees: Employee[],
+    branches: Branch[],
+    start: Date,
+    end: Date,
+    scope: string | null,
+    canView: (employee: Employee) => boolean,
 ) {
-  const columns = new Map(branches.filter(b => !scope || scope === b.id).map(b => [b.id, column(b.id, b.name)]));
-  function get(id: string | null) {
-    if (scope && id !== scope) return;
-    const key = id ?? 'unassigned';
-    if (!columns.has(key)) columns.set(key, column(key, id ? 'Former branch' : 'Unassigned'));
-    return columns.get(key)!;
-  }
+    const { columns, forBranch } = reportColumns(branches, scope);
+    for (const employee of employees) {
+        const join = employee.join_date;
+        if (join > end) continue;
+        const exit = employee.employee_exits.find((row) => row.last_working_day >= join);
+        if (exit && exit.last_working_day < start) continue;
 
-  for (const employee of employees) {
-    const join = employee.join_date;
-    if (join > end) continue;
-    const exit = employee.employee_exits.find(row => row.last_working_day >= join);
-    if (exit && exit.last_working_day < start) continue;
-    // The first change since opening gives the historical branch, even for later transfers.
-    const moves = employee.employee_movements.map(row => ({
-      date: row.effective_date, from: branch(row.previous_values), to: branch(row.new_values),
-    })).filter(m => m.from && m.to && m.from !== m.to && m.date >= join && m.date >= start);
-    let id = moves[0]?.from ?? employee.branch_id;
-    if (!exit && hasExitStatus(employee.status)) {
-      const bucket = get(id);
-      if (bucket) bucket.missing++;
-      continue;
+        // Even a transfer after month-end reveals the employee's previous branch.
+        const transfers = branchTransfers(employee, start);
+        let currentBranch = forBranch(transfers[0]?.from ?? employee.branch_id);
+        if (!exit && hasExitStatus(employee.status)) {
+            // No reliable exit date. Track the exclusion for exports without inventing a date.
+            if (currentBranch) currentBranch.missing++;
+            continue;
+        }
+
+        const name = canView(employee) ? [employee.first_name, employee.last_name].join(' ').trim() : null;
+        const entry = (date: Date): Entry => ({ name, date: date.toISOString().slice(0, 10) });
+        if (join < start) currentBranch?.opening.push(entry(start));
+        else currentBranch?.joins.push(entry(join));
+
+        // A transfer on the last working day precedes the exit in the receiving branch.
+        for (const transfer of transfers) {
+            if (transfer.date > end || (exit && transfer.date > exit.last_working_day)) break;
+            currentBranch?.outgoing.push(entry(transfer.date));
+            currentBranch = forBranch(transfer.to);
+            currentBranch?.incoming.push(entry(transfer.date));
+        }
+
+        if (exit && exit.last_working_day <= end) {
+            currentBranch?.exits.push({
+                ...entry(exit.last_working_day),
+                exitType: name ? exit.exit_type : undefined,
+            });
+        } else {
+            currentBranch?.closing.push(entry(end));
+        }
     }
-    const name = canView(employee) ? [employee.first_name, employee.last_name].join(' ').trim() : null;
-    const entry = (date: Date) => ({ name, date: date.toISOString().slice(0, 10) });
-    if (join < start) get(id)?.opening.push(entry(start));
-    else get(id)?.joins.push(entry(join));
-    for (const move of moves) {
-      if (move.date > end || (exit && move.date > exit.last_working_day)) break;
-      get(id)?.outgoing.push(entry(move.date));
-      id = move.to;
-      get(id)?.incoming.push(entry(move.date));
-    }
-    if (exit && exit.last_working_day <= end) {
-        get(id)?.exits.push({
-            ...entry(exit.last_working_day),
-            exitType: name ? exit.exit_type : undefined,
-        });
-    } else get(id)?.closing.push(entry(end));
-  }
-  return [...columns.values()];
+    return [...columns.values()];
 }

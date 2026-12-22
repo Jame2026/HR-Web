@@ -1,46 +1,80 @@
-import { escapeHtml, openPrintWindow } from "@/lib/printWindow";
-
+// Keep display order and labels in sync across the table, calculations and exports.
 export const metrics = [
-  ["opening", "Total Beginning Active This month"],
-  ["closing", "Total Ending Active This month"],
-  ["joins", "Total New Join"],
-  ["exits", "Total Exit"],
-  ["incoming", "Total Transfer in"],
-  ["outgoing", "Total Transfer out"],
-  ["average", "Average Headcount"],
-  ["rate", "Turnover Rate"],
+    ["opening", "Total Beginning Active This month"],
+    ["closing", "Total Ending Active This month"],
+    ["joins", "Total New Join"],
+    ["exits", "Total Exit"],
+    ["incoming", "Total Transfer in"],
+    ["outgoing", "Total Transfer out"],
+    ["average", "Average Headcount"],
+    ["rate", "Turnover Rate"],
 ] as const;
 
-type Metric = typeof metrics[number][0];
+export type Metric = (typeof metrics)[number][0];
 export type Entry = { name: string | null; date: string; exitType?: string };
-type Column = { id: string; name: string; missing: number } & Record<Exclude<Metric, "average" | "rate">, Entry[]>;
+type Column = { id: string; name: string; missing: number } & Record<CountKey, Entry[]>;
 export type Report = { month: string; through: string; columns: Column[] };
 
-export function cell(columns: Column[], key: Metric) {
-  if (key === "average" || key === "rate") {
-    const average = columns.reduce((sum, c) => sum + c.opening.length + c.closing.length, 0) / 2;
-    const exits = columns.reduce((sum, c) => sum + c.exits.length, 0);
-    return { value: key === "average" ? average : average ? (100 * exits / average).toFixed(2) + "%" : "N/A", entries: [] as Entry[] };
-  }
-  const entries = columns.flatMap(c => c[key]);
-  return { value: entries.length, entries };
+export type Details = { title: string; entries: Entry[] };
+export type ShowDetails = (details: Details) => void;
+type CountKey = Exclude<Metric, "average" | "rate">;
+export type Cell = { value: string | number; entries: Entry[] };
+
+/** Count the same entries that open in the employee dialog. Transfers count events. */
+function summarize(columns: Column[]): Record<Metric, Cell> {
+    function count(key: CountKey) {
+        const entries = columns.length === 1 ? columns[0][key] : columns.flatMap((column) => column[key]);
+        return { value: entries.length, entries };
+    }
+
+    // Compute the overall percentage from combined counts before rounding.
+    const opening = count("opening");
+    const closing = count("closing");
+    const exits = count("exits");
+    const average = (opening.value + closing.value) / 2;
+    const rate = average === 0 ? "N/A" : ((100 * exits.value) / average).toFixed(2) + "%";
+
+    return {
+        opening,
+        closing,
+        exits,
+        joins: count("joins"),
+        incoming: count("incoming"),
+        outgoing: count("outgoing"),
+        average: { value: average, entries: [] },
+        rate: { value: rate, entries: [] },
+    };
 }
 
-type Matrix = (string | number)[][];
-export async function excel(matrix: Matrix, month: string) {
-  const { utils, writeFile } = await import("@/lib/xlsx");
-  const book = utils.book_new();
-  const sheet = utils.aoa_to_sheet(matrix);
-  sheet["!cols"] = matrix[1].map((name, i) => ({ wch: i ? Math.max(16, String(name).length + 4) : 42 }));
-  utils.book_append_sheet(book, sheet, month);
-  writeFile(book, "Turnover-" + month + ".xlsx");
+/** A single visible branch serves as its own summary. Never duplicate its column. */
+export function buildReport(report: Report, branchId: string, t: (key: string) => string) {
+    const selected = report.columns.filter((column) => !branchId || column.id === branchId);
+    if (!selected.length) return null;
+
+    const groups = selected.map((column) => ({
+        id: column.id,
+        name: t(column.name),
+        cells: summarize([column]),
+    }));
+    let summary = groups[0];
+    if (groups.length > 1) {
+        summary = { id: "total", name: t("Total All Staff"), cells: summarize(selected) };
+        groups.push(summary);
+    }
+
+    const rows = metrics.map(([key, label]) => ({
+        key,
+        label: t(label),
+        cells: groups.map((group) => group.cells[key]),
+    }));
+    return {
+        month: report.month,
+        period: report.month + "-01 – " + report.through,
+        missing: selected.reduce((sum, column) => sum + column.missing, 0),
+        groups,
+        rows,
+        summary,
+    };
 }
 
-export function print(matrix: Matrix) {
-  return openPrintWindow(`<!doctype html><meta charset="utf-8"><title>${escapeHtml(matrix[0][0])}</title>
-    <style>@page{size:landscape}table{border-collapse:collapse;width:100%;font-size:12px}
-    td{border:1px solid #abbac2;padding:7px;text-align:right;overflow-wrap:anywhere}
-    td:first-child{text-align:left}tr:first-child,tr:last-child,td:last-child{font-weight:bold;background:#edf4fa}</style>
-    <h2>${escapeHtml(matrix[0][0])}</h2><table>${matrix.slice(1).map(row =>
-      "<tr>" + row.map(v => "<td>" + escapeHtml(v) + "</td>").join("") + "</tr>").join("")}</table>`);
-}
+export type ReportView = NonNullable<ReturnType<typeof buildReport>>;
