@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,6 +7,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { FilterDropdown } from "@/shared/components/ui/filter-dropdown";
+import { badgeStyle, StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, filterAttributes, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
+import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
+import "@/features/attendance-scheduling/attendance-logs/components/recordFilters.css";
 import type { TerminalDevice, BiometricDeviceCommand } from "../types";
 
 interface DevicesTabProps {
@@ -64,6 +71,17 @@ export function DevicesTab({
   syncingDeviceId,
 }: DevicesTabProps) {
   const $ui = useAppUiText();
+  const preferences = useContext(StatusPreferences);
+  const { columns, filters, hiddenColumns, hiddenControls } = preferences;
+  const showColumn = (name: ColumnName) => name === "Device Name" || !hiddenColumns?.includes(name);
+  const heading = (name: ColumnName, fallback: string = name) => (
+    <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
+  );
+  const hideBu = Boolean(hiddenControls?.includes("BU"));
+  const hideConnection = Boolean(hiddenControls?.includes("Connection Type"));
+  const hideDeviceType = Boolean(hiddenControls?.includes("Device Type"));
+  const hideStatus = Boolean(hiddenControls?.includes("Status"));
+
   // Search & Filter state
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -76,31 +94,58 @@ export function DevicesTab({
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
   // Top action dropdown
-  const [topActionMenuOpen, setTopActionMenuOpen] = useState(false);
   const [showCommandsQueue, setShowCommandsQueue] = useState(false);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
 
-  const topActionRef = useRef<HTMLDivElement>(null);
-
-  // Close menus on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (topActionRef.current && !topActionRef.current.contains(event.target as Node)) {
-        setTopActionMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setActiveSearch(searchInput.trim());
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    setActiveSearch(value.trim());
     setCurrentPage(1);
   };
+
+  const hasFilters = Boolean(
+    activeSearch
+    || (selectedBranchId && selectedBranchId !== "all")
+    || connectionType !== "all"
+    || deviceType !== "all"
+    || statusFilter !== "all",
+  );
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setActiveSearch("");
+    setSelectedBranchId?.("all");
+    setConnectionType("all");
+    setDeviceType("all");
+    setStatusFilter("all");
+    setCurrentPage(1);
+  };
+
+  const buOptions = [
+    { value: "all", label: filters?.buLabel || $ui("All BUs") },
+    ...(branches || []).map((b) => ({ value: b.id, label: b.name })),
+  ];
+
+  const connectionOptions = [
+    { value: "all", label: filters?.connectionLabel || $ui("Connection Type") },
+    { value: "tcp", label: "TCP/IP" },
+    { value: "cloud", label: $ui("Cloud ADMS") },
+  ];
+
+  const deviceTypeOptions = [
+    { value: "all", label: filters?.typeLabel || $ui("Device Type") },
+    { value: "standalone", label: $ui("Standalone Terminal") },
+    { value: "access", label: $ui("Access Control") },
+  ];
+
+  const statusOptions = [
+    { value: "all", label: filters?.statusLabel || $ui("Status") },
+    { value: "active", label: $ui("Active") },
+    { value: "inactive", label: $ui("Inactive") },
+  ];
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -172,227 +217,185 @@ export function DevicesTab({
   return (
     <div className="space-y-4 font-sans text-foreground">
       {/* 1. Header Bar: "Devices" title on left, "Devices ▾" button on right */}
-      <div className="flex items-center justify-between pb-1">
-        <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Devices")}</h2>
+      <div className="flex items-center justify-between pt-1 pb-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{$ui("Devices")}</h1>
 
-        {/* Top right "Devices ▾" button */}
-        <div className="relative" ref={topActionRef}>
-          <button
-            type="button"
-            onClick={() => setTopActionMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors select-none"
-          >
-            <span>{$ui("Devices")}</span>
-            <i className="ri-arrow-down-s-line text-sm" />
-          </button>
-
-          {topActionMenuOpen && (
-            <div className="absolute right-0 mt-1.5 w-48 bg-card border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-              <button
-                type="button"
-                onClick={() => {
-                  setTopActionMenuOpen(false);
-                  onOpenAddDevice();
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-              >
-                <i className="ri-add-line text-sm text-primary" />
-                <span>{$ui("Add New Device")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTopActionMenuOpen(false);
-                  devices.forEach((d) => onTestPing(d));
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-              >
-                <i className="ri-wifi-line text-sm text-emerald-600" />
+        {/* Top right: "+ Add Device" button + "..." more actions menu */}
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" onClick={onOpenAddDevice}>
+            <AppIcon className="ri-add-line size-4" />
+            {$ui("Add New Device")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label={$ui("More Device actions")}>
+                <AppIcon className="ri-more-line" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6} className="w-56 rounded-lg">
+              <DropdownMenuItem onSelect={() => devices.forEach((d) => onTestPing(d))} className="gap-2.5 text-sm cursor-pointer">
+                <i className="ri-wifi-line text-base text-emerald-600" aria-hidden="true" />
                 <span>{$ui("Test All Connections")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTopActionMenuOpen(false);
-                  devices.forEach((d) => onSyncEmployees(d));
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-              >
-                <i className="ri-user-shared-line text-sm text-purple-600" />
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => devices.forEach((d) => onSyncEmployees(d))} className="gap-2.5 text-sm cursor-pointer">
+                <i className="ri-user-shared-line text-base text-purple-600" aria-hidden="true" />
                 <span>{$ui("Sync All Devices")}</span>
-              </button>
-              <div className="my-1 border-t border-border" />
-              <button
-                type="button"
-                onClick={() => {
-                  setTopActionMenuOpen(false);
-                  setShowCommandsQueue((prev) => !prev);
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-              >
-                <i className="ri-terminal-box-line text-sm text-muted-foreground" />
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setShowCommandsQueue((prev) => !prev)} className="gap-2.5 text-sm cursor-pointer">
+                <i className="ri-terminal-box-line text-base text-muted-foreground" aria-hidden="true" />
                 <span>{$ui("View Command Queue")}</span>
-              </button>
-            </div>
-          )}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <StatusStyleMenuItem />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* 2. Filter & Search Controls Row */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1">
-        {/* Search input with attached blue button */}
-        <form onSubmit={handleSearchSubmit} className="flex items-center max-w-xs w-full">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={$ui("Search...")}
-            className="flex-1 px-3 py-1.5 text-xs text-foreground bg-card border border-input rounded-l focus:outline-none focus:border-primary dark:focus:border-primary shadow-2xs placeholder:text-muted-foreground"
-          />
-          <button
-            type="submit"
-            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title={$ui("Search")}
-          >
-            <i className="ri-search-line text-sm font-semibold" />
-          </button>
-        </form>
-
-        {/* Right filter pills */}
-        <div className="flex items-center gap-2 flex-wrap self-end md:self-auto">
-          {/* BU Filter */}
-          {branches && branches.length > 0 && setSelectedBranchId && (
-            <div className="relative">
-              <select
-                value={selectedBranchId || "all"}
-                onChange={(e) => {
-                  setSelectedBranchId(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary max-w-[120px] truncate"
-              >
-                <option value="all">{$ui("All BUs")}</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* 2. Card: Filter Bar + Table + Pagination */}
+      <section aria-label={$ui("Devices")} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div {...filterAttributes(filters)} className="border-b border-border p-4 sm:p-5">
+          <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+            <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
+              <i
+                aria-hidden="true"
+                className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground dark:text-slate-300"
+              />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                aria-label={$ui("Search devices")}
+                placeholder={filters?.placeholder || $ui("Search devices...")}
+                className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-input dark:bg-secondary dark:placeholder:text-slate-400 md:h-10"
+              />
             </div>
-          )}
 
-          {/* Connection Type */}
-          <div className="relative">
-            <select
-              value={connectionType}
-              onChange={(e) => {
-                setConnectionType(e.target.value as any);
-                setCurrentPage(1);
-              }}
-              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
-            >
-              <option value="all">{$ui("Connection Type")}</option>
-              <option value="tcp">TCP/IP</option>
-              <option value="cloud">{$ui("Cloud ADMS")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+            <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+              {!hideBu && branches && branches.length > 0 && setSelectedBranchId && (
+                <FilterDropdown
+                  label={filters?.buLabel || $ui("All BUs")}
+                  value={selectedBranchId || "all"}
+                  options={buOptions}
+                  onChange={(val) => {
+                    setSelectedBranchId(val);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
 
-          {/* Device Type */}
-          <div className="relative">
-            <select
-              value={deviceType}
-              onChange={(e) => {
-                setDeviceType(e.target.value as any);
-                setCurrentPage(1);
-              }}
-              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
-            >
-              <option value="all">{$ui("Device Type")}</option>
-              <option value="standalone">{$ui("Standalone Terminal")}</option>
-              <option value="access">{$ui("Access Control")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+              {!hideConnection && (
+                <FilterDropdown
+                  label={filters?.connectionLabel || $ui("Connection Type")}
+                  value={connectionType}
+                  options={connectionOptions}
+                  onChange={(val) => {
+                    setConnectionType(val as any);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
 
-          {/* Status */}
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as any);
-                setCurrentPage(1);
-              }}
-              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
-            >
-              <option value="all">{$ui("Status")}</option>
-              <option value="active">{$ui("Active")}</option>
-              <option value="inactive">{$ui("Inactive")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-        </div>
-      </div>
+              {!hideDeviceType && (
+                <FilterDropdown
+                  label={filters?.typeLabel || $ui("Device Type")}
+                  value={deviceType}
+                  options={deviceTypeOptions}
+                  onChange={(val) => {
+                    setDeviceType(val as any);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
 
-      {/* 3. Devices Data Table */}
-      <div className="bg-card rounded border border-border shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground font-semibold bg-card">
-                {/* BU */}
-                <th
-                  onClick={() => handleSort("bu")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
+              {!hideStatus && (
+                <FilterDropdown
+                  label={filters?.statusLabel || $ui("Status")}
+                  value={statusFilter}
+                  options={statusOptions}
+                  onChange={(val) => {
+                    setStatusFilter(val as any);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-secondary dark:hover:text-white md:h-10 md:rounded-lg"
                 >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("BU")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
+                  {$ui("Clear Filters")}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Devices Data Table */}
+        <div className="overflow-x-auto bg-card">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-border bg-muted text-foreground font-semibold text-sm whitespace-nowrap">
+                {/* BU */}
+                {showColumn("BU") && (
+                  <th
+                    onClick={() => handleSort("bu")}
+                    className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary"
+                  >
+                    <div className="flex items-center gap-1">
+                      {heading("BU")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
 
                 {/* Device Name */}
                 <th
                   onClick={() => handleSort("device_name")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
+                  className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary"
                 >
                   <div className="flex items-center gap-1">
-                    <span>{$ui("Device Name")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
+                    {heading("Device Name")}
+                    <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
                   </div>
                 </th>
 
                 {/* Brand */}
-                <th className="py-3 px-4 whitespace-nowrap">{$ui("Brand")}</th>
+                {showColumn("Brand") && <th className="py-2.5 px-4 whitespace-nowrap">{heading("Brand")}</th>}
 
                 {/* Description */}
-                <th className="py-3 px-4 whitespace-nowrap">{$ui("Description")}</th>
+                {showColumn("Description") && <th className="py-2.5 px-4 whitespace-nowrap">{heading("Description")}</th>}
 
                 {/* Last Synchronized */}
-                <th
-                  onClick={() => handleSort("last_sync")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("Last Synchronized")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
+                {showColumn("Last Synchronized") && (
+                  <th
+                    onClick={() => handleSort("last_sync")}
+                    className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary"
+                  >
+                    <div className="flex items-center gap-1">
+                      {heading("Last Synchronized")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
 
                 {/* Status */}
-                <th
-                  onClick={() => handleSort("status")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("Status")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
+                {showColumn("Status") && (
+                  <th
+                    onClick={() => handleSort("status")}
+                    className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary"
+                  >
+                    <div className="flex items-center gap-1">
+                      {heading("Status")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
 
                 {/* Actions */}
-                <th className="py-3 px-4 text-right whitespace-nowrap w-16" />
+                <th className="py-2.5 px-4 text-center whitespace-nowrap w-14" />
               </tr>
             </thead>
 
@@ -413,6 +416,9 @@ export function DevicesTab({
                   const connectionBadge = device.device_ip ? "TCP/IP" : "Cloud ADMS";
                   const brand = "ZK";
                   const isActive = device.status === "online" || device.status === "active";
+                  const statusKey = isActive ? "Active" : "Inactive";
+                  const statusLabel = preferences.labels?.[statusKey] || $ui(statusKey);
+                  const customStatusStyle = badgeStyle(preferences[statusKey]);
                   const isPinging = testingPingId === device.id;
                   const isSyncing = syncingDeviceId === device.id;
 
@@ -422,23 +428,25 @@ export function DevicesTab({
                       className="hover:bg-accent transition-colors"
                     >
                       {/* BU */}
-                      <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div>
-                            <p>{buName}</p>
-                            {siteName && <p className="text-[10px] text-muted-foreground">{siteName}</p>}
+                      {showColumn("BU") && (
+                        <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div>
+                              <p>{buName}</p>
+                              {siteName && <p className="text-[10px] text-muted-foreground">{siteName}</p>}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onOpenEditDevice(device, "assign")}
+                              aria-label={`${$ui("Assign BU")} ${device.device_name}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                            >
+                              <i aria-hidden="true" className="ri-building-4-line" />
+                              {$ui("Assign BU")}
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => onOpenEditDevice(device, "assign")}
-                            aria-label={`${$ui("Assign BU")} ${device.device_name}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                          >
-                            <i aria-hidden="true" className="ri-building-4-line" />
-                            {$ui("Assign BU")}
-                          </button>
-                        </div>
-                      </td>
+                        </td>
+                      )}
 
                       {/* Device Name + Badges */}
                       <td className="py-3.5 px-4">
@@ -456,42 +464,60 @@ export function DevicesTab({
                       </td>
 
                       {/* Brand */}
-                      <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
-                        {brand}
-                      </td>
+                      {showColumn("Brand") && (
+                        <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
+                          {brand}
+                        </td>
+                      )}
 
                       {/* Description */}
-                      <td className="py-3.5 px-4 text-muted-foreground max-w-xs truncate">
-                        {device.device_model || ""}
-                      </td>
+                      {showColumn("Description") && (
+                        <td className="py-3.5 px-4 text-muted-foreground max-w-xs truncate">
+                          {device.device_model || ""}
+                        </td>
+                      )}
 
                       {/* Last Synchronized */}
-                      <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
-                        {$ui(formatSyncTime(device.last_sync_at || device.created_at))}
-                      </td>
+                      {showColumn("Last Synchronized") && (
+                        <td className="py-3.5 px-4 font-normal text-foreground whitespace-nowrap">
+                          {$ui(formatSyncTime(device.last_sync_at || device.created_at))}
+                        </td>
+                      )}
 
                       {/* Status Badge */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-block px-3 py-0.5 text-[11px] font-semibold text-white rounded select-none ${
-                            isActive ? "bg-success" : "bg-gray-400"
-                          }`}
-                        >
-                          {isActive ? $ui("Active") : $ui("Inactive")}
-                        </span>
-                      </td>
+                      {showColumn("Status") && (
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {customStatusStyle ? (
+                            <span className="inline-block px-3 py-0.5 text-[11px] font-semibold select-none" style={customStatusStyle}>
+                              {statusLabel}
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-block px-3 py-0.5 text-[11px] font-semibold text-white rounded select-none ${
+                                isActive ? "bg-success" : "bg-gray-400"
+                              }`}
+                            >
+                              {statusLabel}
+                            </span>
+                          )}
+                        </td>
+                      )}
 
-                      {/* Gear Dropdown Action */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      {/* Action Menu (3 dots) */}
+                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 border border-sky-300 dark:border-sky-700 text-primary dark:text-sky-400 bg-card hover:bg-sky-50 dark:hover:bg-slate-800 rounded text-xs cursor-pointer shadow-2xs select-none transition-colors"
+                              aria-label={$ui("Actions")}
+                              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               title={$ui("Actions")}
                             >
-                              <i className="ri-settings-3-line text-xs" />
-                              <i className="ri-arrow-down-s-line text-xs" />
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <circle cx="12" cy="19" r="2" />
+                              </svg>
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" sideOffset={6} className="w-44 p-1 z-50">
@@ -539,16 +565,23 @@ export function DevicesTab({
 
         {/* 4. Table Pagination Footer */}
         {filteredDevices.length > 0 && (
-          <div className="px-4 py-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-card">
-            <div>{$ui("Showing")}{$ui(Math.min(filteredDevices.length, (currentPage - 1) * pageSize + 1))}{" "}{$ui("to")}{" "}
-              {$ui(Math.min(filteredDevices.length, currentPage * pageSize))}{" "}{$ui("of")}{" "}{filteredDevices.length}{" "}{$ui("entries")}</div>
+          <div className="px-4 py-3 sm:px-5 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-card">
+            <div>
+              {$ui("Showing")}{" "}
+              <span className="font-semibold text-foreground">{Math.min(filteredDevices.length, (currentPage - 1) * pageSize + 1)}</span>{" "}
+              {$ui("to")}{" "}
+              <span className="font-semibold text-foreground">{Math.min(filteredDevices.length, currentPage * pageSize)}</span>{" "}
+              {$ui("of")}{" "}
+              <span className="font-semibold text-foreground">{filteredDevices.length}</span>{" "}
+              {$ui("entries")}
+            </div>
 
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-border hover:bg-accent disabled:opacity-40 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg border border-border hover:bg-accent disabled:opacity-40 cursor-pointer"
               >{$ui("Previous")}</button>
 
               {Array.from({ length: totalPages }).map((_, idx) => {
@@ -558,7 +591,7 @@ export function DevicesTab({
                     key={pageNum}
                     type="button"
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-7 h-7 rounded text-xs font-semibold cursor-pointer ${
+                    className={`w-8 h-8 rounded-lg text-xs font-semibold cursor-pointer ${
                       currentPage === pageNum
                         ? "bg-primary text-white"
                         : "border border-border text-foreground hover:bg-accent"
@@ -573,12 +606,12 @@ export function DevicesTab({
                 type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-border hover:bg-accent disabled:opacity-40 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg border border-border hover:bg-accent disabled:opacity-40 cursor-pointer"
               >{$ui("Next")}</button>
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* 5. Collapsible Command Queue Viewer */}
       {showCommandsQueue && (

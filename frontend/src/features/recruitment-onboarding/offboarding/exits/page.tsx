@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth, usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { useExitData } from "./hooks/useExitData";
 import { useExitMutations } from "./hooks/useExitMutations";
 import { useExitPermission } from "./hooks/useExitPermission";
@@ -42,7 +43,16 @@ export default function ExitPage() {
 
   const {
     filtered, loading, statusTypes, searchQuery, setSearchQuery,
-    filterExitType, setFilterExitType, loadData,
+    filterExitType, setFilterExitType,
+    filterBranch, setFilterBranch,
+    filterWorkLocation, setFilterWorkLocation,
+    filterDivision, setFilterDivision,
+    filterDept, setFilterDept,
+    filterRole, setFilterRole,
+    filterEmployeeType, setFilterEmployeeType,
+    filterEmployeeLevel, setFilterEmployeeLevel,
+    branches: filterBranches, workLocations, departments, divisions, positions, employeeTypes, employeeLevels,
+    loadData,
   } = useExitData();
 
   const {
@@ -123,7 +133,29 @@ export default function ExitPage() {
     );
   }
 
+  if (showModal) {
+    return (
+      <ExitFormModal
+        isOpen={showModal}
+        onClose={() => {
+          setShowModal(false);
+          setEditingExit(null);
+          setForm(EMPTY_EXIT_FORM);
+        }}
+        editing={editingExit}
+        form={form}
+        setForm={setForm}
+        saving={saving}
+        onSubmit={handleSubmit}
+        onUploadDocument={uploadDocument}
+        branchId={currentBranchId}
+        branchName={currentBranchName}
+      />
+    );
+  }
+
   return (
+    <RequestSettingsProvider module="exit">
     <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
       <ExitHeader
         onRecord={handleOpenRecord}
@@ -146,6 +178,27 @@ export default function ExitPage() {
           setFilterExitType={setFilterExitType}
           filterReasonType={filterReasonType}
           setFilterReasonType={setFilterReasonType}
+          filterBranch={filterBranch}
+          setFilterBranch={setFilterBranch}
+          filterWorkLocation={filterWorkLocation}
+          setFilterWorkLocation={setFilterWorkLocation}
+          filterDivision={filterDivision}
+          setFilterDivision={setFilterDivision}
+          filterDept={filterDept}
+          setFilterDept={setFilterDept}
+          filterRole={filterRole}
+          setFilterRole={setFilterRole}
+          filterEmployeeType={filterEmployeeType}
+          setFilterEmployeeType={setFilterEmployeeType}
+          filterEmployeeLevel={filterEmployeeLevel}
+          setFilterEmployeeLevel={setFilterEmployeeLevel}
+          branches={filterBranches}
+          workSites={workLocations}
+          divisions={divisions}
+          depts={departments}
+          positions={positions}
+          employeeTypes={employeeTypes}
+          employeeLevels={employeeLevels}
           showSalary={showSalary}
           onToggleSalary={() => setShowSalary(!showSalary)}
           onExportXLSX={handleExportXLSX}
@@ -170,23 +223,6 @@ export default function ExitPage() {
         </div>
       </section>
 
-      <ExitFormModal
-        isOpen={showModal}
-        onClose={() => {
-          setShowModal(false);
-          setEditingExit(null);
-          setForm(EMPTY_EXIT_FORM);
-        }}
-        editing={editingExit}
-        form={form}
-        setForm={setForm}
-        saving={saving}
-        onSubmit={handleSubmit}
-        onUploadDocument={uploadDocument}
-        branchId={currentBranchId}
-        branchName={currentBranchName}
-      />
-
       {interviewExit && (
         <ExitInterviewModal
           isOpen={Boolean(interviewExit)}
@@ -195,6 +231,7 @@ export default function ExitPage() {
         />
       )}
     </div>
+    </RequestSettingsProvider>
   );
 }
 

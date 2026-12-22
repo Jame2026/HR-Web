@@ -1,7 +1,6 @@
 import type { Request, Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
-import { getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canFileForEmployee } from '../../../services/request-access-policy.js';
 import { requestAttachments } from '../../../shared/request-attachments.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -9,7 +8,7 @@ import { findRequestApproval, prepareRequestApproval, startRequestApproval } fro
 import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
 import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import { syncTimeRequestAttendance } from '../services/time-request-attendance.js';
-import { approvalApproverNames, audit, canManageTimeRequest, canViewApproval, getRequest, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time, timeRequestAuditData } from '../services/time-request-shared.js';
+import { approvalApproverNames, audit, canManageTimeRequest, canViewApproval, getRequest, getTimeRequestAccess, idParams, include, isTimeRequestWorkLocationAllowed, requestInput, serialize, time, timeRequestAuditData } from '../services/time-request-shared.js';
 
 const attachmentInput = z.object({
   attachment_url: z.string().trim().min(1).max(50000),
@@ -70,7 +69,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
     try {
       const input = requestInput.safeParse(req.body);
       if (!input.success) throw new ValidationError('Invalid time-request data');
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       if (!access.hasModule && input.data.employee_id !== access.employeeId) throw new ForbiddenError('You do not have permission to create time requests');
       const { auto_approve: autoApprove, ...fields } = input.data;
       if (autoApprove && !access.isSuperAdmin) throw new ForbiddenError('Only global administrators can automatically approve time requests');
@@ -131,7 +130,7 @@ export function registerTimeRequestWriteRoutes(router: Router) {
       const body = attachmentInput.safeParse(req.body);
       if (!parsed.success || !body.success) throw new ValidationError('Invalid attachment data');
       const request = await getRequest(parsed.data.id);
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       if (!canManageTimeRequest(access, request.branch_id) &&
           (request.status !== 'pending' || (request.employee_id !== access.employeeId && request.created_by !== req.user!.id))) {
         throw new ForbiddenError('Attachment update denied');

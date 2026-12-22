@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
+import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 
 interface DisciplinaryHeaderProps {
   onOpenCreateModal: () => void;
@@ -36,23 +37,24 @@ export const DisciplinaryHeader = memo(function DisciplinaryHeader({
             {$ui("Warnings")}
           </Button>
         )}
-        {canManageSettings && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="icon" aria-label={$ui("More Warning actions")}>
-                <AppIcon className="ri-more-line" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-lg">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon" aria-label={$ui("More Warning actions")}>
+              <AppIcon className="ri-more-line" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 rounded-lg">
+            {canManageSettings && (
               <DropdownMenuItem asChild>
                 <Link to="/warnings/settings">
                   <AppIcon className="ri-settings-3-line size-4" />
                   {$ui("Warning Setting")}
                 </Link>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+            )}
+            <StatusStyleMenuItem />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );

@@ -1,8 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef } from "react";
+import { memo, useContext, useState, useRef } from "react";
+import { badgeStyle, StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import type { ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { DisciplinaryRecord } from "../types";
 import { formatDateDMY, formatMultilinePreview } from "../utils/formatters";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { WarningRowMenu } from "./WarningRowMenu";
 
 interface DisciplinaryTableRowProps {
@@ -23,7 +26,11 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
   onDeleteRecord,
 }: DisciplinaryTableRowProps) {
   const $ui = useAppUiText();
+  const preferences = useContext(StatusPreferences);
+  const { hiddenColumns } = preferences;
+  const showColumn = (name: ColumnName) => name === "Employee" || !hiddenColumns?.includes(name);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const emp = r.employees;
@@ -32,42 +39,47 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
   const violationText = formatMultilinePreview(r.description);
   const promiseText = formatMultilinePreview(r.employee_promise);
   const isVoided = r.status === "voided" || r.status === "void";
+  const statusKey = isVoided ? "Voided" : "Recorded";
+  const statusLabel = preferences.labels?.[statusKey] || $ui(statusKey);
+  const customBadgeStyle = badgeStyle(preferences[statusKey]);
 
   return (
     <tr
       onClick={() => onSelectRecord(r)}
       className="hover:bg-accent transition-colors cursor-pointer group"
     >
-      <td className="px-4 py-3 text-muted-foreground font-semibold align-top">{index}</td>
+      {showColumn("No.") && <td className="px-4 py-3.5 text-center text-muted-foreground font-medium align-middle">{index}</td>}
 
-      <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap align-top">
+      {showColumn("Warning Type") && <td className="px-4 py-3.5 font-medium text-foreground whitespace-nowrap align-middle">
         {warningType}
-      </td>
+      </td>}
 
-      <td className="px-4 py-3 text-foreground font-medium whitespace-nowrap align-top">
+      {showColumn("Warning Date") && <td className="px-4 py-3.5 text-foreground whitespace-nowrap align-middle">
         {warningDate}
-      </td>
+      </td>}
 
       {/* Employee */}
-      <td className="px-4 py-3 whitespace-nowrap align-top">
-        <div className="flex items-center gap-2.5">
-          {emp?.avatar_url ? (
-            <img
-              src={emp.avatar_url}
-              alt=""
-              className="w-9 h-9 rounded-full object-cover shrink-0 border border-border"
-            />
-          ) : (
-            <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-black shrink-0">
-              {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "?") : "?"}
-            </div>
-          )}
+      <td className="px-4 py-3.5 whitespace-nowrap align-middle">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
+            {emp?.avatar_url && !avatarError ? (
+              <img
+                src={emp.avatar_url}
+                alt=""
+                onError={() => setAvatarError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <DefaultAvatarSvg />
+            )}
+          </div>
           <div>
-            <p className="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">
+            <p className="font-semibold text-foreground group-hover:text-primary transition-colors leading-tight">
               {emp ? formatKhmerFullName(emp) : "—"}
             </p>
             {emp?.employee_id && (
-              <span className="inline-block mt-0.5 font-mono text-[10px] font-bold px-1.5 py-0.2 rounded border border-border text-foreground bg-white">
+              <span className="mt-1 inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+                <i className="ri-global-line text-[11px] text-muted-foreground" aria-hidden="true" />
                 {emp.employee_id}
               </span>
             )}
@@ -76,45 +88,50 @@ export const DisciplinaryTableRow = memo(function DisciplinaryTableRow({
       </td>
 
       {/* Description of Violation */}
-      <td className="px-4 py-3 max-w-xs align-top">
+      {showColumn("Description of Violation") && <td className="px-4 py-3.5 max-w-xs align-middle">
         <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-sans" title={$ui(violationText)}>
           {$ui(violationText)}
         </div>
-      </td>
+      </td>}
 
       {/* Employee Promise */}
-      <td className="px-4 py-3 max-w-xs align-top">
+      {showColumn("Employee Promise") && <td className="px-4 py-3.5 max-w-xs align-middle">
         <div className="text-foreground whitespace-pre-line line-clamp-3 leading-relaxed font-sans" title={$ui(promiseText)}>
           {$ui(promiseText)}
         </div>
-      </td>
+      </td>}
 
       {/* Status */}
-      <td className="px-4 py-3 text-center whitespace-nowrap align-top">
-        {isVoided ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-foreground">{$ui("Voided")}</span>
+      {showColumn("Status") && <td className="px-4 py-3.5 text-center whitespace-nowrap align-middle">
+        {customBadgeStyle ? (
+          <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold" style={customBadgeStyle}>
+            {statusLabel}
+          </span>
+        ) : isVoided ? (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-200 text-foreground">{statusLabel}</span>
         ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#20B2AA] text-white">{$ui("Recorded")}</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#20B2AA] text-white">{statusLabel}</span>
         )}
-      </td>
+      </td>}
 
       {/* Action Settings Menu */}
       <td
-        className="px-4 py-3 text-right whitespace-nowrap relative align-top"
+        className="px-3 py-3.5 text-center whitespace-nowrap relative align-middle"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           ref={buttonRef}
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
-          className={`w-7 h-7 inline-flex items-center justify-center rounded cursor-pointer transition-colors ${
-            menuOpen
-              ? "bg-primary text-primary-foreground border border-primary"
-              : "border border-sky-500 text-sky-500 hover:bg-sky-50"
-          }`}
+          aria-label={$ui("Row actions")}
+          className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           title={$ui("Settings")}
         >
-          <i className="ri-settings-3-line text-sm" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
         </button>
 
         <WarningRowMenu

@@ -30,9 +30,9 @@ export const ExitSeveranceSection = memo(function ExitSeveranceSection({
 
   return (
     <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
-      <div className="flex items-center justify-between gap-4 mb-5">
+      <div className={`flex items-center justify-between gap-4 ${sev.eligible ? "mb-5" : ""}`}>
         <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider">{$ui("Serverance Pay Info")}</h3>
-        <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-semibold text-foreground select-none">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-normal text-foreground select-none">
           <input
             type="checkbox"
             checked={Boolean(sev.eligible)}
@@ -41,10 +41,10 @@ export const ExitSeveranceSection = memo(function ExitSeveranceSection({
           />{$ui("Eligible for Severance")}</label>
       </div>
 
-      {sev.eligible ? (
+      {sev.eligible && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-muted p-3.5 rounded-[6px] border border-border">
           <div>
-            <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Severance Amount ($)")}</label>
+            <label className="block text-[11px] font-normal text-foreground mb-1">{$ui("Severance Amount ($)")}</label>
             <input
               type="number"
               min="0"
@@ -57,7 +57,7 @@ export const ExitSeveranceSection = memo(function ExitSeveranceSection({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Unused Leave Pay ($)")}</label>
+            <label className="block text-[11px] font-normal text-foreground mb-1">{$ui("Unused Leave Pay ($)")}</label>
             <input
               type="number"
               min="0"
@@ -70,7 +70,7 @@ export const ExitSeveranceSection = memo(function ExitSeveranceSection({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-foreground mb-1">{$ui("Notice Pay ($)")}</label>
+            <label className="block text-[11px] font-normal text-foreground mb-1">{$ui("Notice Pay ($)")}</label>
             <input
               type="number"
               min="0"
@@ -83,14 +83,12 @@ export const ExitSeveranceSection = memo(function ExitSeveranceSection({
           </div>
 
           <div className="md:col-span-3 flex items-center justify-between pt-2 border-t border-border">
-            <span className="text-sm font-extrabold text-foreground">{$ui("Total Severance Settlement:")}</span>
-            <span className="font-mono text-sm font-black text-primary">
+            <span className="text-sm font-normal text-foreground">{$ui("Total Severance Settlement:")}</span>
+            <span className="font-mono text-sm font-normal text-primary">
               ${$ui((sev.total_amount || 0).toLocaleString(getUiLocale("en-US"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
             </span>
           </div>
         </div>
-      ) : (
-        <div className="text-xs text-muted-foreground italic py-1">{$ui("No severance pay required for this exit type (check &ldquo;Eligible for Severance&rdquo; above to specify severance compensation).")}</div>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo } from "react";
+import React, { memo, useEffect } from "react";
 import type { ComplaintFormState, ComplaintSuggestion } from "../types";
 import { ComplaintInfoFields } from "./ComplaintInfoFields";
 import { ComplaintAttachmentSection } from "./ComplaintAttachmentSection";
@@ -29,6 +29,11 @@ export const CreateComplaintForm = memo(function CreateComplaintForm({
   onUploadDocument,
 }: CreateComplaintFormProps) {
   const $ui = useAppUiText();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(e, false);
@@ -40,49 +45,41 @@ export const CreateComplaintForm = memo(function CreateComplaintForm({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16 font-sans">
-      {/* Top Header Bar */}
-      <div className="bg-white border-b border-border px-6 py-3.5 mb-6 sticky top-0 z-30 flex items-center justify-between">
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
+    <div className="change-status-form min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-display text-xs">
+      <div className="flex min-w-0 items-center justify-between gap-4 pt-1 pb-4">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate">
           {editingRecord ? $ui("Edit Complaint/Suggestion") : $ui("Create Complaint/Suggestion")}
         </h1>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-200 hover:bg-slate-300 text-foreground text-xs font-medium rounded transition-colors cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-lg border border-border bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
         >
-          <i className="ri-arrow-left-line text-sm" />{$ui("Back")}</button>
+          <i className="ri-arrow-left-line text-sm" />
+          <span>{$ui("Back")}</span>
+        </button>
       </div>
 
-      {/* Main Form Body Container */}
-      <div className="px-3 sm:px-4 lg:px-5">
-        <form
-          onSubmit={handleSubmitForm}
-          className="bg-white border border-border rounded p-6 sm:p-8 space-y-6 shadow-2xs"
-        >
-          {/* 1. COMPLAINT/SUGGESTION INFO */}
-          <ComplaintInfoFields
-            form={form}
-            setForm={setForm}
-            branchId={branchId}
-            branchName={branchName}
-          />
+      <form onSubmit={handleSubmitForm} className="w-full space-y-4">
+        <ComplaintInfoFields
+          form={form}
+          setForm={setForm}
+          branchId={branchId}
+          branchName={branchName}
+        />
 
-          {/* 2. ATTACHMENT INFO */}
-          <ComplaintAttachmentSection
-            form={form}
-            setForm={setForm}
-            onUploadDocument={onUploadDocument}
-          />
+        <ComplaintAttachmentSection
+          form={form}
+          setForm={setForm}
+          onUploadDocument={onUploadDocument}
+        />
 
-          {/* 3. Actions */}
-          <ComplaintFormActions
-            saving={saving}
-            onDiscard={onBack}
-            onSaveAndClose={handleSaveAndClose}
-          />
-        </form>
-      </div>
+        <ComplaintFormActions
+          saving={saving}
+          onDiscard={onBack}
+          onSaveAndClose={handleSaveAndClose}
+        />
+      </form>
     </div>
   );
 });

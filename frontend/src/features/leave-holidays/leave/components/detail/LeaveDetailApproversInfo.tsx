@@ -10,6 +10,15 @@ import {
   type LeaveDecisionTrailStep,
 } from "../../services/leaveRequestService";
 import { LeaveSectionCard } from "./LeaveSectionCard";
+import { approvalApi, type ApprovalReview } from "@/features/system-admin-audit/approval-flows/api";
+
+const ACTION_LABELS: Record<string, string> = {
+  approve: "Approve",
+  reject: "Reject",
+  cancel: "Cancel Request",
+  endorse: "Endorse",
+  void: "Voided",
+};
 
 interface LeaveDetailApproversInfoProps {
   request: LeaveRequest;
@@ -50,6 +59,26 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
   const cachedTrail = getCachedLeaveDecisionTrail(r.id, r.status);
   const [trail, setTrail] = useState<LeaveDecisionTrail | null>(() => cachedTrail ?? null);
   const [loading, setLoading] = useState(() => !cachedTrail);
+  const [reviewDecisions, setReviewDecisions] = useState<ApprovalReview["decisions"]>([]);
+
+  useEffect(() => {
+    if (!r.approval_instance_id) {
+      setReviewDecisions([]);
+      return;
+    }
+    let active = true;
+    void approvalApi
+      .getReview(r.approval_instance_id)
+      .then((review) => {
+        if (active) setReviewDecisions(review.decisions ?? []);
+      })
+      .catch(() => {
+        if (active) setReviewDecisions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [r.approval_instance_id, r.status]);
 
   // The server owns this answer: it reads the frozen policy snapshot and the
   // immutable decision log. Resolving a flow in the browser would show a chain
@@ -178,9 +207,64 @@ export const LeaveDetailApproversInfo = memo(function LeaveDetailApproversInfo({
           ));
   }
 
+  const decisionHistory = useMemo(() => {
+    if (reviewDecisions.length > 0) {
+      return reviewDecisions.map((d) => ({
+        key: `${d.at}:${d.step}`,
+        reviewer: d.reviewer,
+        action: d.action,
+        at: d.at,
+        remark: d.remark,
+      }));
+    }
+    const items: Array<{ key: string; reviewer: string; action: string; at: string; remark: string }> = [];
+    for (const step of trail?.steps || []) {
+      const names = new Map(step.participants.map((p) => [p.id, p.name]));
+      for (const decision of step.decisions) {
+        items.push({
+          key: `${decision.createdAt}:${step.step}:${decision.employeeId}`,
+          reviewer: names.get(decision.employeeId) || decision.employeeId,
+          action: decision.action,
+          at: decision.createdAt,
+          remark: decision.note || "",
+        });
+      }
+    }
+    return items;
+  }, [reviewDecisions, trail]);
+
   return (
     <LeaveSectionCard title={$ui("Approvers Info")}>
       <div className="mt-4 space-y-5">{content}</div>
+      {decisionHistory.length > 0 && (
+        <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {$ui("Decision History")}
+          </h3>
+          <ol className="space-y-2 text-sm">
+            {decisionHistory.map((decision) => (
+              <li
+                key={decision.key}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-slate-800 dark:text-slate-100">
+                    {decision.reviewer} · {$ui(ACTION_LABELS[decision.action] || decision.action)}
+                  </span>
+                  <time dateTime={decision.at} className="text-xs text-slate-500 dark:text-slate-400">
+                    {new Date(decision.at).toLocaleString("en-GB", { timeZone: "Asia/Phnom_Penh" })}
+                  </time>
+                </div>
+                {decision.remark && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-500 dark:text-slate-400">
+                    {decision.remark}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </LeaveSectionCard>
   );
 });

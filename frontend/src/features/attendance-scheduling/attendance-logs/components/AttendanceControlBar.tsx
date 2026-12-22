@@ -102,7 +102,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   };
 
   return (
-    <section aria-label={$ui("Attendance Records")} className="mb-4 rounded-xl border border-border bg-card shadow-sm max-sm:hidden">
+    <section aria-label={$ui("Attendance Records")} className="rounded-t-xl border-x border-t border-border bg-card shadow-sm max-sm:hidden">
       <div className="hidden flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:flex sm:px-5">
         <h2 className="text-sm font-semibold text-foreground">{$ui("Attendance Records")}</h2>
         <span className="text-xs font-medium text-muted-foreground tabular-nums dark:text-slate-300">

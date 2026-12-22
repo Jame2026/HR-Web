@@ -33,22 +33,22 @@ export const ComplaintDetailMetrics = memo(function ComplaintDetailMetrics({
     : "General Feedback";
 
   return (
-    <div className="bg-white border border-border rounded-xl p-3 shadow-2xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 divide-y sm:divide-y-0 sm:divide-x divide-border text-xs">
+    <div className="bg-white border border-border rounded-xl p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-border text-sm">
       {/* 1. Filing Date */}
-      <div className="flex items-start gap-2 px-1.5">
-        <i className="ri-calendar-line text-muted-foreground text-sm mt-0.5" />
+      <div className="flex items-start gap-2.5 px-2">
+        <i className="ri-calendar-line text-muted-foreground text-base mt-0.5" />
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground font-medium">{$ui("Filing Date")}</div>
-          <div className="text-[11.5px] font-bold text-foreground font-mono mt-0.5">{filingDateDMY}</div>
+          <div className="text-xs text-muted-foreground font-medium">{$ui("Filing Date")}</div>
+          <div className="text-sm font-semibold text-foreground font-mono mt-0.5">{filingDateDMY}</div>
         </div>
       </div>
 
       {/* 2. Complainant / Suggestion To */}
-      <div className="flex items-start gap-2 px-1.5 pt-1.5 sm:pt-0">
-        <i className="ri-user-line text-muted-foreground text-sm mt-0.5" />
+      <div className="flex items-start gap-2.5 px-2 pt-2 sm:pt-0">
+        <i className="ri-user-line text-muted-foreground text-base mt-0.5" />
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground font-medium truncate">{$ui("Complainant / Suggestion To")}</div>
-          <div className="text-[11.5px] font-bold text-foreground truncate mt-0.5" title={item.target_to}>
+          <div className="text-xs text-muted-foreground font-medium truncate">{$ui("Complainant / Suggestion To")}</div>
+          <div className="text-sm font-semibold text-foreground truncate mt-0.5" title={item.target_to}>
             {targetCategory ? $ui("{{value0}} -", { value0: (targetCategory) }) : ""}
             {item.target_to || $ui("General")}
           </div>
@@ -56,34 +56,34 @@ export const ComplaintDetailMetrics = memo(function ComplaintDetailMetrics({
       </div>
 
       {/* 3. Identity */}
-      <div className="flex items-start gap-2 px-1.5 pt-1.5 sm:pt-0">
-        <i className="ri-eye-line text-muted-foreground text-sm mt-0.5" />
+      <div className="flex items-start gap-2.5 px-2 pt-2 sm:pt-0">
+        <i className="ri-eye-line text-muted-foreground text-base mt-0.5" />
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground font-medium">{$ui("Identity")}</div>
-          <div className="text-[11.5px] font-bold text-foreground mt-0.5 truncate">{identityName}</div>
+          <div className="text-xs text-muted-foreground font-medium">{$ui("Identity")}</div>
+          <div className="text-sm font-semibold text-foreground mt-0.5 truncate">{identityName}</div>
           {identitySub && (
-            <div className="text-[9.5px] text-muted-foreground leading-tight truncate">{identitySub}</div>
+            <div className="text-xs text-muted-foreground leading-tight truncate">{identitySub}</div>
           )}
         </div>
       </div>
 
       {/* 4. Subject */}
-      <div className="flex items-start gap-2 px-1.5 pt-1.5 sm:pt-0">
-        <i className="ri-price-tag-3-line text-muted-foreground text-sm mt-0.5" />
+      <div className="flex items-start gap-2.5 px-2 pt-2 sm:pt-0">
+        <i className="ri-price-tag-3-line text-muted-foreground text-base mt-0.5" />
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground font-medium">{$ui("Subject")}</div>
-          <div className="text-[11.5px] font-bold text-foreground truncate mt-0.5" title={item.subject}>
+          <div className="text-xs text-muted-foreground font-medium">{$ui("Subject")}</div>
+          <div className="text-sm font-semibold text-foreground truncate mt-0.5" title={item.subject}>
             {item.subject || "—"}
           </div>
         </div>
       </div>
 
       {/* 5. Detail */}
-      <div className="flex items-start gap-2 px-1.5 pt-1.5 sm:pt-0">
-        <i className="ri-file-text-line text-muted-foreground text-sm mt-0.5" />
+      <div className="flex items-start gap-2.5 px-2 pt-2 sm:pt-0">
+        <i className="ri-file-text-line text-muted-foreground text-base mt-0.5" />
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground font-medium">{$ui("Detail")}</div>
-          <div className="text-[11.5px] font-bold text-foreground truncate mt-0.5" title={cleanDetailSnippet}>
+          <div className="text-xs text-muted-foreground font-medium">{$ui("Detail")}</div>
+          <div className="text-sm font-semibold text-foreground truncate mt-0.5" title={cleanDetailSnippet}>
             {cleanDetailSnippet || "—"}
           </div>
         </div>

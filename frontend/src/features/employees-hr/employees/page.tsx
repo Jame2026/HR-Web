@@ -11,6 +11,7 @@ import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShi
 import { useEmployees } from "./hooks/useEmployees";
 import { useEmployeePermission } from "./hooks/useEmployeePermission";
 import { useEmployeesPageState } from "./hooks/useEmployeesPageState";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 
 export default function EmployeesPage() {
   const emp = useEmployees();
@@ -39,6 +40,7 @@ export default function EmployeesPage() {
   }
 
   return (
+    <RequestSettingsProvider module="employees">
     <div className="min-h-screen space-y-6 bg-background font-sans p-3 sm:p-4 lg:p-5">
       <EmployeesHeader
         branchCount={emp.branchCount}
@@ -162,5 +164,6 @@ export default function EmployeesPage() {
         onPinSuccess={() => pageState.setShowSalary(true)} userEmail={user?.email}
       />
     </div>
+    </RequestSettingsProvider>
   );
 }

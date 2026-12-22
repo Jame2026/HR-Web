@@ -6,6 +6,7 @@ import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { asResult } from "@/shared/api/recordLookups";
 import { fetchEmployeeById } from "@/features/employees-hr/employees/services/employeeLookup";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
+import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 
 interface WarningDetailEmployeeCardProps {
   record: DisciplinaryRecord;
@@ -17,6 +18,7 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
   const $ui = useAppUiText();
   const [profile, setProfile] = useState<any>(null);
   const [showSalary, setShowSalary] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   useEffect(() => {
     if (!record.employee_id) return;
@@ -63,19 +65,18 @@ export const WarningDetailEmployeeCard = memo(function WarningDetailEmployeeCard
     <div className="bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row items-start gap-6">
       {/* Avatar & Status Badge */}
       <div className="w-32 sm:w-36 flex flex-col items-center shrink-0 pt-0.5">
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt=""
-            className="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover shrink-0 border border-border"
-          />
-        ) : (
-          <div
-            className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-primary text-primary-foreground font-bold text-3xl flex items-center justify-center shrink-0"
-          >
-            {emp ? (emp.last_name?.[0] || emp.first_name?.[0] || "E") : $ui("EM")}
-          </div>
-        )}
+        <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
+          {avatarUrl && !avatarError ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              onError={() => setAvatarError(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <DefaultAvatarSvg />
+          )}
+        </div>
         <span className="mt-2 px-2.5 py-0.5 text-[10px] font-bold text-white bg-[#14b8a6] rounded shadow-2xs text-center whitespace-nowrap">
           {$ui(statusLabel)}
         </span>

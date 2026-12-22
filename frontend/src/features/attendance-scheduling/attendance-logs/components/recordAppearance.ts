@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 
 export const columnNames = ["No.", "Date", "Employee", "Position", "Division", "Department", "Schedules", "Clock In-Out", "Status"] as const;
 export const requestColumns = {
+  employees: ["No.", "Employee", "Position", "Division", "Department", "Join Date", "Contract", "Rate", "Status"],
+  "change-statuses": ["No.", "Effective date", "Status Type", "Employee Code", "Employee Name", "Division", "Department", "Position", "Business Unit", "Site", "Contract Type", "Status"],
   "attendance-schedule": ["No.", "Employee", "Position", "HRS", "Work Schedule(Hour)", "On Duty Hour"],
   shifts: ["No.", "Shift Code", "Shift Name", "Time", "Late & Grace Policy", "Color", "Total Hours"],
   "schedule-templates": ["No.", "Title", "Schedule Template Info", "Day Off/Weekend", "Working Days", "Total Employee", "Remark", "Status"],
@@ -11,10 +13,18 @@ export const requestColumns = {
   timeRequest: ["No.", "Employee", "Adjustment Date", "Requested Time", "Remark", "Status"],
   leave: ["No.", "Employee", "Leave Type", "Date", "Reason", "Remark", "Status"],
   mission: ["No.", "Employee", "Mission Type", "Date", "Subject", "Remark", "Status"],
+  exit: ["No.", "Effective date", "Exit Type", "Employee", "Position", "Division", "Department", "Contract Type", "Rate", "Reason", "Pay Info", "Status"],
+  warnings: ["No.", "Warning Type", "Warning Date", "Employee", "Description of Violation", "Employee Promise", "Status"],
+  complaints: ["No.", "Filing Date", "Filed by", "Subject", "Complaint/Suggestion To", "Status", "Comment"],
+  devices: ["BU", "Device Name", "Brand", "Description", "Last Synchronized", "Status"],
+  "clock-locations": ["Site Name", "Location Name", "Total Employee", "Status"],
 } as const;
 export type RequestModule = keyof typeof requestColumns;
 export type ColumnName = typeof columnNames[number] | typeof requestColumns[RequestModule][number];
 export const allColumns = [...new Set<ColumnName>([...columnNames, ...Object.values(requestColumns).flat()])];
+export const extraControls = ["Show Salary", "Reason Type", "BU", "Connection Type", "Device Type"] as const;
+export type ControlName = ColumnName | typeof extraControls[number];
+export const allControls = [...allColumns, ...extraControls] as const;
 export const textSizes = ["11", "12", "13", "14", "15", "16"];
 export const weights = { Normal: 400, Medium: 500, Bold: 700 };
 export const controlHeights = { Compact: 34, Standard: 40, Comfortable: 46 };
@@ -34,6 +44,9 @@ export interface FilterStyle {
   dateLabel?: string;
   statusLabel?: string;
   typeLabel?: string;
+  reasonLabel?: string;
+  buLabel?: string;
+  connectionLabel?: string;
   employeeLabel?: string;
   menuLabel?: string;
   placeholder?: string;
@@ -45,17 +58,20 @@ export interface FilterStyle {
 }
 
 interface FilterField {
-  key: "menuLabel" | "label" | "dateLabel" | "statusLabel" | "typeLabel" | "employeeLabel" | "timesheetLabel" | "rosterLabel";
-  name: ColumnName | "Filters" | "Time Sheet" | "Roster";
+  key: "menuLabel" | "label" | "dateLabel" | "statusLabel" | "typeLabel" | "reasonLabel" | "buLabel" | "connectionLabel" | "employeeLabel" | "timesheetLabel" | "rosterLabel" | "showSalaryLabel";
+  name: ControlName | "Filters" | "Time Sheet" | "Roster";
   placeholder: string;
 }
 
 const date: FilterField = { key: "dateLabel", name: "Date", placeholder: "All Dates" };
 const status: FilterField = { key: "statusLabel", name: "Status", placeholder: "Status" };
 const employeeFilters: FilterField = { key: "label", name: "Filters", placeholder: "Filters" };
+const showSalaryControl: FilterField = { key: "showSalaryLabel", name: "Show Salary", placeholder: "Show Salary" };
 
 // Keep the original "label" preference tied to each page's existing button.
 export const filterFields: Record<RequestModule | "attendance", FilterField[]> = {
+  employees: [status, showSalaryControl, employeeFilters],
+  "change-statuses": [status, showSalaryControl, employeeFilters],
   "attendance-schedule": [
     { key: "timesheetLabel", name: "Time Sheet", placeholder: "Time Sheet" },
     { key: "rosterLabel", name: "Roster", placeholder: "Roster" },
@@ -74,6 +90,30 @@ export const filterFields: Record<RequestModule | "attendance", FilterField[]> =
     { ...employeeFilters, key: "menuLabel" },
   ],
   mission: [date, status, { key: "typeLabel", name: "Mission Type", placeholder: "All mission types" }, employeeFilters],
+  exit: [
+    { key: "reasonLabel", name: "Reason Type", placeholder: "Reason Type" },
+    { key: "typeLabel", name: "Exit Type", placeholder: "Exit Type" },
+    showSalaryControl,
+    employeeFilters,
+  ],
+  warnings: [
+    { key: "typeLabel", name: "Warning Type", placeholder: "Warning Type" },
+    status,
+    date,
+    employeeFilters,
+  ],
+  complaints: [status, date, employeeFilters],
+  devices: [
+    { key: "buLabel", name: "BU", placeholder: "All BUs" },
+    { key: "connectionLabel", name: "Connection Type", placeholder: "Connection Type" },
+    { key: "typeLabel", name: "Device Type", placeholder: "Device Type" },
+    status,
+  ],
+  "clock-locations": [
+    { key: "buLabel", name: "BU", placeholder: "All BUs" },
+    { key: "typeLabel", name: "Device Type", placeholder: "Device Type" },
+    status,
+  ],
 };
 
 function option(options: Record<string, number>, key?: string) {
@@ -173,6 +213,9 @@ export function cleanFilters(input?: FilterStyle): FilterStyle | undefined {
     dateLabel: label(input.dateLabel),
     statusLabel: label(input.statusLabel),
     typeLabel: label(input.typeLabel),
+    reasonLabel: label(input.reasonLabel),
+    buLabel: label(input.buLabel),
+    connectionLabel: label(input.connectionLabel),
     employeeLabel: label(input.employeeLabel),
     menuLabel: label(input.menuLabel),
     placeholder: label(input.placeholder),

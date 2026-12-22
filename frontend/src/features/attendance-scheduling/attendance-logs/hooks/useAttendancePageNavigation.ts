@@ -10,6 +10,7 @@ type AttendanceSubView = "records" | "time-requests" | "request" | "request-for"
 interface NavigationPermissions {
   canAttendance: boolean;
   canShifts: boolean;
+  canTimeRequests?: boolean;
   canCreateSelf: boolean;
   canCreateForMember: boolean;
   canCreateDirect: boolean;
@@ -34,7 +35,7 @@ function isSubView(view: unknown): view is AttendanceSubView {
   return view === "records" || view === "time-requests" || view === "request" || view === "request-for" || view === "request-new";
 }
 
-export function useAttendancePageNavigation({ canAttendance, canShifts, canCreateSelf, canCreateForMember, canCreateDirect }: NavigationPermissions) {
+export function useAttendancePageNavigation({ canAttendance, canShifts, canTimeRequests = true, canCreateSelf, canCreateForMember, canCreateDirect }: NavigationPermissions) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeMainTab = resolveMainTab(searchParams.get("tab"), canAttendance, canShifts);
   const tabIdx = getMainTabIndex(activeMainTab);
@@ -52,14 +53,17 @@ export function useAttendancePageNavigation({ canAttendance, canShifts, canCreat
   }, [tabIdx]);
 
   const viewParam = searchParams.get("view");
-  const requestedSubView = isSubView(viewParam) ? viewParam : "records";
+  const rawSubView = isSubView(viewParam) ? viewParam : "records";
+  const requestedSubView = rawSubView === "records" && !canAttendance && canTimeRequests ? "time-requests" : rawSubView;
   const canOpenView = useCallback((view: AttendanceSubView) => {
+    if (view === "records") return canAttendance;
+    if (view === "time-requests") return canTimeRequests;
     if (view === "request") return canCreateSelf;
     if (view === "request-for") return canCreateForMember;
     if (view === "request-new") return canCreateDirect;
     return true;
-  }, [canCreateSelf, canCreateForMember, canCreateDirect]);
-  const activeSubView = canOpenView(requestedSubView) ? requestedSubView : "time-requests";
+  }, [canAttendance, canTimeRequests, canCreateSelf, canCreateForMember, canCreateDirect]);
+  const activeSubView = canOpenView(requestedSubView) ? requestedSubView : (canTimeRequests ? "time-requests" : "records");
   const isTimeRequestForm = isRequestForm(activeSubView);
 
   const handleSelectSubView = useCallback((view: AttendanceSubView) => {

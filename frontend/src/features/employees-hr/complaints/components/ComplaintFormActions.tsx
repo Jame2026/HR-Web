@@ -1,65 +1,50 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo } from "react";
+import { Button } from "@/shared/components/ui/button";
 
 interface ComplaintFormActionsProps {
   saving: boolean;
   onDiscard: () => void;
-  onSaveAndClose: () => void;
+  onSaveAndClose?: () => void;
 }
 
 export const ComplaintFormActions = memo(function ComplaintFormActions({
   saving,
   onDiscard,
-  onSaveAndClose,
 }: ComplaintFormActionsProps) {
   const $ui = useAppUiText();
-  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
 
   return (
-    <div className="pt-4 flex items-center gap-2">
-      <div className="relative inline-flex rounded shadow-xs">
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-3.5 py-1.5 text-xs font-medium text-primary-foreground bg-primary hover:bg-[#1E3066] rounded-l flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-        >
-          <i className="ri-save-line text-sm" />
-          <span>{saving ? $ui("Saving...") : $ui("Save")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSaveMenuOpen(!saveMenuOpen)}
-          disabled={saving}
-          className="px-2 py-1.5 text-xs text-white bg-[#1E3066] hover:bg-[#16244f] rounded-r border-l border-white/20 cursor-pointer flex items-center transition-colors"
-        >
-          <i className="ri-arrow-down-s-fill text-xs" />
-        </button>
-
-        {saveMenuOpen && (
-          <div className="absolute left-0 bottom-full mb-1 w-36 bg-white border border-border rounded shadow-lg py-1 z-20 text-xs animate-in fade-in zoom-in-95 duration-100">
-            <button
-              type="button"
-              onClick={() => {
-                setSaveMenuOpen(false);
-                onSaveAndClose();
-              }}
-              className="w-full text-left px-3 py-1.5 hover:bg-accent text-foreground cursor-pointer flex items-center gap-1.5"
-            >
-              <i className="ri-check-line text-xs text-muted-foreground" />{$ui("Save & Close")}</button>
-          </div>
+    <div className="pt-3 border-t border-border flex flex-wrap items-center gap-2">
+      <Button
+        type="submit"
+        size="sm"
+        disabled={saving}
+        className="px-4 text-xs font-semibold shadow-sm"
+      >
+        {saving ? (
+          <>
+            <i className="ri-loader-4-line animate-spin text-sm" />
+            <span>{$ui("Saving...")}</span>
+          </>
+        ) : (
+          <>
+            <i className="ri-save-line text-sm" />
+            <span>{$ui("Save")}</span>
+          </>
         )}
-      </div>
-
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={onDiscard}
         disabled={saving}
-        className="px-3.5 py-1.5 text-xs font-medium text-foreground bg-slate-200 hover:bg-slate-300 rounded transition-colors cursor-pointer flex items-center gap-1.5"
+        className="px-4 text-xs font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
       >
         <i className="ri-close-line text-sm" />
         <span>{$ui("Discard")}</span>
-      </button>
+      </Button>
     </div>
   );
 });

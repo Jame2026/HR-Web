@@ -20,6 +20,8 @@ import {
 } from "./attendanceStatusPreferences";
 
 const searchHints: Record<RequestModule, string> = {
+  employees: "Search employee...",
+  "change-statuses": "Search...",
   "attendance-schedule": "Search employee...",
   shifts: "Search...",
   "schedule-templates": "Search...",
@@ -27,6 +29,11 @@ const searchHints: Record<RequestModule, string> = {
   timeRequest: "Search employee or reason...",
   leave: "Search employee or reason...",
   mission: "Search employee or subject...",
+  exit: "Search exits...",
+  warnings: "Search warnings...",
+  complaints: "Search complaints or suggestions...",
+  devices: "Search devices...",
+  "clock-locations": "Search clock locations...",
 };
 
 const recordTabs = [

@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState, useRef } from "react";
+import { memo, useContext, useState, useRef } from "react";
+import { badgeStyle, StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import type { ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { ComplaintSuggestion, ComplaintStatus } from "../types";
 import { COMPLAINT_STATUS_CONFIG } from "../constants";
 import { formatDMY } from "@/features/employees-hr/employees/dateUtils";
@@ -16,6 +18,13 @@ interface ComplaintTableRowProps {
   onPreview: (url: string, name: string) => void;
 }
 
+const STATUS_PREF_KEY: Record<ComplaintStatus, "Pending" | "In Review" | "Resolved" | "Dismissed"> = {
+  pending: "Pending",
+  in_review: "In Review",
+  resolved: "Resolved",
+  dismissed: "Dismissed",
+};
+
 export const ComplaintTableRow = memo(function ComplaintTableRow({
   r,
   index,
@@ -26,9 +35,14 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
   onPreview,
 }: ComplaintTableRowProps) {
   const $ui = useAppUiText();
+  const preferences = useContext(StatusPreferences);
+  const showColumn = (name: ColumnName) => !preferences.hiddenColumns?.includes(name);
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const statusCfg = COMPLAINT_STATUS_CONFIG[r.status] ?? COMPLAINT_STATUS_CONFIG.pending;
+  const prefKey = STATUS_PREF_KEY[r.status] ?? "Pending";
+  const statusLabel = preferences.labels?.[prefKey] || $ui(statusCfg.label);
+  const customBadgeStyle = badgeStyle(preferences[prefKey]);
 
   const filedBy =
     r.show_identity === false
@@ -40,22 +54,22 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
   return (
     <tr className="hover:bg-accent transition-colors group">
       {/* 1. No. */}
-      <td className="py-2.5 px-3 text-muted-foreground font-medium">{index}</td>
+      {showColumn("No.") && <td className="py-3.5 px-3 text-center text-muted-foreground font-medium">{index}</td>}
 
       {/* 2. Filing Date */}
-      <td className="py-2.5 px-3 whitespace-nowrap text-foreground font-mono">
+      {showColumn("Filing Date") && <td className="py-3.5 px-4 whitespace-nowrap text-foreground font-mono">
         {$ui(formatDMY(r.entry_date))}
-      </td>
+      </td>}
 
       {/* 3. Filed by */}
-      <td className="py-2.5 px-3">
+      {showColumn("Filed by") && <td className="py-3.5 px-4">
         <span className={`font-medium ${r.show_identity === false ? "text-amber-600 italic" : "text-foreground"}`}>
           {filedBy}
         </span>
-      </td>
+      </td>}
 
       {/* 4. Subject */}
-      <td className="py-2.5 px-3 max-w-[240px]">
+      {showColumn("Subject") && <td className="py-3.5 px-4 max-w-[240px]">
         <button
           type="button"
           onClick={() => onSelect(r)}
@@ -64,20 +78,26 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
         >
           {r.subject || "—"}
         </button>
-      </td>
+      </td>}
 
       {/* 5. Complaint/Suggestion To */}
-      <td className="py-2.5 px-3 max-w-[200px] text-foreground truncate" title={r.target_to}>
+      {showColumn("Complaint/Suggestion To") && <td className="py-3.5 px-4 max-w-[200px] text-foreground truncate" title={r.target_to}>
         {r.target_to || "—"}
-      </td>
+      </td>}
 
       {/* 6. Status */}
-      <td className="py-2.5 px-3 whitespace-nowrap">
+      {showColumn("Status") && <td className="py-3.5 px-4 whitespace-nowrap">
         <div className="relative inline-block">
-          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
-            <i className={`${statusCfg.icon} text-[10px]`} />
-            {$ui(statusCfg.label)}
-          </span>
+          {customBadgeStyle ? (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5" style={customBadgeStyle}>
+              {statusLabel}
+            </span>
+          ) : (
+            <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
+              <i className={`${statusCfg.icon} text-[10px]`} />
+              {statusLabel}
+            </span>
+          )}
           <select
             value={r.status}
             onChange={(e) => onUpdateStatus(r.id, e.target.value as ComplaintStatus)}
@@ -90,14 +110,14 @@ export const ComplaintTableRow = memo(function ComplaintTableRow({
             <option value="dismissed">{$ui("Dismissed")}</option>
           </select>
         </div>
-      </td>
+      </td>}
 
       {/* 7. Comment */}
-      <td className="py-2.5 px-3 max-w-[220px]">
+      {showColumn("Comment") && <td className="py-3.5 px-4 max-w-[220px]">
         <span className="text-foreground truncate block" title={r.remark || r.details}>
           {r.remark || r.details?.replace(/<[^>]*>?/gm, "") || "—"}
         </span>
-      </td>
+      </td>}
 
       {/* 8. Settings Action Menu (Always Visible) */}
       <td className="py-2.5 px-3 text-center whitespace-nowrap w-14 relative" onClick={(e) => e.stopPropagation()}>

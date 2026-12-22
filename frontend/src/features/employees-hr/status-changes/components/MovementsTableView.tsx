@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useContext } from "react";
+import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { EmployeeMovement } from "../types";
 import { MovementsTableRow } from "./MovementsTableRow";
 
@@ -66,6 +68,10 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
   onDeleteMovement,
 }) => {
   const $ui = useAppUiText();
+  const { columns } = useContext(StatusPreferences);
+  const heading = (name: ColumnName, fallback = name) => (
+    <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
+  );
 
   if (movements.length === 0) {
     return (
@@ -84,17 +90,17 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
       <table className="w-full min-w-[2000px] text-left text-sm border-collapse">
         <thead className="bg-muted border-b border-border text-foreground font-semibold whitespace-nowrap text-sm">
           <tr>
-            <th className="py-3.5 px-3 w-12 text-center text-muted-foreground font-medium">{$ui("No")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Effective date")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Status Type")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Employee Code")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Employee Name")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Division")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Department")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Position")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Business Unit")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Site")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Contract Type")}</th>
+            <th className="py-3.5 px-3 w-12 text-center text-muted-foreground font-medium">{heading("No.", "No")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Effective date")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Status Type")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Employee Code")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Employee Name")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Division")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Department")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Position")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Business Unit")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Site")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Contract Type")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Contract Date")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Employee Level")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Employee Type")}</th>
@@ -104,7 +110,7 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
             <th className="py-3.5 px-4 select-none">{$ui("Salary")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Salary After Probation")}</th>
             <th className="py-3.5 px-4 select-none">{$ui("Remark")}</th>
-            <th className="py-3.5 px-4 select-none">{$ui("Status")}</th>
+            <th className="py-3.5 px-4 select-none">{heading("Status")}</th>
             <th className="py-3.5 px-4 text-center w-14">
               <i className="ri-settings-3-line text-muted-foreground text-base" />
             </th>

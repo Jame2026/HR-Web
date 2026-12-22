@@ -246,7 +246,7 @@ export function usePermissions(): UsePermissionsReturn {
         if (module === "working-outside") return allowed.includes("working-outside");
         // Security guardrail: Normal employees can never access system audit logs
         if (module === "audit-log" && (cat === "employee" || isEmployee)) return false;
-        return allowed.includes(module);
+        return allowed.includes(module) || allowed.some((entry) => entry.startsWith(`${module}:`));
       }
 
       // Fallback only when allowed_modules is not defined

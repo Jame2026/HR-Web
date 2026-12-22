@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo } from "react";
 import type { ComplaintFormState } from "../types";
-import { RichTextEditor } from "@/features/employees-hr/warnings/components/RichTextEditor";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { ComplaintRecipientField } from "./ComplaintRecipientField";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { useComplaintOrgData } from "../hooks/useComplaintOrgData";
@@ -12,6 +12,9 @@ interface ComplaintInfoFieldsProps {
   branchId?: string | null;
   branchName?: string | null;
 }
+
+const inputClass =
+  "w-full h-[36px] px-3.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7]";
 
 export const ComplaintInfoFields = memo(function ComplaintInfoFields({
   form,
@@ -44,26 +47,21 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
   };
 
   return (
-    <div>
-      <div className="text-sm font-bold text-primary uppercase tracking-wide">{$ui("COMPLAINT/SUGGESTION INFO")}</div>
-      <div className="border-b border-border mt-2 mb-6" />
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">
+        {$ui("COMPLAINT/SUGGESTION INFO")}
+      </h3>
 
-      <div className="space-y-5">
-        {/* Filing Date */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Filing Date")}<span className="text-rose-500">*</span>
-          </label>
-          <div className="w-full sm:w-[350px]">
-            <DatePickerDMY
-              required
-              value={form.entry_date}
-              onChange={(iso) => updateField("entry_date", iso)}
-              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground focus:outline-none focus:border-sky-500"
-            />
-          </div>
-        </div>
+      <div className="space-y-[14px]">
+        <FieldRow label="Filing Date" required>
+          <DatePickerDMY
+            required
+            value={form.entry_date}
+            onChange={(iso) => updateField("entry_date", iso)}
+            className={inputClass}
+          />
+        </FieldRow>
 
-        {/* Complaint/Suggestion To (Division / Department) */}
         <ComplaintRecipientField
           form={form}
           updateField={updateField}
@@ -72,62 +70,47 @@ export const ComplaintInfoFields = memo(function ComplaintInfoFields({
           onCategoryChange={handleCategoryChange}
         />
 
-        {/* Subject */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Complaint/Suggestion Subject")}<span className="text-rose-500">*</span>
-          </label>
-          <div className="flex-1 max-w-2xl">
-            <input
-              type="text"
-              required
-              placeholder={$ui("Complaint/Suggestion Subject")}
-              value={form.subject}
-              onChange={(e) => updateField("subject", e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-500"
-            />
-          </div>
-        </div>
+        <FieldRow label="Complaint/Suggestion Subject" required>
+          <input
+            type="text"
+            required
+            placeholder={$ui("Complaint/Suggestion Subject")}
+            value={form.subject}
+            onChange={(e) => updateField("subject", e.target.value)}
+            className={inputClass}
+          />
+        </FieldRow>
 
-        {/* Detail */}
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Complaint/Suggestion Detail")}<span className="text-rose-500">*</span>
-          </label>
-          <div className="flex-1 max-w-2xl">
-            <RichTextEditor
-              value={form.details}
-              onChange={(val) => updateField("details", val)}
-              placeholder={$ui("Provide detailed description...")}
-              minHeight="140px"
-            />
-          </div>
-        </div>
+        <FieldRow label="Complaint/Suggestion Detail" required>
+          <textarea
+            rows={1}
+            required
+            value={form.details}
+            onChange={(e) => updateField("details", e.target.value)}
+            placeholder={$ui("Provide detailed description...")}
+            className="w-full h-[36px] min-h-[36px] px-3.5 py-1.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] transition-all resize-y"
+          />
+        </FieldRow>
 
-        {/* Suggestion */}
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Suggestion")}</label>
-          <div className="flex-1 max-w-2xl">
-            <RichTextEditor
-              value={form.suggestion}
-              onChange={(val) => updateField("suggestion", val)}
-              placeholder={$ui("Provide constructive suggestions...")}
-              minHeight="140px"
-            />
-          </div>
-        </div>
+        <FieldRow label="Suggestion">
+          <textarea
+            rows={1}
+            value={form.suggestion}
+            onChange={(e) => updateField("suggestion", e.target.value)}
+            placeholder={$ui("Provide constructive suggestions...")}
+            className="w-full h-[36px] min-h-[36px] px-3.5 py-1.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] transition-all resize-y"
+          />
+        </FieldRow>
 
-        {/* Remark */}
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-          <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Remark")}</label>
-          <div className="flex-1 max-w-2xl">
-            <textarea
-              rows={2}
-              placeholder={$ui("Remark")}
-              value={form.remark}
-              onChange={(e) => updateField("remark", e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-input rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-500"
-            />
-          </div>
-        </div>
+        <FieldRow label="Remark">
+          <textarea
+            rows={1}
+            placeholder={$ui("Remark")}
+            value={form.remark}
+            onChange={(e) => updateField("remark", e.target.value)}
+            className="w-full h-[36px] min-h-[36px] px-3.5 py-1.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] transition-all resize-y"
+          />
+        </FieldRow>
       </div>
     </div>
   );

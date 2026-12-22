@@ -41,7 +41,7 @@ function subtractScheduledBreaks(shift: ScheduledLeaveShift, start: number, end:
   return working;
 }
 
-/** Deduct one day for eight working hours; times may cross midnight. */
+/** Calculate leave deduction relative to each scheduled shift (1 full shift = 1 day, half shift = 0.5 day). */
 export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualLeavePeriod) {
   const start = shift.startMinute;
   const end = normalizeEnd(start, shift.endMinute);
@@ -52,6 +52,7 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
   const total = working.reduce((sum, [a, b]) => sum + b - a, 0);
   if (!total) throw new Error('Shift has no working time');
   let minutes = total;
+  let days = 1;
   if (period.kind === 'half') {
     // A half shift always deducts half the shift. Its optional times only record which half
     // was taken, so they are validated against the shift but do not change the deduction.
@@ -59,14 +60,23 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
       calculateHourlyLeaveMinutes(working, start, end, { kind: 'hourly', startMinute: period.startMinute, endMinute: period.endMinute });
     }
     minutes = total / 2;
+    days = 0.5;
   }
-  if (period.kind === 'hourly') minutes = calculateHourlyLeaveMinutes(working, start, end, period);
-  return { workingMinutes: minutes, days: minutes / 480 };
+  if (period.kind === 'hourly') {
+    minutes = calculateHourlyLeaveMinutes(working, start, end, period);
+    days = minutes / total;
+  }
+  return { workingMinutes: minutes, days };
 }
 
 /** Sum scheduled shifts in the requested date range. Days without a shift deduct nothing. */
 export function calculateAnnualLeaveForShifts(shifts: ScheduledLeaveShift[], period: AnnualLeavePeriod) {
   if (period.kind !== 'daily' && shifts.length !== 1) throw new Error('Hourly and half leave require one scheduled shift');
-  const workingMinutes = shifts.reduce((total, shift) => total + calculateAnnualLeave(shift, period).workingMinutes, 0);
-  return { workingMinutes, days: workingMinutes / 480 };
+  return shifts.reduce(
+    (sum, shift) => {
+      const result = calculateAnnualLeave(shift, period);
+      return { workingMinutes: sum.workingMinutes + result.workingMinutes, days: sum.days + result.days };
+    },
+    { workingMinutes: 0, days: 0 },
+  );
 }

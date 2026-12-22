@@ -92,7 +92,7 @@ export const AttendanceTableView = memo(function AttendanceTableView({
   }, [scheduleMenu, onScheduleOverride]);
 
   return (
-    <div className="bg-card text-card-foreground rounded-2xl border border-border shadow-2xs overflow-hidden">
+    <div className="bg-card text-card-foreground rounded-b-xl border border-border shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full table-fixed text-left text-xs border-collapse">
           <AttendanceTableHeader

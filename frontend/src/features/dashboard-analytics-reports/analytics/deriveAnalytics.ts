@@ -120,10 +120,12 @@ export interface RawAttendanceRow {
   late_minutes: number | null;
   notes: string | null;
   deleted_at: string | null;
+  devices?: string[];
   employees: {
     first_name: string | null;
     last_name: string | null;
     employee_code: string | null;
+    division?: string | null;
     department: string | null;
     role: string | null;
     branches: { name: string | null } | null;
@@ -138,8 +140,10 @@ export interface AttendanceRecord {
   /** Human-facing employee code, shown in the table and exports. */
   employeeCode: string;
   employeeName: string;
+  division: string;
   department: string;
   branch: string;
+  devices: string[];
   date: string;
   clockIn: string | null;
   clockOut: string | null;
@@ -153,8 +157,12 @@ export interface AnalyticsFilters {
   dateFrom: string;
   dateTo: string;
   branchId: string;
+  /** "" means every division. */
+  division?: string;
   /** "" means every department. */
   department: string;
+  /** "" means every device. */
+  device?: string;
   /** "" means every employee; matches on name or employee code. */
   search?: string;
 }
@@ -266,8 +274,10 @@ export function toRecords(rows: RawAttendanceRow[]): AttendanceRecord[] {
     employeeId: String(row.employee_id ?? ""),
     employeeCode: String(row.employees?.employee_code ?? "—"),
     employeeName: fullName(row),
+    division: row.employees?.division || "—",
     department: row.employees?.department || "—",
     branch: row.employees?.branches?.name || "—",
+    devices: Array.isArray(row.devices) ? row.devices : [],
     date: row.date,
     clockIn: row.clock_in,
     clockOut: row.clock_out,
@@ -478,9 +488,12 @@ export function buildAnalytics(
       record.employeeName.toLowerCase().includes(needle) ||
       record.employeeCode.toLowerCase().includes(needle),
   );
-  const records = filters.department
-    ? allRecords.filter((record) => record.department === filters.department)
-    : allRecords;
+  const records = allRecords.filter((record) => {
+    if (filters.division && record.division !== filters.division) return false;
+    if (filters.department && record.department !== filters.department) return false;
+    if (filters.device && !record.devices.includes(filters.device)) return false;
+    return true;
+  });
   const dates = distinctDates(records);
 
   return {

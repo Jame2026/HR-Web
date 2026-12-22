@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useId } from "react";
 import type { NewRecord } from "../types";
-import { RichTextEditor } from "./RichTextEditor";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 
 interface WarningRichTextFieldsProps {
@@ -10,50 +9,63 @@ interface WarningRichTextFieldsProps {
 }
 
 const textareaClass =
-  "w-full px-3.5 py-2 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-sm text-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] transition-all resize-y";
+  "w-full h-[36px] min-h-[36px] px-3.5 py-1.5 rounded-[6px] bg-white dark:bg-background border border-slate-200 dark:border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#0284c7] focus:ring-1 focus:ring-[#0284c7] transition-all resize-y";
 
 export const WarningRichTextFields = memo(function WarningRichTextFields({
   newRecord,
   handleFieldChange,
 }: WarningRichTextFieldsProps) {
   const $ui = useAppUiText();
+  const descriptionId = useId();
+  const actionId = useId();
+  const promiseId = useId();
   const remarkId = useId();
+
   return (
     <>
-      <FieldRow label="Description of Violation" required className="sm:items-start">
-        <RichTextEditor
+      <FieldRow label="Description of Violation" required htmlFor={descriptionId}>
+        <textarea
+          id={descriptionId}
+          rows={1}
+          required
           value={newRecord.description || ""}
-          onChange={(val) => handleFieldChange("description", val)}
-          placeholder=""
-          minHeight="140px"
+          onChange={(e) => handleFieldChange("description", e.target.value)}
+          placeholder={$ui("Description of Violation")}
+          className={textareaClass}
         />
       </FieldRow>
 
-      <FieldRow label="Action to Be Taken" required className="sm:items-start">
-        <RichTextEditor
+      <FieldRow label="Action to Be Taken" required htmlFor={actionId}>
+        <textarea
+          id={actionId}
+          rows={1}
+          required
           value={newRecord.action_to_take || newRecord.action_taken || ""}
-          onChange={(val) => {
-            handleFieldChange("action_to_take", val);
-            handleFieldChange("action_taken", val);
+          onChange={(e) => {
+            handleFieldChange("action_to_take", e.target.value);
+            handleFieldChange("action_taken", e.target.value);
           }}
-          placeholder=""
-          minHeight="140px"
+          placeholder={$ui("Action to Be Taken")}
+          className={textareaClass}
         />
       </FieldRow>
 
-      <FieldRow label="Employee Promise" required className="sm:items-start">
-        <RichTextEditor
+      <FieldRow label="Employee Promise" required htmlFor={promiseId}>
+        <textarea
+          id={promiseId}
+          rows={1}
+          required
           value={newRecord.employee_promise || ""}
-          onChange={(val) => handleFieldChange("employee_promise", val)}
-          placeholder=""
-          minHeight="140px"
+          onChange={(e) => handleFieldChange("employee_promise", e.target.value)}
+          placeholder={$ui("Employee Promise")}
+          className={textareaClass}
         />
       </FieldRow>
 
-      <FieldRow label="Remark" htmlFor={remarkId} className="sm:items-start">
+      <FieldRow label="Remark" htmlFor={remarkId}>
         <textarea
           id={remarkId}
-          rows={3}
+          rows={1}
           value={newRecord.remark || newRecord.notes || ""}
           onChange={(e) => {
             handleFieldChange("remark", e.target.value);

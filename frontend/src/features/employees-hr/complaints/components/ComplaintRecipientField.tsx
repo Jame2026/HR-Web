@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { ComplaintFormState } from "../types";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 interface ComplaintRecipientFieldProps {
   form: ComplaintFormState;
@@ -19,65 +21,62 @@ export const ComplaintRecipientField = memo(function ComplaintRecipientField({
 }: ComplaintRecipientFieldProps) {
   const $ui = useAppUiText();
   const currentCategory = form.target_category === "Department" ? "Department" : "Division";
+  const targetOptions = (currentCategory === "Department" ? buDepartments : buDivisions).map((item) => ({
+    value: item,
+    label: item,
+  }));
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-      <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right sm:pt-2">{$ui("Complaint/Suggestion To")}<span className="text-rose-500">*</span>
-      </label>
-      <div className="flex-1 max-w-2xl">
-        <div className="flex items-center border border-input rounded overflow-hidden bg-white focus-within:border-sky-500">
-          <select
-            value={currentCategory}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            className="px-3 py-1.5 bg-muted border-r border-input text-xs text-foreground font-medium focus:outline-none cursor-pointer"
-          >
-            <option value="Division">{$ui("Division")}</option>
-            <option value="Department">{$ui("Department")}</option>
-          </select>
+    <FieldRow label="Complaint/Suggestion To" required className="sm:items-start">
+      <div className="space-y-2.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="w-full sm:w-44 shrink-0">
+            <SearchableSelect
+              portalled
+              value={currentCategory}
+              onChange={(val) => onCategoryChange(val)}
+              placeholder={$ui("Select category")}
+              searchPlaceholder={$ui("Search...")}
+              options={[
+                { value: "Division", label: $ui("Division") },
+                { value: "Department", label: $ui("Department") },
+              ]}
+              buttonClassName="h-[36px] !rounded-[6px] !text-sm !border-slate-200 dark:!border-border !bg-muted/40"
+            />
+          </div>
 
-          {currentCategory === "Department" ? (
-            <select
-              required
+          <div className="flex-1 min-w-0">
+            <SearchableSelect
+              portalled
               value={form.target_to}
-              onChange={(e) => updateField("target_to", e.target.value)}
-              className="flex-1 px-3 py-1.5 text-xs text-foreground bg-white focus:outline-none cursor-pointer"
-            >
-              <option value="">{$ui("-- Select Department --")}</option>
-              {buDepartments.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <select
-              required
-              value={form.target_to}
-              onChange={(e) => updateField("target_to", e.target.value)}
-              className="flex-1 px-3 py-1.5 text-xs text-foreground bg-white focus:outline-none cursor-pointer"
-            >
-              <option value="">{$ui("-- Select Division from Org --")}</option>
-              {buDivisions.map((div) => (
-                <option key={div} value={div}>
-                  {div}
-                </option>
-              ))}
-            </select>
-          )}
+              onChange={(val) => updateField("target_to", val)}
+              placeholder={
+                currentCategory === "Department"
+                  ? $ui("Select Department")
+                  : $ui("Select Division")
+              }
+              searchPlaceholder={
+                currentCategory === "Department"
+                  ? $ui("Search department...")
+                  : $ui("Search division...")
+              }
+              options={targetOptions}
+              buttonClassName="h-[36px] !rounded-[6px] !text-sm !border-slate-200 dark:!border-border !bg-white dark:!bg-background"
+            />
+          </div>
         </div>
 
-        {/* Show Identity Checkbox */}
-        <div className="mt-2.5 flex items-center gap-2">
+        <label htmlFor="show_identity_check" className="inline-flex items-center gap-2 text-sm text-foreground select-none cursor-pointer">
           <input
             type="checkbox"
             id="show_identity_check"
             checked={form.show_identity ?? true}
             onChange={(e) => updateField("show_identity", e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-input text-sky-600 focus:ring-sky-500 cursor-pointer"
+            className="h-4 w-4 rounded border border-input bg-white dark:bg-background accent-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           />
-          <label htmlFor="show_identity_check" className="text-xs text-foreground select-none cursor-pointer">{$ui("Show Identity")}</label>
-        </div>
+          <span>{$ui("Show Identity")}</span>
+        </label>
       </div>
-    </div>
+    </FieldRow>
   );
 });

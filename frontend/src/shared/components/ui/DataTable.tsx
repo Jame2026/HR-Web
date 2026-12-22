@@ -29,6 +29,8 @@ interface DataTableProps<T> {
   mobileCard?: (row: T) => ReactNode;
   /** Omits the outer card border/radius/shadow when embedded inside an existing bordered card. */
   frameless?: boolean;
+  /** Fits all columns within 100% width on desktop (lg+) without horizontal scrolling. */
+  fitScreen?: boolean;
 }
 
 const SKELETON_ROW_COUNT = 5;
@@ -45,9 +47,11 @@ export function DataTable<T extends { id?: string | number }>({
   onRowClick,
   mobileCard,
   frameless = false,
+  fitScreen = false,
 }: DataTableProps<T>) {
   const $ui = useAppUiText();
   const hasCardView = Boolean(mobileCard);
+  const cellPad = fitScreen ? 'px-2 xl:px-3' : 'px-4';
 
   const renderTable = () => (
     <div className={`${frameless ? 'bg-card text-card-foreground' : 'overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm'} ${hasCardView ? 'hidden md:block' : ''}`}>
@@ -56,10 +60,10 @@ export function DataTable<T extends { id?: string | number }>({
         role={maxHeight ? 'region' : undefined}
         aria-label={maxHeight ? $ui('Table') : undefined}
         tabIndex={maxHeight ? 0 : undefined}
-        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className={`overflow-x-auto ${fitScreen ? 'lg:overflow-x-hidden' : ''} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
         style={maxHeight ? { maxHeight, overflowY: 'auto' } : undefined}
       >
-        <table aria-busy={isLoading} className={`w-full text-left text-table-cell ${stickyHeader ? 'border-separate border-spacing-0' : ''}`}>
+        <table aria-busy={isLoading} className={`w-full text-left text-table-cell ${fitScreen ? 'lg:table-fixed' : ''} ${stickyHeader ? 'border-separate border-spacing-0' : ''}`}>
           <thead className={`text-table-header text-muted-foreground ${stickyHeader ? '' : 'border-b border-border bg-muted/60'}`}>
             <tr>
               {columns.map((col, idx) => (
@@ -67,7 +71,7 @@ export function DataTable<T extends { id?: string | number }>({
                   key={idx}
                   scope="col"
                   aria-sort={col.ariaSort}
-                  className={`px-4 py-2.5 align-middle ${stickyHeader ? 'sticky top-0 z-10 bg-muted whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]' : ''} ${col.className || ''}`}
+                  className={`${cellPad} py-2.5 align-middle ${stickyHeader ? 'sticky top-0 z-10 bg-muted whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]' : ''} ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
@@ -79,7 +83,7 @@ export function DataTable<T extends { id?: string | number }>({
               <>
                 {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
                   <tr key={index} aria-hidden="true">
-                    {columns.map((_, col) => <td key={col} className="px-4 py-4"><Skeleton className="h-4 w-3/4" /></td>)}
+                    {columns.map((_, col) => <td key={col} className={`${cellPad} py-4`}><Skeleton className="h-4 w-3/4" /></td>)}
                   </tr>
                 ))}
               </>
@@ -110,7 +114,7 @@ export function DataTable<T extends { id?: string | number }>({
                     : {})}
                 >
                   {columns.map((col, colIdx) => (
-                    <td key={colIdx} className={`px-4 py-3 align-middle ${col.className || ''}`}>
+                    <td key={colIdx} className={`${cellPad} py-3 align-middle ${fitScreen ? 'overflow-hidden' : ''} ${col.className || ''}`}>
                       {col.cell
                         ? col.cell(row, rowIdx)
                         : col.accessorKey

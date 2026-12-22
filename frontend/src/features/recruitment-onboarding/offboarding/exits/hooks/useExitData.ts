@@ -4,8 +4,20 @@ import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import type { EmployeeExit } from "../types";
 import { recordTable } from "@/shared/api/recordTable";
+import { asResult, listBranches } from "@/shared/api/recordLookups";
 import { api } from "@/shared/lib/apiClient";
 import { DEFAULT_EXIT_STATUS_TYPES, type ExitStatusTypeSetting } from "../settings/types";
+
+const DEFAULT_EMPLOYEE_TYPES = ["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"];
+const DEFAULT_EMPLOYEE_LEVELS = ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"];
+
+function splitLowerList(value: string): string[] {
+  return value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
+function splitList(value: string): string[] {
+  return value.split(",").map((s) => s.trim()).filter(Boolean);
+}
 
 function parseExitRow(row: any): EmployeeExit {
   let is_blacklisted = Boolean(row.is_blacklisted);
@@ -55,6 +67,43 @@ export function useExitData() {
   const [filterExitType, setFilterExitType] = useState("all");
   const [filterDateFrom, setFilterDateFrom] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [filterWorkLocation, setFilterWorkLocation] = useState("all");
+  const [filterDivision, setFilterDivision] = useState("");
+  const [filterDept, setFilterDept] = useState("");
+  const [filterRole, setFilterRole] = useState("");
+  const [filterEmployeeType, setFilterEmployeeType] = useState("");
+  const [filterEmployeeLevel, setFilterEmployeeLevel] = useState("");
+
+  // Reference options for FilterFlyoutMenu
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [workLocations, setWorkLocations] = useState<{ id: string; name: string; branch_id: string }[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [divisions, setDivisions] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+  const [employeeTypes] = useState<string[]>(DEFAULT_EMPLOYEE_TYPES);
+  const [employeeLevels, setEmployeeLevels] = useState<string[]>(DEFAULT_EMPLOYEE_LEVELS);
+
+  useEffect(() => {
+    const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
+      const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
+      if (!error && data) {
+        const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
+        vals.sort((a, b) => a.localeCompare(b));
+        setter(vals.length > 0 ? vals : fallback);
+      } else if (fallback.length > 0) {
+        setter(fallback);
+      }
+    };
+
+    listBranches().then(setBranches).catch(() => {});
+    api.get<{ id: string; name: string; branch_id: string }[]>("/reference/work-locations")
+      .then(setWorkLocations).catch(() => {});
+    loadLookup("departments", setDepartments);
+    loadLookup("divisions", setDivisions);
+    loadLookup("positions", setPositions);
+    loadLookup("employee-levels", setEmployeeLevels, DEFAULT_EMPLOYEE_LEVELS);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -84,13 +133,22 @@ export function useExitData() {
     } catch { configuredStatuses = DEFAULT_EXIT_STATUS_TYPES; }
     setStatusTypes(configuredStatuses);
     if (!error) {
-      const records = ((data as any[]) || []).map(parseExitRow);
+      const formattedEmps = (employees || []).map((x: any) => ({
+        ...x,
+        branches: Array.isArray(x.branches) ? x.branches[0] : x.branches || null,
+        work_locations: Array.isArray(x.work_locations) ? x.work_locations[0] : x.work_locations || null,
+      }));
+      const empMap = new Map(formattedEmps.map((e: any) => [e.id, e]));
+      const records = ((data as any[]) || []).map(parseExitRow).map((rec) => {
+        const liveEmp = empMap.get(rec.employee_id) || ((rec.employees as any)?.id ? empMap.get((rec.employees as any).id) : null);
+        return { ...rec, employees: liveEmp || rec.employees };
+      });
       const employeesWithExit = new Set(records.map((exit) => exit.employee_id).filter(Boolean));
       const recoverableStatuses = new Set([
         "inactive", "suspended", "deactivated", "exited", "blacklisted",
         ...configuredStatuses.filter((item) => item.status === "active").map((item) => item.name.toLowerCase().replace(/[\s-]+/g, "_")),
       ]);
-      const recoverable = employees
+      const recoverable = formattedEmps
         .filter((employee) => recoverableStatuses.has(String(employee.status).toLowerCase().replace(/[\s-]+/g, "_")) || recoverableStatuses.has(String(employee.status).toLowerCase()))
         .filter((employee) => !employeesWithExit.has(employee.id))
         .filter((employee) => !isPartnerBranchBlocked || !activeBranch || employee.branch_id === activeBranch)
@@ -118,17 +176,51 @@ export function useExitData() {
 
   // ── Filtered exits ──────────────────────────────────────────────────────
   const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const branchIds = filterBranch && filterBranch !== "all" ? splitList(filterBranch) : [];
+    const locIds = filterWorkLocation && filterWorkLocation !== "all" ? splitList(filterWorkLocation) : [];
+    const divs = splitLowerList(filterDivision);
+    const deptsArr = splitLowerList(filterDept);
+    const rolesArr = splitLowerList(filterRole);
+    const typesArr = splitLowerList(filterEmployeeType);
+    const levelsArr = splitLowerList(filterEmployeeLevel);
+
     return exits.filter((ex) => {
-      const empName = `${ex.employees?.last_name ?? ""} ${ex.employees?.first_name ?? ""}`.toLowerCase();
-      const buName = (ex.employees?.branches?.name ?? "").toLowerCase();
-      const q = searchQuery.trim().toLowerCase();
-      if (q && !empName.includes(q) && !ex.employee_id?.toLowerCase().includes(q) && !buName.includes(q)) return false;
+      const emp = ex.employees as any;
+      const empName = `${emp?.last_name ?? ""} ${emp?.first_name ?? ""}`.toLowerCase();
+      const buName = (emp?.branches?.name ?? "").toLowerCase();
+      const empCode = String(emp?.employee_code ?? "").toLowerCase();
+      if (q && !empName.includes(q) && !ex.employee_id?.toLowerCase().includes(q) && !buName.includes(q) && !empCode.includes(q)) return false;
       if (filterExitType !== "all" && ex.exit_type !== filterExitType) return false;
       if (filterDateFrom && ex.last_working_day < filterDateFrom) return false;
-      if (filterDateTo   && ex.last_working_day > filterDateTo)   return false;
+      if (filterDateTo && ex.last_working_day > filterDateTo) return false;
+
+      if (branchIds.length > 0) {
+        const empBranch = emp?.branch_id || emp?.branches?.id || emp?.branches?.name;
+        const empBranchName = String(emp?.branches?.name ?? "").toLowerCase();
+        if (!branchIds.some((b) => b === empBranch || empBranchName === b.toLowerCase())) return false;
+      }
+      if (locIds.length > 0) {
+        const empLoc = emp?.default_work_location_id || emp?.site || emp?.work_locations?.name;
+        const empLocName = String(emp?.work_locations?.name ?? "").toLowerCase();
+        if (!locIds.some((l) => l === empLoc || empLocName === l.toLowerCase())) return false;
+      }
+      if (divs.length > 0 && !divs.includes(String(emp?.division ?? "").toLowerCase())) return false;
+      if (deptsArr.length > 0 && !deptsArr.includes(String(emp?.department ?? "").toLowerCase())) return false;
+      if (rolesArr.length > 0) {
+        const empRole = String(emp?.position || emp?.role || "").toLowerCase();
+        if (!rolesArr.includes(empRole)) return false;
+      }
+      if (typesArr.length > 0 && !typesArr.includes(String(emp?.employment_type ?? "").toLowerCase())) return false;
+      if (levelsArr.length > 0 && !levelsArr.includes(String(emp?.employee_level ?? "").toLowerCase())) return false;
+
       return true;
     });
-  }, [exits, searchQuery, filterExitType, filterDateFrom, filterDateTo]);
+  }, [
+    exits, searchQuery, filterExitType, filterDateFrom, filterDateTo,
+    filterBranch, filterWorkLocation, filterDivision, filterDept,
+    filterRole, filterEmployeeType, filterEmployeeLevel,
+  ]);
 
   // ── Stats ───────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
@@ -153,6 +245,14 @@ export function useExitData() {
     filterExitType, setFilterExitType,
     filterDateFrom, setFilterDateFrom,
     filterDateTo,   setFilterDateTo,
+    filterBranch, setFilterBranch,
+    filterWorkLocation, setFilterWorkLocation,
+    filterDivision, setFilterDivision,
+    filterDept, setFilterDept,
+    filterRole, setFilterRole,
+    filterEmployeeType, setFilterEmployeeType,
+    filterEmployeeLevel, setFilterEmployeeLevel,
+    branches, workLocations, departments, divisions, positions, employeeTypes, employeeLevels,
     loadData,
   };
 }

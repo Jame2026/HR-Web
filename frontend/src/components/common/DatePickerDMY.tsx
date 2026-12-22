@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useState, useEffect, useRef, memo } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
+import { DatePickerCalendar } from "./DatePickerCalendar";
 import { getCurrentDmyDatePlaceholder } from "./datePlaceholders";
 
 interface DatePickerDMYProps extends Pick<React.AriaAttributes, "aria-label" | "aria-invalid" | "aria-describedby"> {
@@ -65,16 +67,20 @@ export const DatePickerDMY = memo(function DatePickerDMY({
   };
 
   const [text, setText] = useState(() => isoToDmy(value));
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const textInputRef = useRef<HTMLInputElement>(null);
-  const hiddenInputRef = useRef<HTMLInputElement>(null);
   const usingCurrentDateTemplateRef = useRef(false);
 
   useEffect(() => {
-    const picker = hiddenInputRef.current;
-    if (!picker) return;
-    textInputRef.current?.setCustomValidity(
-      !disabled && (picker.validity.rangeUnderflow || picker.validity.rangeOverflow) ? picker.validationMessage : "",
-    );
+    const normalized = value ? value.split("T")[0] : "";
+    const minIso = min ? min.split("T")[0] : "";
+    const maxIso = max ? max.split("T")[0] : "";
+    let validity = "";
+    if (!disabled && normalized) {
+      if (minIso && normalized < minIso) validity = `Value must be ${isoToDmy(minIso)} or later.`;
+      else if (maxIso && normalized > maxIso) validity = `Value must be ${isoToDmy(maxIso)} or earlier.`;
+    }
+    textInputRef.current?.setCustomValidity(validity);
   }, [value, min, max, disabled]);
 
   useEffect(() => {
@@ -181,78 +187,67 @@ export const DatePickerDMY = memo(function DatePickerDMY({
     }
   };
 
-  const handleNativePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const isoVal = e.target.value;
+  const handleCalendarSelect = (isoVal: string) => {
+    usingCurrentDateTemplateRef.current = false;
     onChange(isoVal);
     setText(isoToDmy(isoVal));
-  };
-
-  const openCalendar = () => {
-    if (disabled) return;
-    if (hiddenInputRef.current) {
-      try {
-        if ("showPicker" in HTMLInputElement.prototype) {
-          hiddenInputRef.current.showPicker();
-        } else {
-          hiddenInputRef.current.focus();
-        }
-      } catch {
-        hiddenInputRef.current.focus();
-      }
-    }
+    setCalendarOpen(false);
   };
 
   return (
-    <div className="relative inline-flex items-center w-full">
-      <input
-        {...ariaProps}
-        ref={textInputRef}
-        type="tel"
-        inputMode="numeric"
-        pattern="[0-9\/]*"
-        id={id}
-        name={name}
-        required={required}
-        disabled={disabled}
-        aria-label={ariaLabel ? $ui(ariaLabel) : $ui("Choose date (DD/MM/YYYY)")}
-        placeholder={$ui(placeholder)}
-        value={text}
-        onChange={handleTextChange}
-        onFocus={handleTextFocus}
-        onClick={handleTextClick}
-        onKeyDown={handleTextKeyDown}
-        onBlur={handleTextBlur}
-        maxLength={10}
-        className={
-          className ||
-          "w-full px-3 py-1.5 bg-card border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary font-mono tracking-wider pr-8"
-        }
-      />
-      
-      {/* Calendar Icon Button */}
-      <button
-        type="button"
-        tabIndex={-1}
-        disabled={disabled}
-        onClick={openCalendar}
-        className="absolute right-2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-0.5 transition-colors"
-        title={$ui("Choose date (DD/MM/YYYY)")}
-      >
-        <i className="ri-calendar-line text-sm pointer-events-none" />
-      </button>
+    <Popover open={calendarOpen} onOpenChange={(next) => !disabled && setCalendarOpen(next)}>
+      <div className="relative inline-flex items-center w-full">
+        <input
+          {...ariaProps}
+          ref={textInputRef}
+          type="tel"
+          inputMode="numeric"
+          pattern="[0-9\/]*"
+          id={id}
+          name={name}
+          required={required}
+          disabled={disabled}
+          aria-label={ariaLabel ? $ui(ariaLabel) : $ui("Choose date (DD/MM/YYYY)")}
+          placeholder={$ui(placeholder)}
+          value={text}
+          onChange={handleTextChange}
+          onFocus={handleTextFocus}
+          onClick={handleTextClick}
+          onKeyDown={handleTextKeyDown}
+          onBlur={handleTextBlur}
+          maxLength={10}
+          className={
+            className ||
+            "w-full px-3 py-1.5 bg-card border border-input rounded text-xs text-foreground focus:outline-none focus:border-primary font-mono tracking-wider pr-8"
+          }
+        />
 
-      {/* Hidden Native Picker used solely as the calendar UI popup */}
-      <input
-        ref={hiddenInputRef}
-        type="date"
-        disabled={disabled}
-        tabIndex={-1}
-        min={min}
-        max={max}
-        value={value ? value.split("T")[0] : ""}
-        onChange={handleNativePickerChange}
-        className="sr-only pointer-events-none absolute opacity-0 w-0 h-0"
-      />
-    </div>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={disabled}
+            aria-label={$ui("Choose date (DD/MM/YYYY)")}
+            className="absolute right-2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer p-0.5 transition-colors"
+            title={$ui("Choose date (DD/MM/YYYY)")}
+          >
+            <i className="ri-calendar-line text-sm pointer-events-none" />
+          </button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          align="end"
+          sideOffset={6}
+          className="z-[90] w-auto rounded-xl border border-border bg-card p-3.5 shadow-xl"
+        >
+          <DatePickerCalendar
+            selectedIso={value}
+            min={min}
+            max={max}
+            onSelect={handleCalendarSelect}
+          />
+        </PopoverContent>
+      </div>
+    </Popover>
   );
 });

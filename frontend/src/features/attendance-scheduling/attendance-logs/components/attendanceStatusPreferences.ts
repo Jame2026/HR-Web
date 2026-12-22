@@ -1,7 +1,7 @@
 import type { ActiveCategory } from "./filters/filterFlyoutTypes";
 import { filterCategories, hiddenItems, scheduleActions, type ScheduleAction } from "./recordVisibility";
 import { createContext, useContext, type CSSProperties } from "react";
-import { allColumns, cleanColumns, cleanFilters, relativeLuminance, type ColumnName, type ColumnStyles, type FilterStyle } from "./recordAppearance";
+import { allColumns, allControls, cleanColumns, cleanFilters, relativeLuminance, type ColumnName, type ColumnStyles, type ControlName, type FilterStyle } from "./recordAppearance";
 
 const attendanceColors = {
   Late: "#dc2626", Early: "#dc2626", Miss: "#7f1d1d", Absent: "#be123c",
@@ -14,8 +14,13 @@ export const statusColors = {
   Active: "#15803d", Disabled: "#b45309", Overnight: "#7e22ce",
   Pending: "#b45309", Approved: "#15803d", Rejected: "#be123c", Cancelled: "#64748b",
   Voided: "#475569", Record: "#0369a1", Recorded: "#0369a1", "No Approval": "#64748b",
+  Exited: "#64748b", "Black List": "#be123c", Employed: "#15803d",
+  Suspended: "#d97706", "In Review": "#2563eb", Resolved: "#15803d", Dismissed: "#64748b",
+  Inactive: "#64748b",
 };
 export const requestStatuses = {
+  employees: ["Employed", "Exited", "Black List"],
+  "change-statuses": ["Active", "Recorded", "Disabled"],
   "attendance-schedule": ["Present", "Late", "Absent", "Miss", "Not Working", "Leave", "Holiday"],
   shifts: ["Overnight"],
   "schedule-templates": ["Active", "Disabled"],
@@ -23,6 +28,11 @@ export const requestStatuses = {
   timeRequest: ["Pending", "Approved", "Recorded", "Rejected", "Voided", "Cancelled"],
   leave: ["Pending", "Approved", "Recorded", "Rejected", "Cancelled"],
   mission: ["Pending", "Approved", "Record", "Rejected", "No Approval"],
+  exit: ["Recorded", "Exited", "Suspended", "Cancelled", "Black List"],
+  warnings: ["Recorded", "Voided"],
+  complaints: ["Pending", "In Review", "Resolved", "Dismissed"],
+  devices: ["Active", "Inactive"],
+  "clock-locations": ["Active", "Inactive"],
 } as const;
 export type Status = keyof typeof statusColors;
 const accent = "var(--badge-accent)";
@@ -60,7 +70,7 @@ export type Preferences = Partial<Record<Status, BadgePreference>> & {
   filters?: FilterStyle;
   hiddenFilters?: ActiveCategory[];
   hiddenColumns?: ColumnName[];
-  hiddenControls?: ColumnName[];
+  hiddenControls?: ControlName[];
   hiddenActions?: ScheduleAction[];
 };
 
@@ -68,7 +78,7 @@ export function normalizePreferences(input: Preferences): Preferences {
   const { columns, filters, labels, hiddenFilters, hiddenActions, hiddenColumns, hiddenControls, ...badges } = input;
   const cleaned: Preferences = badges;
   const excludedColumns = hiddenItems(hiddenColumns, allColumns);
-  const excludedControls = hiddenItems(hiddenControls, allColumns);
+  const excludedControls = hiddenItems(hiddenControls, allControls);
   if (excludedColumns) cleaned.hiddenColumns = excludedColumns;
   if (excludedControls) cleaned.hiddenControls = excludedControls;
   const excludedFilters = hiddenItems(hiddenFilters, filterCategories.map(item => item.id));

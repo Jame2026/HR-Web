@@ -1,6 +1,6 @@
 import { resolveModuleAccess, type ModuleAccess, type ModuleRole } from './module-access-policy.js';
 
-export type RequestModule = 'missions' | 'attendance' | 'admin' | 'it-management' | 'employees';
+export type RequestModule = 'missions' | 'attendance' | 'time-requests' | 'admin' | 'it-management' | 'employees';
 
 export interface RequestAccess extends ModuleAccess {
   isSuperAdmin: boolean;

@@ -1,12 +1,12 @@
 import type { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
-import { assertRecordAccess, getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { assertRecordAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { findRequestApproval } from '../../approval-flows/services/approval-flow.service.js';
 import { applyApprovalDecisionToModule } from '../../approval-flows/services/approval-module-actions.js';
 import { syncTimeRequestAttendance } from '../services/time-request-attendance.js';
-import { audit, canManageTimeRequest, decisionRemark, getRequest, idParams, include, isAssignedReviewer, serialize, timeRequestAuditData } from '../services/time-request-shared.js';
+import { audit, canManageTimeRequest, decisionRemark, getRequest, getTimeRequestAccess, idParams, include, isAssignedReviewer, serialize, timeRequestAuditData } from '../services/time-request-shared.js';
 import { notifyTimeRequestHrReviewers } from './time-request-hr-reviewers.controller.js';
 
 const requiredReason = z.object({ reason: z.string().trim().min(1).max(4000) }).strict();
@@ -19,7 +19,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       if (!body.success) throw new ValidationError('An approval reason is required (up to 4000 characters).');
       const request = await getRequest(parsed.data.id);
       if (await findRequestApproval(prisma, 'time_request', request.id)) throw new ConflictError('Open the approval flow to review this request');
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
       if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
@@ -49,7 +49,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       if (!parsed.success || !body.success) throw new ValidationError('Invalid rejection data');
       const request = await getRequest(parsed.data.id);
       if (await findRequestApproval(prisma, 'time_request', request.id)) throw new ConflictError('Open the approval flow to review this request');
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       if (request.status !== 'pending') throw new ConflictError(`Time request is already ${request.status}`);
       if (request.employee_id === access.employeeId) throw new ForbiddenError('Self-rejection is not allowed');
@@ -85,7 +85,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
         await audit(req, 'updated', updated, `Voided Time Request through the approval flow. Remark: ${body.data.remark}`);
         return res.json({ success: true, data: serialize(updated) });
       }
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       assertRecordAccess(access, { employeeId: request.employee_id, branchId: request.branch_id }, { allowOwn: false });
       const isSupervisor = isAssignedReviewer(request, access.employeeId);
       if (request.employee_id === access.employeeId || (!access.isSuperAdmin && !isSupervisor && !access.global)) {
@@ -111,7 +111,7 @@ export function registerTimeRequestDecisionRoutes(router: Router) {
       const body = requiredReason.strict().safeParse(req.body ?? {});
       if (!body.success) throw new ValidationError('A delete reason is required (up to 4000 characters).');
       const request = await getRequest(parsed.data.id);
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       const ownPending = request.employee_id === access.employeeId && request.status === 'pending';
       if (!ownPending && !canManageTimeRequest(access, request.branch_id)) throw new ForbiddenError('Time request deletion denied');
       const reason = body.data.reason;

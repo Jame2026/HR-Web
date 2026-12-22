@@ -1,22 +1,24 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, type ChangeEvent } from "react";
+import { memo } from "react";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
-import type { BranchInfo } from "@/features/organization";
+import { FilterToolbar } from "@/shared/components/ui/filter-toolbar";
+import { FilterDropdown } from "@/shared/components/ui/filter-dropdown";
+import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 
 interface AnalyticsFiltersBarProps {
   dateFrom: string;
   dateTo: string;
-  branchId: string;
+  division: string;
   department: string;
+  device: string;
   search: string;
-  branches: BranchInfo[];
+  divisions: string[];
   departments: string[];
-  /** A branch-scoped admin cannot widen the range, so the select is disabled. */
-  branchLocked: boolean;
+  devices: string[];
   onRangeChange: (from: string, to: string) => void;
-  onBranchChange: (id: string) => void;
+  onDivisionChange: (division: string) => void;
   onDepartmentChange: (department: string) => void;
+  onDeviceChange: (device: string) => void;
   onSearchChange: (search: string) => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
@@ -24,23 +26,25 @@ interface AnalyticsFiltersBarProps {
 }
 
 const dateChipClass =
-  "flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 shadow-none";
+  "flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card pl-3 pr-1 shadow-none md:h-10";
 
 const dateInputClass =
-  "h-full w-[7.5rem] cursor-pointer bg-transparent text-xs font-medium text-foreground focus-visible:outline-none";
+  "h-full w-[7.75rem] bg-transparent pr-7 text-xs font-medium text-foreground focus-visible:outline-none";
 
 export const AnalyticsFiltersBar = memo(function AnalyticsFiltersBar({
   dateFrom,
   dateTo,
-  branchId,
+  division,
   department,
+  device,
   search,
-  branches,
+  divisions,
   departments,
-  branchLocked,
+  devices,
   onRangeChange,
-  onBranchChange,
+  onDivisionChange,
   onDepartmentChange,
+  onDeviceChange,
   onSearchChange,
   onExportExcel,
   onExportPDF,
@@ -48,18 +52,31 @@ export const AnalyticsFiltersBar = memo(function AnalyticsFiltersBar({
 }: AnalyticsFiltersBarProps) {
   const $ui = useAppUiText();
 
-  const changeFrom = (event: ChangeEvent<HTMLInputElement>) => {
-    const next = event.target.value;
+  const changeFrom = (next: string) => {
     // Keep the range ordered so the request never fails validation.
     if (next && dateTo && next > dateTo) onRangeChange(next, next);
     else onRangeChange(next, dateTo);
   };
 
-  const changeTo = (event: ChangeEvent<HTMLInputElement>) => {
-    const next = event.target.value;
+  const changeTo = (next: string) => {
     if (next && dateFrom && next < dateFrom) onRangeChange(next, next);
     else onRangeChange(dateFrom, next);
   };
+
+  const divisionOptions = [
+    { value: "", label: $ui("All Divisions") },
+    ...divisions.map((name) => ({ value: name, label: name })),
+  ];
+
+  const departmentOptions = [
+    { value: "", label: $ui("All Departments") },
+    ...departments.map((name) => ({ value: name, label: name })),
+  ];
+
+  const deviceOptions = [
+    { value: "", label: $ui("All Devices") },
+    ...devices.map((name) => ({ value: name, label: name })),
+  ];
 
   return (
     <section aria-label={$ui("Attendance Analytics")} className="rounded-xl border border-border bg-card shadow-sm">
@@ -97,61 +114,51 @@ export const AnalyticsFiltersBar = memo(function AnalyticsFiltersBar({
         }
         quickFilters={
           <>
-            <label className={dateChipClass}>
+            <FilterDropdown
+              label={$ui("All Divisions")}
+              value={division}
+              options={divisionOptions}
+              onChange={onDivisionChange}
+            />
+
+            <FilterDropdown
+              label={$ui("All Departments")}
+              value={department}
+              options={departmentOptions}
+              onChange={onDepartmentChange}
+            />
+
+            <FilterDropdown
+              label={$ui("All Devices")}
+              value={device}
+              options={deviceOptions}
+              onChange={onDeviceChange}
+            />
+
+            <div className={dateChipClass}>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {$ui("From")}
               </span>
-              <input
-                type="date"
-                aria-label={$ui("From")}
+              <DatePickerDMY
+                ariaLabel={$ui("From")}
                 value={dateFrom}
                 max={dateTo || undefined}
                 onChange={changeFrom}
                 className={dateInputClass}
               />
-            </label>
-            <label className={dateChipClass}>
+            </div>
+            <div className={dateChipClass}>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {$ui("To")}
               </span>
-              <input
-                type="date"
-                aria-label={$ui("To")}
+              <DatePickerDMY
+                ariaLabel={$ui("To")}
                 value={dateTo}
                 min={dateFrom || undefined}
                 onChange={changeTo}
                 className={dateInputClass}
               />
-            </label>
-
-            <select
-              aria-label={$ui("Branch")}
-              value={branchId}
-              disabled={branchLocked || branches.length === 0}
-              onChange={(event) => onBranchChange(event.target.value)}
-              className={filterSelectClassName}
-            >
-              <option value="">{$ui("All Branches")}</option>
-              {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label={$ui("Department")}
-              value={department}
-              onChange={(event) => onDepartmentChange(event.target.value)}
-              className={filterSelectClassName}
-            >
-              <option value="">{$ui("All Departments")}</option>
-              {departments.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            </div>
           </>
         }
       />

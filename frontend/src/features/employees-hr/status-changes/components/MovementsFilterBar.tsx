@@ -1,13 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import React, { useContext } from "react";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Button } from "@/shared/components/ui/button";
-import { FilterToolbar, filterSelectClassName } from "@/shared/components/ui/filter-toolbar";
+import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
+import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { filterAttributes } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
+import { FilterFlyoutMenu } from "@/features/attendance-scheduling/attendance-logs/components/filters/FilterFlyoutMenu";
+import "@/features/attendance-scheduling/attendance-logs/components/recordFilters.css";
 import { MovementsExportMenu } from "./MovementsExportMenu";
-import { MovementsDateRangeFilter } from "./filters/MovementsDateRangeFilter";
-import { EmployeesContractTypeFilter } from "@/features/employees-hr/employees/components/EmployeesContractTypeFilter";
-import { EmployeesJobStatusFilter } from "@/features/employees-hr/employees/components/EmployeesJobStatusFilter";
-import { EmployeesFilterDropdown } from "@/features/employees-hr/employees/components/EmployeesFilterDropdown";
 import type { EmployeeMovement } from "../types";
 import type { Branch } from "@/features/employees-hr/employees/types";
 
@@ -19,6 +19,8 @@ interface MovementsFilterBarProps {
   showSalary?: boolean;
   onToggleSalary?: () => void;
   onOpenImport?: () => void;
+  showExport?: boolean;
+  showFilterControls?: boolean;
   movements?: EmployeeMovement[];
   filterDateOption?: string;
   onDateOptionChange?: (val: string) => void;
@@ -51,42 +53,57 @@ interface MovementsFilterBarProps {
   employeeLevels?: string[];
 }
 
-export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => {
+export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = ({
+  search, onSearchChange, selectedStatus = "", onStatusChange = () => {},
+  showSalary = false, onToggleSalary, onOpenImport, showExport = true, showFilterControls = true, movements = [],
+  filterDateOption = "all", onDateOptionChange = () => {},
+  filterContractType = [], onContractTypeChange = () => {},
+  filterJobStatus = [], onJobStatusChange = () => {},
+  filterBranch = "", onBranchChange = () => {}, filterWorkLocation = "all",
+  onWorkLocationChange = () => {}, filterDivision = "",
+  onDivisionChange = () => {}, filterDept = "", onDeptChange = () => {},
+  filterRole = "", onRoleChange = () => {}, filterEmployeeType = "",
+  onEmployeeTypeChange = () => {}, filterEmployeeLevel = "",
+  onEmployeeLevelChange = () => {}, branches = [], workSites = [],
+  divisions = [], depts = [], positions = [], employeeTypes = [], employeeLevels = [],
+}) => {
   const $ui = useAppUiText();
-  const [showFilters, setShowFilters] = useState(false);
-  const {
-    search, onSearchChange, selectedStatus = "", onStatusChange,
-    showSalary = false, onToggleSalary, onOpenImport, movements = [],
-    filterDateOption = "all", onDateOptionChange = () => {},
-    filterContractType = [], onContractTypeChange = () => {},
-    filterJobStatus = [], onJobStatusChange = () => {},
-    contractTypes = [], jobStatuses = [], filterBranch = "",
-    onBranchChange = () => {}, filterWorkLocation = "all",
-    onWorkLocationChange = () => {}, filterDivision = "",
-    onDivisionChange = () => {}, filterDept = "", onDeptChange = () => {},
-    filterRole = "", onRoleChange = () => {}, filterEmployeeType = "",
-    onEmployeeTypeChange = () => {}, filterEmployeeLevel = "",
-    onEmployeeLevelChange = () => {}, branches = [], workSites = [],
-    divisions = [], depts = [], positions = [], employeeTypes = [], employeeLevels = [],
-  } = props;
+  const { filters, hiddenControls } = useContext(StatusPreferences);
+  const hideStatus = Boolean(hiddenControls?.includes("Status"));
+  const hideShowSalary = Boolean(hiddenControls?.includes("Show Salary"));
 
-  const filterCount = [
-    selectedStatus,
-    filterDateOption !== "all" && filterDateOption,
-    filterContractType.length > 0,
-    filterJobStatus.length > 0,
-    filterBranch,
-    filterWorkLocation !== "all" && filterWorkLocation,
-    filterDivision,
-    filterDept,
-    filterRole,
-    filterEmployeeType,
+  const hasAdvancedFilter = [
+    filterBranch && filterBranch !== "all",
+    filterWorkLocation && filterWorkLocation !== "all",
+    filterDivision && filterDivision !== "all",
+    filterDept && filterDept !== "all",
+    filterRole && filterRole !== "all",
+    filterEmployeeType && filterEmployeeType !== "all",
     filterEmployeeLevel,
-  ].filter(Boolean).length;
+  ].some(Boolean);
+
+  const isFiltered = Boolean(
+    search
+    || selectedStatus
+    || hasAdvancedFilter
+    || filterDateOption !== "all"
+    || filterContractType.length > 0
+    || filterJobStatus.length > 0,
+  );
+
+  const statusOptions = [
+    { value: "", label: filters?.statusLabel || $ui("All Statuses") },
+    { value: "active", label: $ui("Active") },
+    { value: "recorded", label: $ui("Recorded") },
+    { value: "onboarding", label: $ui("Onboarding") },
+    { value: "on_leave", label: $ui("On Leave") },
+    { value: "suspended", label: $ui("Suspended") },
+    { value: "inactive", label: $ui("Inactive") },
+  ];
 
   const clearFilters = () => {
     onSearchChange("");
-    onStatusChange?.("");
+    onStatusChange("");
     onDateOptionChange("all");
     onContractTypeChange([]);
     onJobStatusChange([]);
@@ -100,78 +117,80 @@ export const MovementsFilterBar: React.FC<MovementsFilterBarProps> = (props) => 
   };
 
   return (
-    <FilterToolbar
-      searchValue={search}
-      onSearchChange={onSearchChange}
-      searchPlaceholder={$ui("Search...")}
-      searchAriaLabel={$ui("Search...")}
-      actions={<>
-          <Button type="button" variant="outline" size="sm" onClick={() => setShowFilters((open) => !open)} aria-expanded={showFilters} aria-controls="movement-filters">
-            <AppIcon className="ri-filter-3-line size-4" />
-            {$ui("Filters")}
-            {filterCount > 0 && <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{filterCount}</span>}
-          </Button>
-          {onOpenImport && <Button type="button" variant="outline" size="sm" onClick={onOpenImport}><AppIcon className="ri-upload-line size-4" />{$ui("Import")}</Button>}
-          <MovementsExportMenu movements={movements} />
-        </>}
-      quickFilters={<>
-          <select
-            aria-label={$ui("Status")}
-            value={selectedStatus}
-            onChange={(event) => onStatusChange?.(event.target.value)}
-            className={filterSelectClassName}
-          >
-            <option value="">{$ui("Status")}</option>
-            <option value="active">{$ui("Active")}</option>
-            <option value="recorded">{$ui("Recorded")}</option>
-            <option value="onboarding">{$ui("Onboarding")}</option>
-            <option value="on_leave">{$ui("On Leave")}</option>
-            <option value="suspended">{$ui("Suspended")}</option>
-            <option value="inactive">{$ui("Inactive")}</option>
-          </select>
-          {onToggleSalary && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-pressed={showSalary}
-              onClick={onToggleSalary}
-            >
-              <span>{showSalary ? $ui("Hide Salary") : $ui("Show Salary")}</span>
-            </Button>
+    <div {...filterAttributes(filters)} className="border-b border-border p-4 sm:p-5">
+      <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+        <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
+          <i
+            aria-hidden="true"
+            className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground dark:text-slate-300"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+            aria-label={$ui("Search...")}
+            placeholder={filters?.placeholder || $ui("Search...")}
+            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-input dark:bg-secondary dark:placeholder:text-slate-400 md:h-10"
+          />
+        </div>
+
+        <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+          {showFilterControls && !hideStatus && (
+            <FilterDropdown
+              label={filters?.statusLabel || $ui("Status")}
+              value={selectedStatus}
+              options={statusOptions}
+              onChange={onStatusChange}
+            />
           )}
-          {(filterCount > 0 || search) && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">{$ui("Clear Filters")}</Button>}
-        </>}
-      advancedOpen={showFilters}
-      advancedId="movement-filters"
-      advancedFilters={<>
-          <EmployeesFilterDropdown
-            filterBranch={filterBranch}
-            setFilterBranch={onBranchChange}
-            filterWorkLocation={filterWorkLocation}
-            setFilterWorkLocation={onWorkLocationChange}
-            filterDivision={filterDivision}
-            setFilterDivision={onDivisionChange}
-            filterDept={filterDept}
-            setFilterDept={onDeptChange}
-            filterRole={filterRole}
-            setFilterRole={onRoleChange}
-            filterEmployeeType={filterEmployeeType}
-            setFilterEmployeeType={onEmployeeTypeChange}
-            filterEmployeeLevel={filterEmployeeLevel}
-            setFilterEmployeeLevel={onEmployeeLevelChange}
+          {showFilterControls && <FilterFlyoutMenu
+            buttonLabel={filters?.label || $ui("Filters")}
+            buttonClassName={`${filterTriggerClassName} md:min-w-0 shadow-none ${hasAdvancedFilter ? "border-primary text-primary" : ""}`}
+            align="end"
             branches={branches}
-            workSites={workSites}
+            workLocations={workSites.map((site) => ({ ...site, is_default: false }))}
             divisions={divisions}
             depts={depts}
             positions={positions}
             employeeTypes={employeeTypes}
             employeeLevels={employeeLevels}
-          />
-          <MovementsDateRangeFilter selectedOption={filterDateOption} onApplyDateFilter={onDateOptionChange} />
-          <EmployeesContractTypeFilter selectedContracts={filterContractType} contractTypes={contractTypes} onApplyContractFilter={onContractTypeChange} />
-          <EmployeesJobStatusFilter selectedJobStatuses={filterJobStatus} jobStatuses={jobStatuses} onApplyJobStatusFilter={onJobStatusChange} />
-        </>}
-    />
+            filterBranch={filterBranch}
+            setFilterBranch={onBranchChange}
+            filterWorkLocation={filterWorkLocation}
+            setFilterWorkLocation={onWorkLocationChange}
+            filterDivision={filterDivision || "all"}
+            setFilterDivision={(val) => onDivisionChange(val === "all" ? "" : val)}
+            filterDepartment={filterDept || "all"}
+            setFilterDepartment={(val) => onDeptChange(val === "all" ? "" : val)}
+            filterRole={filterRole || "all"}
+            setFilterRole={(val) => onRoleChange(val === "all" ? "" : val)}
+            filterEmploymentType={filterEmployeeType || "all"}
+            setFilterEmploymentType={(val) => onEmployeeTypeChange(val === "all" ? "" : val)}
+            filterEmployeeLevel={filterEmployeeLevel}
+            setFilterEmployeeLevel={onEmployeeLevelChange}
+          />}
+          {onOpenImport && (
+            <Button type="button" variant="outline" size="sm" onClick={onOpenImport} className="h-9 md:h-10">
+              <AppIcon className="ri-upload-line size-4" />{$ui("Import")}
+            </Button>
+          )}
+          {showExport && <MovementsExportMenu movements={movements} />}
+          {onToggleSalary && !hideShowSalary && (
+            <Button type="button" variant="ghost" size="sm" aria-pressed={showSalary} onClick={onToggleSalary} className="h-9 md:h-10">
+              <span>{showSalary ? $ui("Hide Salary") : $ui("Show Salary")}</span>
+            </Button>
+          )}
+          {isFiltered && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-secondary dark:hover:text-white md:h-10 md:rounded-lg"
+            >
+              {$ui("Clear Filters")}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };

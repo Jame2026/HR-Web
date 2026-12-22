@@ -7,7 +7,6 @@ import { LeaveDetailStatCards } from "../detail/LeaveDetailStatCards";
 import { LeaveDetailEmployeeInfo } from "../detail/LeaveDetailEmployeeInfo";
 import { LeaveDetailTypeInfo } from "../detail/LeaveDetailTypeInfo";
 import { LeaveDetailApproversInfo } from "../detail/LeaveDetailApproversInfo";
-import { ApprovalReviewLink } from "@/features/system-admin-audit/approval-flows/ApprovalReviewLink";
 import { LeaveDetailAttachmentSection } from "../detail/LeaveDetailAttachmentSection";
 
 interface LeaveInspectModalProps {
@@ -179,11 +178,6 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
             ) : undefined}
           />
           <LeaveDetailTypeInfo request={inspectRequest} />
-          {inspectRequest.approval_instance_id && (
-            <div className="flex justify-end">
-              <ApprovalReviewLink id={inspectRequest.approval_instance_id} />
-            </div>
-          )}
           <LeaveDetailApproversInfo request={inspectRequest} />
           <LeaveDetailAttachmentSection request={inspectRequest} />
         </div>

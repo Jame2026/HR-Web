@@ -20,6 +20,19 @@ export const WarningDetailBody = memo(function WarningDetailBody({ record }: War
   const promiseText = formatMultilinePreview(record.employee_promise);
   const cleanRemark = (record.remark || record.notes || "").replace(/\[VOIDED\]/gi, "").trim();
 
+  const fileName = record.document_name || "Attachment Document";
+  const fileExt = (fileName.split(".").pop() || record.document_url?.split("?")[0].split(".").pop() || "FILE").toUpperCase();
+  const isPdf = fileExt === "PDF";
+  const isImage = ["JPG", "JPEG", "PNG", "WEBP", "GIF", "BMP", "SVG"].includes(fileExt);
+  const fileIconClass = isPdf
+    ? "bg-rose-50 text-rose-600 border-rose-100"
+    : isImage
+      ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+      : "bg-muted text-muted-foreground border-border";
+  const fileIcon = isPdf ? "ri-file-pdf-2-line" : isImage ? "ri-image-line" : "ri-file-text-line";
+  const fileLabel = isImage ? "IMG" : fileExt;
+  const fileLabelClass = isPdf ? "text-rose-600" : isImage ? "text-emerald-600" : "text-muted-foreground";
+
   return (
     <div className="overflow-y-auto overflow-x-hidden p-6 space-y-7 flex-1 text-xs font-sans min-h-0 bg-white">
       {/* 1. EMPLOYEE INFO */}
@@ -90,43 +103,46 @@ export const WarningDetailBody = memo(function WarningDetailBody({ record }: War
         <h3 className="text-xs font-bold text-sky-600 uppercase tracking-wider">{$ui("ATTACHMENT INFO")}</h3>
         <div className="border-b border-border mt-1.5 mb-4" />
 
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
-          <span className="sm:w-56 text-foreground font-normal shrink-0 pt-1">{$ui("Attachment")}</span>
-          <div className="flex-1 w-full space-y-3">
-            <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <i className="ri-upload-cloud-line" />
-              <span>{$ui("Drop file here or")}</span>
-              <span className="text-sky-600 hover:underline cursor-pointer">{$ui("Browse")}</span>
-            </div>
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-base font-semibold text-foreground sm:px-5">
+            <i className="ri-attachment-2 text-primary text-lg" aria-hidden="true" />
+            <span>{$ui("Attachments")}</span>
+          </div>
 
+          <div>
             {record.document_url ? (
-              <div className="w-full">
-                <div className="flex items-center justify-between text-xs py-1">
-                  <button
-                    type="button"
-                    onClick={() => setViewerOpen(true)}
-                    className="flex items-center gap-2 group cursor-pointer text-left focus:outline-none"
-                    title={$ui("Click to preview document")}
-                  >
-                    <span className="w-6 h-6 border border-slate-800 group-hover:border-sky-600 rounded flex items-center justify-center text-foreground group-hover:text-sky-600 text-xs shrink-0 transition-colors">
-                      <i className="ri-image-line text-xs" />
-                    </span>
-                    <span className="text-foreground group-hover:text-sky-600 underline font-medium truncate max-w-md transition-colors">
-                      {record.document_name || $ui("photo_2026-09-12_11-24-47.jpg")}
-                    </span>
-                  </button>
-                  <div className="flex items-center gap-3 text-muted-foreground text-xs">
-                    <span>{$ui("184 KB")}</span>
-                    <i className="ri-close-line cursor-pointer hover:text-foreground text-sm" />
+              <div className="flex items-center justify-between gap-4 bg-muted/20 px-4 py-3 sm:px-5">
+                <button
+                  type="button"
+                  onClick={() => setViewerOpen(true)}
+                  title={$ui("Click to preview document")}
+                  className="group flex min-w-0 items-center gap-3.5 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                >
+                  <div className={`flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors ${fileIconClass}`}>
+                    <i className={`${fileIcon} text-lg`} aria-hidden="true" />
                   </div>
-                </div>
-                <div className="w-full h-1 bg-[#22c55e] rounded-full mt-1" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground group-hover:text-sky-700 group-hover:underline transition-colors" title={fileName}>
+                      {fileName}
+                    </p>
+                    <p className={`text-xs font-semibold uppercase ${fileLabelClass}`}>
+                      {fileLabel}
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setViewerOpen(true)}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                >
+                  <i className="ri-external-link-line text-sm" aria-hidden="true" />
+                  <span>{$ui("View")}</span>
+                </button>
               </div>
             ) : (
-              <div className="w-full">
-                <div className="flex items-center justify-between text-xs py-1 text-muted-foreground">
-                  <span className="italic">{$ui("No file attached")}</span>
-                </div>
+              <div className="bg-muted/20 px-4 py-6 text-center text-xs text-muted-foreground">
+                {$ui("No file attached")}
               </div>
             )}
           </div>

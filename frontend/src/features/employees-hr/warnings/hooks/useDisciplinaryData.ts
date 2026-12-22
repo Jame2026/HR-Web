@@ -13,6 +13,9 @@ interface UseDisciplinaryDataProps {
   myEmployeeId?: string;
 }
 
+const DEFAULT_EMPLOYEE_TYPES = ["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"];
+const DEFAULT_EMPLOYEE_LEVELS = ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"];
+
 export function useDisciplinaryData({
   targetBranch,
   isLeader,
@@ -22,7 +25,33 @@ export function useDisciplinaryData({
   const [records, setRecords] = useState<DisciplinaryRecord[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [workLocations, setWorkLocations] = useState<{ id: string; name: string; branch_id: string }[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [divisions, setDivisions] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+  const [employeeTypes] = useState<string[]>(DEFAULT_EMPLOYEE_TYPES);
+  const [employeeLevels, setEmployeeLevels] = useState<string[]>(DEFAULT_EMPLOYEE_LEVELS);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadLookup = async (path: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
+      const { data, error } = await asResult(api.get<Array<{ name?: string | null }>>(`/reference/${path}`));
+      if (!error && data) {
+        const vals = Array.from(new Set(data.map((d) => d.name).filter(Boolean))) as string[];
+        vals.sort((a, b) => a.localeCompare(b));
+        setter(vals.length > 0 ? vals : fallback);
+      } else if (fallback.length > 0) {
+        setter(fallback);
+      }
+    };
+
+    api.get<{ id: string; name: string; branch_id: string }[]>("/reference/work-locations")
+      .then(setWorkLocations).catch(() => {});
+    loadLookup("departments", setDepartments);
+    loadLookup("divisions", setDivisions);
+    loadLookup("positions", setPositions);
+    loadLookup("employee-levels", setEmployeeLevels, DEFAULT_EMPLOYEE_LEVELS);
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -106,7 +135,23 @@ export function useDisciplinaryData({
         recordList = (rData as unknown as DisciplinaryRecord[]) || [];
       }
 
-      setRecords(recordList);
+      const empMap = new Map(
+        rawEmpList.map((e: any) => [
+          e.id,
+          {
+            ...e,
+            branches: Array.isArray(e.branches) ? e.branches[0] : e.branches,
+            work_locations: Array.isArray(e.work_locations) ? e.work_locations[0] : e.work_locations,
+          },
+        ]),
+      );
+
+      setRecords(
+        recordList.map((r: any) => {
+          const liveEmp = empMap.get(r.employee_id) || (r.employees?.id ? empMap.get(r.employees.id) : null);
+          return liveEmp ? { ...r, employees: { ...r.employees, ...liveEmp } } : r;
+        }),
+      );
     } catch (err) {
       console.error("Failed to load disciplinary data:", err);
     } finally {
@@ -123,6 +168,12 @@ export function useDisciplinaryData({
     setRecords,
     employees,
     branches,
+    workLocations,
+    departments,
+    divisions,
+    positions,
+    employeeTypes,
+    employeeLevels,
     loading,
     fetchData,
   };

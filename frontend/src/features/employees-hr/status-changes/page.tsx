@@ -16,6 +16,7 @@ import type { EmployeeMovement } from "./types";
 import { usePermissions } from "@/features/auth";
 import { useMyEmployee } from "@/hooks/useMyEmployee";
 import { filterSubordinateEmployees, getSubordinateEmployeeIds } from "@/lib/subordinateUtils";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 
 export default function MovementsPage() {
   const navigate = useNavigate();
@@ -25,25 +26,32 @@ export default function MovementsPage() {
     contractTypes, jobStatuses, loading, loadData,
   } = useMovementsData();
 
-  const { isLineManager, isAdmin, isSuperAdmin, canViewSalary } = usePermissions();
+  const { isEmployee, isLineManager, isAdmin, isSuperAdmin, canViewSalary } = usePermissions();
   const { employee: myEmployee } = useMyEmployee();
 
+  const isEmployeeOnly = Boolean(isEmployee && !isLineManager && !isAdmin && !isSuperAdmin);
   const isSupervisorOnly = Boolean(isLineManager && !isAdmin && !isSuperAdmin);
 
   const scopedEmployees = useMemo(() => {
+    if (isEmployeeOnly) {
+      return myEmployee ? employees.filter((e) => e.id === myEmployee.id) : [];
+    }
     if (isSupervisorOnly && myEmployee) {
       return filterSubordinateEmployees(employees, myEmployee, true);
     }
     return employees;
-  }, [employees, isSupervisorOnly, myEmployee]);
+  }, [employees, isEmployeeOnly, isSupervisorOnly, myEmployee]);
 
   const scopedMovements = useMemo(() => {
+    if (isEmployeeOnly) {
+      return myEmployee ? movements.filter((m) => m.employee_id === myEmployee.id) : [];
+    }
     if (isSupervisorOnly && myEmployee) {
       const subIds = getSubordinateEmployeeIds(employees, myEmployee, true);
       return movements.filter((m) => m.employee_id && subIds.has(m.employee_id));
     }
     return movements;
-  }, [movements, employees, isSupervisorOnly, myEmployee]);
+  }, [movements, employees, isEmployeeOnly, isSupervisorOnly, myEmployee]);
 
   const scopedDepts = useMemo(() => {
     if (isSupervisorOnly) {
@@ -116,20 +124,25 @@ export default function MovementsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
+    <RequestSettingsProvider module="change-statuses">
+    <div className="min-h-screen space-y-6 bg-background p-3 sm:p-4 lg:p-5 font-sans">
       <MovementsHeader
         movements={filteredMovements}
         onOpenRecordModal={() => setShowRecordModal(true)}
         onOpenSettings={() => navigate("/change-statuses/settings")}
-        canManageSettings={!isSupervisorOnly}
+        canCreate={!isEmployeeOnly}
+        canManageSettings={!isSupervisorOnly && !isEmployeeOnly}
       />
 
+      <section aria-label="Change Status Records" className="rounded-xl border border-border bg-card shadow-sm">
       <MovementsFilterBar
         search={search} onSearchChange={setSearch}
         selectedStatus={selectedStatus} onStatusChange={setSelectedStatus}
         showSalary={canViewSalary && showSalary}
         onToggleSalary={canViewSalary ? () => setShowSalary(!showSalary) : undefined}
-        onOpenImport={() => setShowImportModal(true)}
+        onOpenImport={!isEmployeeOnly ? () => setShowImportModal(true) : undefined}
+        showExport={!isEmployeeOnly}
+        showFilterControls={isSuperAdmin}
         movements={filteredMovements}
         filterDateOption={filterDateOption} onDateOptionChange={setFilterDateOption}
         filterContractType={filterContractType} onContractTypeChange={setFilterContractType}
@@ -147,7 +160,7 @@ export default function MovementsPage() {
         employeeTypes={employeeTypes} employeeLevels={employeeLevels}
       />
 
-      <div className="bg-white border-t border-border overflow-hidden">
+      <div className="bg-card overflow-hidden rounded-b-xl">
         {loading ? (
           <MovementsTableSkeleton />
         ) : (
@@ -155,11 +168,12 @@ export default function MovementsPage() {
             movements={filteredMovements}
             showSalary={canViewSalary && showSalary}
             onSelectMovement={(m) => setSelectedMovement(m)}
-            onEditMovement={(m) => setEditingMovement(m)}
-            onDeleteMovement={handleDelete}
+            onEditMovement={!isEmployeeOnly ? (m) => setEditingMovement(m) : undefined}
+            onDeleteMovement={!isEmployeeOnly ? handleDelete : undefined}
           />
         )}
       </div>
+      </section>
 
       <CreateChangeStatusModal
         isOpen={showRecordModal}
@@ -184,5 +198,6 @@ export default function MovementsPage() {
         <EditMovementInfoModal open={Boolean(editingMovement)} onClose={() => setEditingMovement(null)} employee={editEmp} movement={editingMovement} onSaved={() => { setEditingMovement(null); loadData(); }} />
       )}
     </div>
+    </RequestSettingsProvider>
   );
 }

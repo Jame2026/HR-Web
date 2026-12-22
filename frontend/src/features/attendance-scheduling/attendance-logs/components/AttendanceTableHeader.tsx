@@ -30,7 +30,7 @@ export function AttendanceTableHeader({
   return (
     <thead className="[&_th]:bg-muted">
       <tr className="border-b border-border bg-muted text-xs font-bold text-muted-foreground">
-        <th className="w-10 py-3 px-2 text-left font-bold text-foreground sm:w-[4%] sm:py-2.5 sm:px-2">{heading("No.")}</th>
+        <th className="w-12 py-3 px-3 text-center font-bold text-foreground sm:w-[4.5%] sm:py-2.5 sm:px-3">{heading("No.")}</th>
         <th
           onClick={() => onSort?.("date")}
           className="w-[104px] py-3 px-2 text-left font-bold text-foreground whitespace-nowrap cursor-pointer select-none hover:text-primary dark:hover:text-sky-400 sm:w-[8.5%] sm:py-2.5 sm:px-2"

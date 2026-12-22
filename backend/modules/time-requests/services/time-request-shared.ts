@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
-import type { ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import type { Request } from 'express';
+import { getRequestAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import type { RequestAccess } from '../../../services/request-access-policy.js';
 import { NotFoundError } from '../../../utils/http-error.js';
 import { employeeDisplayName } from '../../approval-flows/repositories/approval-account-lookup.js';
@@ -138,6 +139,20 @@ export function approvalApproverNames(approval: Parameters<typeof readApprovalSt
       .map(decision => people.find(person => person.employeeId === decision.employeeId)?.name)
       .filter((name): name is string => Boolean(name));
   return [...new Set(names)];
+}
+
+export async function getTimeRequestAccess(req: Request): Promise<RequestAccess> {
+  const [timeReqAccess, attendanceAccess] = await Promise.all([
+    getRequestAccess(req, 'time-requests'),
+    getRequestAccess(req, 'attendance'),
+  ]);
+  return {
+    ...timeReqAccess,
+    hasModule: timeReqAccess.hasModule || attendanceAccess.hasModule,
+    global: timeReqAccess.global || attendanceAccess.global,
+    isSuperAdmin: timeReqAccess.isSuperAdmin || attendanceAccess.isSuperAdmin,
+    branchAdmin: timeReqAccess.branchAdmin || attendanceAccess.branchAdmin,
+  };
 }
 
 export function canManageTimeRequest(access: RequestAccess, branchId: string | null) {

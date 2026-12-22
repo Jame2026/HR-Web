@@ -13,6 +13,7 @@ import { BiometricDeviceModal } from "@/features/organization";
 import type { TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization";
 import { usePermissions } from "@/features/auth";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 
 const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
 
@@ -73,9 +74,9 @@ export default function TerminalPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-sans space-y-4">
       {activeTab === "devices" ? (
-        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
+        <RequestSettingsProvider module="devices">
           <DevicesTab
             devices={devices} commands={commands} loading={loading} branches={branches}
             selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
@@ -83,16 +84,16 @@ export default function TerminalPage() {
             onTestPing={handleTestPing} onSyncEmployees={handleSyncEmployeesToDevice}
             testingPingId={testingPingId} syncingDeviceId={syncingDeviceId}
           />
-        </div>
+        </RequestSettingsProvider>
       ) : activeTab === "clock-locations" ? (
-        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
+        <RequestSettingsProvider module="clock-locations">
           <ClockLocationsTab
             locations={locations} loading={loading} branches={branches}
             selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
             onOpenAddLocation={openAddLocation} onOpenEditLocation={openEditLocation}
             onDeleteLocation={handleDeleteLocation} onRefresh={refreshData}
           />
-        </div>
+        </RequestSettingsProvider>
       ) : activeTab === "device-migration" ? (
         <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
           <DeviceMigrationTab devices={devices} migrationLogs={migrationLogs} migrating={migrating} onMigrate={handleMigrateDevice} />

@@ -1,7 +1,21 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import { toast } from "@/components/Toast";
+import { Button } from "@/shared/components/ui/button";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { FilterDropdown } from "@/shared/components/ui/filter-dropdown";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+import { badgeStyle, StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, filterAttributes, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
+import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
+import "@/features/attendance-scheduling/attendance-logs/components/recordFilters.css";
 import type { ClockLocation } from "../types";
 
 interface ClockLocationsTabProps {
@@ -31,44 +45,36 @@ export function ClockLocationsTab({
   onRefresh,
 }: ClockLocationsTabProps) {
   const $ui = useAppUiText();
-  // Search & Filter state
+  const preferences = useContext(StatusPreferences);
+  const { columns, filters, hiddenColumns, hiddenControls } = preferences;
+  const showColumn = (name: ColumnName) => name === "Location Name" || !hiddenColumns?.includes(name);
+  const heading = (name: ColumnName, fallback: string = name) => (
+    <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
+  );
+  const hideBu = Boolean(hiddenControls?.includes("BU"));
+  const hideDeviceType = Boolean(hiddenControls?.includes("Device Type"));
+  const hideStatus = Boolean(hiddenControls?.includes("Status"));
+
   const [searchInput, setSearchInput] = useState("");
-  const [activeSearch, setActiveSearch] = useState("");
   const [deviceType, setDeviceType] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
-
-  // Sorting
   const [sortField, setSortField] = useState<SortField>("location_name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-
-  // Top action dropdown & row gear menus
-  const [topActionMenuOpen, setTopActionMenuOpen] = useState(false);
-  const [openRowActionId, setOpenRowActionId] = useState<string | null>(null);
-
-  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
 
-  const topActionRef = useRef<HTMLDivElement>(null);
-  const rowActionRef = useRef<HTMLDivElement>(null);
+  const hasFilters = Boolean(
+    searchInput.trim()
+    || (selectedBranchId && selectedBranchId !== "all")
+    || deviceType !== "all"
+    || statusFilter !== "all",
+  );
 
-  // Close menus on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (topActionRef.current && !topActionRef.current.contains(event.target as Node)) {
-        setTopActionMenuOpen(false);
-      }
-      if (rowActionRef.current && !rowActionRef.current.contains(event.target as Node)) {
-        setOpenRowActionId(null);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setActiveSearch(searchInput.trim());
+  const clearFilters = () => {
+    setSearchInput("");
+    setSelectedBranchId?.("all");
+    setDeviceType("all");
+    setStatusFilter("all");
     setCurrentPage(1);
   };
 
@@ -90,36 +96,42 @@ export function ClockLocationsTab({
     toast(appUiText("Push Locations"), appUiText("Clock location zones dispatched to Cloud attendance service"), "success");
   };
 
-  // Filtered and Sorted locations
+  const buOptions = [
+    { value: "all", label: filters?.buLabel || $ui("All BUs") },
+    ...(branches || []).map((b) => ({ value: b.id, label: b.name })),
+  ];
+
+  const deviceTypeOptions = [
+    { value: "all", label: filters?.typeLabel || $ui("Device Type") },
+    { value: "standalone", label: $ui("Standalone Terminal") },
+    { value: "access", label: $ui("Access Control") },
+  ];
+
+  const statusOptions = [
+    { value: "all", label: filters?.statusLabel || $ui("Status") },
+    { value: "active", label: $ui("Active") },
+    { value: "inactive", label: $ui("Inactive") },
+  ];
+
   const filteredLocations = useMemo(() => {
+    const term = searchInput.trim().toLowerCase();
     return locations
       .filter((loc) => {
-        // Search term
-        if (activeSearch) {
-          const term = activeSearch.toLowerCase();
+        if (term) {
           const matchName = loc.name?.toLowerCase().includes(term);
           const matchSite = (loc.branches?.name || "").toLowerCase().includes(term);
           const matchAddr = (loc.address || "").toLowerCase().includes(term);
           const matchCity = (loc.city || "").toLowerCase().includes(term);
           if (!matchName && !matchSite && !matchAddr && !matchCity) return false;
         }
-
-        // BU Filter
-        if (selectedBranchId && selectedBranchId !== "all" && loc.branch_id !== selectedBranchId) {
-          return false;
-        }
-
-        // Device Type filter
+        if (selectedBranchId && selectedBranchId !== "all" && loc.branch_id !== selectedBranchId) return false;
         if (deviceType !== "all") {
           if (deviceType === "standalone" && loc.site_type?.toLowerCase().includes("access")) return false;
           if (deviceType === "access" && !loc.site_type?.toLowerCase().includes("access")) return false;
         }
-
-        // Status
         const isLocActive = (loc.status || "active").toLowerCase() === "active";
         if (statusFilter === "active" && !isLocActive) return false;
         if (statusFilter === "inactive" && isLocActive) return false;
-
         return true;
       })
       .sort((a, b) => {
@@ -142,9 +154,8 @@ export function ClockLocationsTab({
         if (valA > valB) return sortOrder === "asc" ? 1 : -1;
         return 0;
       });
-  }, [locations, activeSearch, selectedBranchId, deviceType, statusFilter, sortField, sortOrder]);
+  }, [locations, searchInput, selectedBranchId, deviceType, statusFilter, sortField, sortOrder]);
 
-  // Paginated locations
   const totalPages = Math.max(1, Math.ceil(filteredLocations.length / pageSize));
   const paginatedLocations = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -153,229 +164,176 @@ export function ClockLocationsTab({
 
   return (
     <div className="space-y-4 font-sans text-foreground">
-      {/* 1. Header Bar: "Clock Locations" title on left, cyan sync buttons + "Location ▾" on right */}
-      <div className="flex items-center justify-between pb-1">
-        <h2 className="text-xl font-normal text-foreground tracking-tight">{$ui("Clock Locations")}</h2>
+      {/* 1. Header Bar */}
+      <div className="flex items-center justify-between pt-1 pb-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{$ui("Clock Locations")}</h1>
 
-        {/* Top right actions: [ ☁⤓ ] [ ☁⤒ ] [ Location ▾ ] */}
-        <div className="flex items-center gap-2">
-          {/* Cyan Download Cloud button */}
-          <button
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={handleCloudDownload}
             title={$ui("Download / Sync Locations from Cloud")}
-            className="w-8 h-8 rounded bg-info hover:bg-info/90 text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            aria-label={$ui("Download / Sync Locations from Cloud")}
           >
-            <i className="ri-download-cloud-2-line text-lg" />
-          </button>
-
-          {/* Cyan Upload Cloud button */}
-          <button
+            <AppIcon className="ri-download-cloud-2-line size-4 text-info" />
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={handleCloudUpload}
             title={$ui("Upload / Push Locations to Cloud")}
-            className="w-8 h-8 rounded bg-info hover:bg-info/90 text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            aria-label={$ui("Upload / Push Locations to Cloud")}
           >
-            <i className="ri-upload-cloud-2-line text-lg" />
-          </button>
-
-          {/* Location ▾ dropdown button */}
-          <div className="relative" ref={topActionRef}>
-            <button
-              type="button"
-              onClick={() => setTopActionMenuOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-medium rounded shadow-xs cursor-pointer transition-colors select-none"
-            >
-              <span>{$ui("Location")}</span>
-              <i className="ri-arrow-down-s-line text-sm" />
-            </button>
-
-            {topActionMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-card border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTopActionMenuOpen(false);
-                    onOpenAddLocation();
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-                >
-                  <i className="ri-add-line text-sm text-primary" />
-                  <span>{$ui("Add Location")}</span>
-                </button>
-
-                {onRefresh && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTopActionMenuOpen(false);
-                      onRefresh();
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-                  >
-                    <i className="ri-refresh-line text-sm text-muted-foreground" />
-                    <span>{$ui("Refresh")}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+            <AppIcon className="ri-upload-cloud-2-line size-4 text-info" />
+          </Button>
+          <Button type="button" onClick={onOpenAddLocation}>
+            <AppIcon className="ri-add-line size-4" />
+            {$ui("Add Location")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label={$ui("More Location actions")}>
+                <AppIcon className="ri-more-line" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6} className="w-56 rounded-lg">
+              {onRefresh && (
+                <DropdownMenuItem onSelect={() => onRefresh()} className="gap-2.5 text-sm cursor-pointer">
+                  <i className="ri-refresh-line text-base text-muted-foreground" aria-hidden="true" />
+                  <span>{$ui("Refresh")}</span>
+                </DropdownMenuItem>
+              )}
+              {onRefresh && <DropdownMenuSeparator />}
+              <StatusStyleMenuItem />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* 2. Filter & Search Controls Row */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1">
-        {/* Search input with attached blue button */}
-        <form onSubmit={handleSearchSubmit} className="flex items-center max-w-xs w-full">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={$ui("Search...")}
-            className="flex-1 px-3 py-1.5 text-xs text-foreground bg-card border border-input rounded-l focus:outline-none focus:border-primary dark:focus:border-primary shadow-2xs placeholder:text-muted-foreground"
-          />
-          <button
-            type="submit"
-            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-r flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
-            title={$ui("Search")}
-          >
-            <i className="ri-search-line text-sm font-semibold" />
-          </button>
-        </form>
-
-        {/* Right filter pills */}
-        <div className="flex items-center gap-2 flex-wrap self-end md:self-auto">
-          {/* BU Filter (if branches available) */}
-          {branches && branches.length > 0 && setSelectedBranchId && (
-            <div className="relative">
-              <select
-                value={selectedBranchId || "all"}
+      {/* 2. Card: Filter Bar + Table + Pagination */}
+      <section aria-label={$ui("Clock Locations")} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div {...filterAttributes(filters)} className="border-b border-border p-4 sm:p-5">
+          <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+            <div className="relative w-full md:w-auto md:max-w-sm md:flex-1">
+              <i
+                aria-hidden="true"
+                className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground dark:text-slate-300"
+              />
+              <input
+                type="search"
+                value={searchInput}
                 onChange={(e) => {
-                  setSelectedBranchId(e.target.value);
+                  setSearchInput(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary max-w-[120px] truncate"
-              >
-                <option value="all">{$ui("All BUs")}</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                aria-label={$ui("Search clock locations")}
+                placeholder={filters?.placeholder || $ui("Search clock locations...")}
+                className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-input dark:bg-secondary dark:placeholder:text-slate-400 md:h-10"
+              />
             </div>
-          )}
 
-          {/* Device Type */}
-          <div className="relative">
-            <select
-              value={deviceType}
-              onChange={(e) => {
-                setDeviceType(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
-            >
-              <option value="all">{$ui("Device Type")}</option>
-              <option value="standalone">{$ui("Standalone Terminal")}</option>
-              <option value="access">{$ui("Access Control")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-
-          {/* Status */}
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as any);
-                setCurrentPage(1);
-              }}
-              className="appearance-none text-[11px] font-normal text-primary dark:text-sky-400 bg-card border border-primary/50 dark:border-sky-500/60 rounded-full pl-3 pr-6 py-1 focus:outline-none cursor-pointer shadow-2xs hover:border-primary"
-            >
-              <option value="all">{$ui("Status")}</option>
-              <option value="active">{$ui("Active")}</option>
-              <option value="inactive">{$ui("Inactive")}</option>
-            </select>
-            <i className="ri-arrow-down-s-line text-xs text-primary dark:text-sky-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="record-filter-actions flex flex-wrap items-center gap-2 md:ml-auto">
+              {!hideBu && branches && branches.length > 0 && setSelectedBranchId && (
+                <FilterDropdown
+                  label={filters?.buLabel || $ui("All BUs")}
+                  value={selectedBranchId || "all"}
+                  options={buOptions}
+                  onChange={(val) => {
+                    setSelectedBranchId(val);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+              {!hideDeviceType && (
+                <FilterDropdown
+                  label={filters?.typeLabel || $ui("Device Type")}
+                  value={deviceType}
+                  options={deviceTypeOptions}
+                  onChange={(val) => {
+                    setDeviceType(val);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+              {!hideStatus && (
+                <FilterDropdown
+                  label={filters?.statusLabel || $ui("Status")}
+                  value={statusFilter}
+                  options={statusOptions}
+                  onChange={(val) => {
+                    setStatusFilter(val as any);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-secondary dark:hover:text-white md:h-10 md:rounded-lg"
+                >
+                  {$ui("Clear Filters")}
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 3. Clock Locations Data Table */}
-      <div
-        className="bg-card rounded border border-border shadow-2xs overflow-hidden"
-        ref={rowActionRef}
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+        {/* 3. Table */}
+        <div className="overflow-x-auto bg-card">
+          <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="border-b border-border text-muted-foreground font-semibold bg-card">
-                {/* Site Name */}
-                <th
-                  onClick={() => handleSort("site_name")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
+              <tr className="border-b border-border bg-muted text-foreground font-semibold text-sm whitespace-nowrap">
+                {showColumn("Site Name") && (
+                  <th onClick={() => handleSort("site_name")} className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary">
+                    <div className="flex items-center gap-1">
+                      {heading("Site Name")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
+                <th onClick={() => handleSort("location_name")} className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary">
                   <div className="flex items-center gap-1">
-                    <span>{$ui("Site Name")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
+                    {heading("Location Name")}
+                    <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
                   </div>
                 </th>
-
-                {/* Location Name */}
-                <th
-                  onClick={() => handleSort("location_name")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("Location Name")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
-
-                {/* Total Employee */}
-                <th
-                  onClick={() => handleSort("total_employee")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("Total Employee")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
-
-                {/* Status */}
-                <th
-                  onClick={() => handleSort("status")}
-                  className="py-3 px-4 cursor-pointer select-none whitespace-nowrap hover:text-foreground dark:hover:text-white"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{$ui("Status")}</span>
-                    <i className="ri-expand-up-down-line text-gray-300 dark:text-foreground text-[11px]" />
-                  </div>
-                </th>
-
-                {/* Action Header */}
-                <th className="py-3 px-4 w-16 text-right whitespace-nowrap"></th>
+                {showColumn("Total Employee") && (
+                  <th onClick={() => handleSort("total_employee")} className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary">
+                    <div className="flex items-center gap-1">
+                      {heading("Total Employee")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
+                {showColumn("Status") && (
+                  <th onClick={() => handleSort("status")} className="py-2.5 px-4 cursor-pointer select-none whitespace-nowrap hover:text-primary">
+                    <div className="flex items-center gap-1">
+                      {heading("Status")}
+                      <i className="ri-expand-up-down-line text-muted-foreground/60 text-xs" />
+                    </div>
+                  </th>
+                )}
+                <th className="py-2.5 px-4 w-14 text-center whitespace-nowrap" />
               </tr>
             </thead>
 
-            <tbody>
+            <tbody className="divide-y divide-border bg-card">
               {loading && locations.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-muted-foreground">
-                    <i className="ri-loader-4-line animate-spin text-2xl mb-2 inline-block" />
-                    <p className="text-xs">{$ui("Loading clock locations...")}</p>
+                  <td colSpan={5} className="py-12 text-center text-muted-foreground text-sm">
+                    <i className="ri-loader-4-line animate-spin text-xl mr-2 inline-block align-middle" />
+                    {$ui("Loading clock locations...")}
                   </td>
                 </tr>
               ) : paginatedLocations.length === 0 ? (
-                /* Empty state matching the reference screenshot */
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="py-8 text-center text-xs font-semibold text-foreground"
-                  >{$ui("No records found")}</td>
+                  <td colSpan={5} className="py-12 text-center text-sm font-medium text-muted-foreground">
+                    {$ui("No records found")}
+                  </td>
                 </tr>
               ) : (
                 paginatedLocations.map((loc) => {
@@ -383,99 +341,81 @@ export function ClockLocationsTab({
                   const mapUrl = hasGeo
                     ? `https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}`
                     : null;
-                  const isActionOpen = openRowActionId === loc.id;
                   const isActive = (loc.status || "active").toLowerCase() === "active";
+                  const statusKey = isActive ? "Active" : "Inactive";
+                  const statusLabel = preferences.labels?.[statusKey] || $ui(statusKey);
+                  const customStatusStyle = badgeStyle(preferences[statusKey]);
 
                   return (
-                    <tr
-                      key={loc.id}
-                      className="border-b border-border hover:bg-accent transition-colors"
-                    >
-                      {/* Site Name */}
-                      <td className="py-3 px-4 text-foreground whitespace-nowrap">
-                        {loc.branches?.name || "—"}
-                      </td>
-
-                      {/* Location Name */}
-                      <td className="py-3 px-4 font-normal text-foreground">
-                        <div className="font-normal">{loc.name}</div>
+                    <tr key={loc.id} className="hover:bg-accent transition-colors">
+                      {showColumn("Site Name") && (
+                        <td className="py-3.5 px-4 text-foreground whitespace-nowrap">
+                          {loc.branches?.name || "—"}
+                        </td>
+                      )}
+                      <td className="py-3.5 px-4 text-foreground">
+                        <div className="font-medium">{loc.name}</div>
                         {loc.site_type && (
-                          <span className="text-[10px] text-muted-foreground font-normal">
-                            {loc.site_type}
-                          </span>
+                          <span className="text-xs text-muted-foreground">{loc.site_type}</span>
                         )}
                       </td>
-
-                      {/* Total Employee */}
-                      <td className="py-3 px-4 text-foreground whitespace-nowrap">
-                        {loc.employee_count ?? 0}
-                      </td>
-
-                      {/* Status badge */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {isActive ? (
-                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-success text-white">{$ui("Active")}</span>
-                        ) : (
-                          <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-medium bg-muted-foreground text-white">{$ui("Inactive")}</span>
-                        )}
-                      </td>
-
-                      {/* Action [ ⚙ ▾ ] */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="relative inline-block text-left">
-                          <button
-                            type="button"
-                            onClick={() => setOpenRowActionId(isActionOpen ? null : loc.id)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-primary text-primary rounded text-xs hover:bg-primary/10 cursor-pointer transition-colors shadow-2xs"
-                            title={$ui("Actions")}
-                          >
-                            <i className="ri-settings-3-line text-xs" />
-                            <i className="ri-arrow-down-s-line text-xs" />
-                          </button>
-
-                          {isActionOpen && (
-                            <div className="absolute right-0 mt-1 w-44 bg-card border border-border rounded-lg shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-left">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenRowActionId(null);
-                                  onOpenEditLocation(loc);
-                                }}
-                                className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-                              >
-                                <i className="ri-edit-line text-primary" />
-                                <span>{$ui("Edit Location")}</span>
-                              </button>
-
-                              {mapUrl && (
-                                <a
-                                  href={mapUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={() => setOpenRowActionId(null)}
-                                  className="w-full px-3 py-1.5 text-xs text-foreground hover:bg-accent flex items-center gap-2 cursor-pointer"
-                                >
-                                  <i className="ri-map-pin-line text-emerald-600" />
+                      {showColumn("Total Employee") && (
+                        <td className="py-3.5 px-4 text-foreground whitespace-nowrap">
+                          {loc.employee_count ?? 0}
+                        </td>
+                      )}
+                      {showColumn("Status") && (
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {customStatusStyle ? (
+                            <span className="inline-block px-2.5 py-0.5 text-xs font-medium select-none" style={customStatusStyle}>
+                              {statusLabel}
+                            </span>
+                          ) : (
+                            <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-medium text-white ${isActive ? "bg-success" : "bg-muted-foreground"}`}>
+                              {statusLabel}
+                            </span>
+                          )}
+                        </td>
+                      )}
+                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={$ui("Actions")}
+                              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              title={$ui("Actions")}
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <circle cx="12" cy="19" r="2" />
+                              </svg>
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" sideOffset={6} className="w-44 p-1 z-50 rounded-lg">
+                            <DropdownMenuItem onSelect={() => onOpenEditLocation(loc)} className="min-h-0 px-3 py-1.5 text-xs gap-2 cursor-pointer">
+                              <i className="ri-edit-line text-sm text-primary" />
+                              <span>{$ui("Edit Location")}</span>
+                            </DropdownMenuItem>
+                            {mapUrl && (
+                              <DropdownMenuItem asChild className="min-h-0 px-3 py-1.5 text-xs gap-2 cursor-pointer">
+                                <a href={mapUrl} target="_blank" rel="noopener noreferrer">
+                                  <i className="ri-map-pin-line text-sm text-emerald-600" />
                                   <span>{$ui("View on Map")}</span>
                                 </a>
-                              )}
-
-                              <div className="my-1 border-t border-border" />
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenRowActionId(null);
-                                  onDeleteLocation(loc);
-                                }}
-                                className="w-full px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 cursor-pointer"
-                              >
-                                <i className="ri-delete-bin-line" />
-                                <span>{$ui("Delete Location")}</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onSelect={() => onDeleteLocation(loc)}
+                              className="min-h-0 px-3 py-1.5 text-xs gap-2 text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40 cursor-pointer"
+                            >
+                              <i className="ri-delete-bin-line text-sm" />
+                              <span>{$ui("Delete Location")}</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
@@ -485,33 +425,43 @@ export function ClockLocationsTab({
           </table>
         </div>
 
-        {/* 4. Table Pagination Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border text-xs text-muted-foreground bg-card">
-          <span>{$ui("Showing")}{filteredLocations.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}{" "}{$ui("to")}{" "}
-            {$ui(Math.min(currentPage * pageSize, filteredLocations.length))}{" "}{$ui("of")}{" "}{filteredLocations.length}{$ui("entries")}</span>
+        {/* 4. Pagination Footer */}
+        {filteredLocations.length > 0 && (
+          <div className="flex items-center justify-between px-4 py-3 sm:px-5 border-t border-border text-xs text-muted-foreground bg-card">
+            <div>
+              {$ui("Showing")}{" "}
+              <span className="font-semibold text-foreground">{(currentPage - 1) * pageSize + 1}</span>{" "}
+              {$ui("to")}{" "}
+              <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredLocations.length)}</span>{" "}
+              {$ui("of")}{" "}
+              <span className="font-semibold text-foreground">{filteredLocations.length}</span>{" "}
+              {$ui("entries")}
+            </div>
 
-          <div className="flex items-center gap-1 select-none">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-2.5 py-1 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >{$ui("Previous")}</button>
-            <button
-              type="button"
-              className="w-6 h-6 rounded bg-primary text-white flex items-center justify-center font-medium text-xs shadow-xs"
-            >
-              {currentPage}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              className="px-2.5 py-1 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >{$ui("Next")}</button>
+            <div className="flex items-center gap-1 select-none">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-2.5 py-1 rounded-lg border border-border hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                {$ui("Previous")}
+              </button>
+              <span className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-semibold text-xs">
+                {currentPage}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                className="px-2.5 py-1 rounded-lg border border-border hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                {$ui("Next")}
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

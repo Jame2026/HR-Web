@@ -1,5 +1,4 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useScrollLock } from "@/hooks/useScrollLock";
 import React, { useEffect, useMemo, useRef } from "react";
 import type { OutsideWorkDetailViewProps } from "../types";
 import { formatTime, formatDuration, getWorkType, extractAllMedia } from "../utils";
@@ -26,11 +25,8 @@ export function OutsideWorkDetailView({
   const $ui = useAppUiText();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Lock the page behind this full-page detail so only the detail scrolls
-  // (matches the Leave view detail behaviour on mobile).
-  useScrollLock(true);
-
   useEffect(() => {
+    window.scrollTo({ top: 0 });
     containerRef.current?.scrollTo({ top: 0 });
   }, [record.id]);
 
@@ -76,12 +72,9 @@ export function OutsideWorkDetailView({
   return (
     <div
       ref={containerRef}
-      className="leave-detail-panel fixed inset-x-0 bottom-0 top-[var(--app-topbar-height,56px)] z-30 overflow-y-auto overscroll-contain bg-[#f3f5f7] px-3 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px))] font-sans dark:bg-slate-950 sm:px-6 md:pb-8 md:pt-6 lg:px-8 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
-      style={{
-        WebkitOverflowScrolling: "touch",
-      }}
+      className="min-h-screen bg-white p-3 font-sans dark:bg-background sm:p-4 lg:p-5"
     >
-      <div className="space-y-4 sm:space-y-5">
+      <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 sm:gap-4">
         <h1 className="wo-detail-heading truncate text-xl font-normal tracking-tight text-foreground">
           {$ui("Working Outside")}

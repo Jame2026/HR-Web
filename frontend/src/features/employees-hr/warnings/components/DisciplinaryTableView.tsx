@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useContext } from "react";
+import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { DisciplinaryRecord } from "../types";
 import { DisciplinaryTableRow } from "./DisciplinaryTableRow";
 
@@ -19,62 +21,64 @@ export const DisciplinaryTableView = memo(function DisciplinaryTableView({
   onDeleteRecord,
 }: DisciplinaryTableViewProps) {
   const $ui = useAppUiText();
+  const { columns, hiddenColumns } = useContext(StatusPreferences);
+  const showColumn = (name: ColumnName) => name === "Employee" || !hiddenColumns?.includes(name);
+  const heading = (name: ColumnName, fallback: string = name) => (
+    <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
+  );
   if (records.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-border p-12 text-center text-xs text-muted-foreground">{$ui("No warning records found")}</div>
+      <div className="bg-card p-14 text-center text-sm text-muted-foreground">{$ui("No warning records found")}</div>
     );
   }
 
   return (
-    <div className="bg-white rounded-xl border border-border overflow-hidden shadow-2xs font-sans">
+    <div className="bg-card font-sans">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full text-left text-sm border-collapse">
           <thead>
-            <tr className="border-b border-border bg-muted text-foreground font-bold text-xs">
-              <th className="px-4 py-3.5 w-14">{$ui("No.")}</th>
-              <th className="px-4 py-3.5 whitespace-nowrap">
+            <tr className="border-b border-border bg-muted text-foreground font-semibold text-sm whitespace-nowrap">
+              {showColumn("No.") && <th className="px-4 py-2.5 w-14 text-center font-medium text-muted-foreground">{heading("No.")}</th>}
+              {showColumn("Warning Type") && <th className="px-4 py-2.5 whitespace-nowrap">
                 <div className="flex items-center gap-1">
-                  <span>{$ui("Warning Type")}</span>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
+                  {heading("Warning Type")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
+                </div>
+              </th>}
+              {showColumn("Warning Date") && <th className="px-4 py-2.5 whitespace-nowrap">
+                <div className="flex items-center gap-1">
+                  {heading("Warning Date")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
+                </div>
+              </th>}
+              <th className="px-4 py-2.5 whitespace-nowrap">
+                <div className="flex items-center gap-1">
+                  {heading("Employee")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
                 </div>
               </th>
-              <th className="px-4 py-3.5 whitespace-nowrap">
+              {showColumn("Description of Violation") && <th className="px-4 py-2.5 min-w-[220px]">
                 <div className="flex items-center gap-1">
-                  <div className="leading-tight">
-                    <div>{$ui("Warning")}</div>
-                    <div>{$ui("Date")}</div>
-                  </div>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
+                  {heading("Description of Violation")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
                 </div>
-              </th>
-              <th className="px-4 py-3.5 whitespace-nowrap">
+              </th>}
+              {showColumn("Employee Promise") && <th className="px-4 py-2.5 min-w-[220px]">
                 <div className="flex items-center gap-1">
-                  <span>{$ui("Employee")}</span>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
+                  {heading("Employee Promise")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
                 </div>
-              </th>
-              <th className="px-4 py-3.5 min-w-[220px]">
-                <div className="flex items-center gap-1">
-                  <span>{$ui("Description of Violation")}</span>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
-                </div>
-              </th>
-              <th className="px-4 py-3.5 min-w-[220px]">
-                <div className="flex items-center gap-1">
-                  <span>{$ui("Employee Promise")}</span>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
-                </div>
-              </th>
-              <th className="px-4 py-3.5 text-center w-24 whitespace-nowrap">
+              </th>}
+              {showColumn("Status") && <th className="px-4 py-2.5 text-center w-28 whitespace-nowrap">
                 <div className="flex items-center justify-center gap-1">
-                  <span>{$ui("Status")}</span>
-                  <i className="ri-arrow-up-down-line text-slate-300 text-[11px]" />
+                  {heading("Status")}
+                  <i className="ri-arrow-up-down-line text-muted-foreground/60 text-xs" />
                 </div>
-              </th>
-              <th className="px-4 py-3.5 text-right w-16"></th>
+              </th>}
+              <th className="px-4 py-2.5 text-right w-14"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border bg-card">
             {records.map((r, idx) => (
               <DisciplinaryTableRow
                 key={r.id}

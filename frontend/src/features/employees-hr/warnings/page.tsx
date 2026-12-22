@@ -9,8 +9,9 @@ import { WarningFilterBar } from "./components/WarningFilterBar";
 import { DisciplinaryTableView } from "./components/DisciplinaryTableView";
 import { WarningDetailModal } from "./components/WarningDetailModal";
 import { CreateEmployeeWarningForm } from "./components/CreateEmployeeWarningForm";
-import { Pagination } from "./components/Pagination";
+import { Pagination } from "@/features/attendance-scheduling/attendance-logs/components/Pagination";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { exportDisciplinaryPDF, exportDisciplinaryXLSX } from "./exports";
 
 export default function DisciplinaryPage() {
@@ -33,6 +34,12 @@ export default function DisciplinaryPage() {
     isPartnerBranchBlocked,
     employees,
     branches,
+    workLocations,
+    departments,
+    divisions,
+    positions,
+    employeeTypes,
+    employeeLevels,
     loading,
     selectedRecord,
     setSelectedRecord,
@@ -45,6 +52,20 @@ export default function DisciplinaryPage() {
     setFilterType,
     filterStatus,
     setFilterStatus,
+    filterBranch,
+    setFilterBranch,
+    filterWorkLocation,
+    setFilterWorkLocation,
+    filterDivision,
+    setFilterDivision,
+    filterDept,
+    setFilterDept,
+    filterRole,
+    setFilterRole,
+    filterEmployeeType,
+    setFilterEmployeeType,
+    filterEmployeeLevel,
+    setFilterEmployeeLevel,
     searchQuery,
     setSearchQuery,
     filterDateOption,
@@ -82,7 +103,7 @@ export default function DisciplinaryPage() {
 
   if (loading && filteredRecords.length === 0) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900">
+      <div className="min-h-screen bg-white dark:bg-background">
         <PageLoadingSkeleton />
       </div>
     );
@@ -90,7 +111,7 @@ export default function DisciplinaryPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
+      <div className="min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-sans">
         <DisciplinaryHeader
           canManage={false}
           canManageSettings={canManageWarningSettings}
@@ -110,8 +131,41 @@ export default function DisciplinaryPage() {
     );
   }
 
+  if (selectedRecord) {
+    return (
+      <WarningDetailModal
+        record={selectedRecord}
+        onClose={() => setSelectedRecord(null)}
+        onDelete={canManage ? handleDeleteRecord : undefined}
+      />
+    );
+  }
+
+  if (showModal) {
+    return (
+      <CreateEmployeeWarningForm
+        onBack={handleCloseCreate}
+        employees={employees}
+        branches={branches}
+        newRecord={newRecord}
+        setNewRecord={setNewRecord}
+        saving={saving}
+        isSuperAdmin={isSuperAdmin}
+        activeBranchId={activeBranchId}
+        onSubmit={async (e) => {
+          if (e && typeof e.preventDefault === "function") {
+            e.preventDefault();
+          }
+          const ok = await handleCreateRecord(newRecord);
+          if (ok) handleCloseCreate();
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F8F9FB] dark:bg-slate-900 p-3 sm:p-4 lg:p-5 font-sans">
+    <RequestSettingsProvider module="warnings">
+    <div className="min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-sans">
       <DisciplinaryHeader
         canManage={canManage}
         canManageSettings={canManageWarningSettings}
@@ -123,7 +177,7 @@ export default function DisciplinaryPage() {
         canViewComplaints={canViewComplaints}
       />
 
-      <div className="bg-white border border-border rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
+      <section aria-label="Warning records" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         {/* Warning Filter Bar with Date Filters (Presets + Custom) */}
         <WarningFilterBar
           searchQuery={searchQuery}
@@ -138,6 +192,27 @@ export default function DisciplinaryPage() {
           setStartDate={setStartDate}
           endDate={endDate}
           setEndDate={setEndDate}
+          filterBranch={filterBranch}
+          setFilterBranch={setFilterBranch}
+          filterWorkLocation={filterWorkLocation}
+          setFilterWorkLocation={setFilterWorkLocation}
+          filterDivision={filterDivision}
+          setFilterDivision={setFilterDivision}
+          filterDept={filterDept}
+          setFilterDept={setFilterDept}
+          filterRole={filterRole}
+          setFilterRole={setFilterRole}
+          filterEmployeeType={filterEmployeeType}
+          setFilterEmployeeType={setFilterEmployeeType}
+          filterEmployeeLevel={filterEmployeeLevel}
+          setFilterEmployeeLevel={setFilterEmployeeLevel}
+          branches={branches}
+          workSites={workLocations}
+          divisions={divisions}
+          depts={departments}
+          positions={positions}
+          employeeTypes={employeeTypes}
+          employeeLevels={employeeLevels}
           onExportPDF={() => exportDisciplinaryPDF(filteredRecords)}
           onExportXLSX={() => void exportDisciplinaryXLSX(filteredRecords)}
         />
@@ -152,44 +227,19 @@ export default function DisciplinaryPage() {
         />
 
         {filteredRecords.length > 0 && (
-          <div className="pt-2">
-            <Pagination
-              totalCount={filteredRecords.length}
-              pageSize={pageSize}
-              setPageSize={setPageSize}
-              page={page}
-              setPage={setPage}
-              totalPages={totalPages}
-            />
-          </div>
+          <Pagination
+            totalCount={filteredRecords.length}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            page={page}
+            setPage={setPage}
+            totalPages={totalPages}
+            recordLabel="cases"
+            embedded
+          />
         )}
-      </div>
-
-      <WarningDetailModal
-        record={selectedRecord}
-        onClose={() => setSelectedRecord(null)}
-        onDelete={canManage ? handleDeleteRecord : undefined}
-      />
-
-      {showModal && (
-        <CreateEmployeeWarningForm
-          onBack={handleCloseCreate}
-          employees={employees}
-          branches={branches}
-          newRecord={newRecord}
-          setNewRecord={setNewRecord}
-          saving={saving}
-          isSuperAdmin={isSuperAdmin}
-          activeBranchId={activeBranchId}
-          onSubmit={async (e) => {
-            if (e && typeof e.preventDefault === "function") {
-              e.preventDefault();
-            }
-            const ok = await handleCreateRecord(newRecord);
-            if (ok) handleCloseCreate();
-          }}
-        />
-      )}
+      </section>
     </div>
+    </RequestSettingsProvider>
   );
 }

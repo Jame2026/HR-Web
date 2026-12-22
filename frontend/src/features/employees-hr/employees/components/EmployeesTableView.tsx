@@ -7,7 +7,9 @@ import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { DefaultAvatarSvg } from '@/components/DefaultAvatarSvg';
 import { useStorageImage } from '@/hooks/useStorageImage';
-import { memo, useMemo } from "react";
+import { memo, useContext, useMemo } from "react";
+import { badgeStyle, StatusPreferences, type Status as PreferenceStatus } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { Employee, AccountStatus, VisibleColumns, SortField, SortDirection, BiometricDeviceRef } from "../types";
 import { getJobStatusBadge } from "../constants";
 import { employeeDirectoryDisplay } from "../employeeDirectoryDisplay";
@@ -140,15 +142,25 @@ export const EmployeesTableView = memo(function EmployeesTableView({
 }: EmployeesTableViewProps) {
   const $ui = useAppUiText();
   const { t } = useTranslation();
+  const preferences = useContext(StatusPreferences);
 
   const columns = useMemo<Column<Employee>[]>(() => {
-    const renderSortHeader = (label: string, field: SortField) => (
+    const colStyle = (name: ColumnName) => columnStyle(preferences.columns?.[name]);
+    const colLabel = (name: ColumnName, fallback: string) => preferences.columns?.[name]?.label?.trim() || fallback;
+    const isHidden = (name: ColumnName) => name !== "Employee" && Boolean(preferences.hiddenColumns?.includes(name));
+    const withColStyle = (name: ColumnName, node: React.ReactNode) => {
+      const style = colStyle(name);
+      return style ? <div style={style}>{node}</div> : node;
+    };
+
+    const renderSortHeader = (label: string, field: SortField, name: ColumnName) => (
       <button
         type="button"
         onClick={() => onSort(field)}
+        style={colStyle(name)}
         className="inline-flex items-center gap-1.5 whitespace-nowrap rounded text-left align-middle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       >
-        <span>{label}</span>
+        <span>{colLabel(name, label)}</span>
         <AppIcon className={`ri-sort-line size-3.5 shrink-0 ${sortField === field ? 'text-primary' : 'text-muted-foreground/60'}`} />
       </button>
     );
@@ -156,144 +168,189 @@ export const EmployeesTableView = memo(function EmployeesTableView({
     const getAriaSort = (field: SortField): 'ascending' | 'descending' | 'none' =>
       sortField === field ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none';
 
-    return [
+    const allCols: Array<{ key?: ColumnName; col: Column<Employee> }> = [
     {
-      header: "No.",
-      className: "w-14 whitespace-nowrap text-center text-muted-foreground font-medium",
-      cell: (_, idx) => rowOffset + idx + 1,
-    },
-    {
-      header: renderSortHeader(t('employees.employee'), 'first_name'),
-      ariaSort: getAriaSort('first_name'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return <EmployeeAvatarCell employee={e} fullName={row.name} employeeCode={row.code} />;
+      key: "No.",
+      col: {
+        header: withColStyle("No.", colLabel("No.", "No.")),
+        className: "w-14 lg:w-[4%] whitespace-nowrap text-center text-muted-foreground font-medium",
+        cell: (_, idx) => withColStyle("No.", rowOffset + idx + 1),
       },
     },
     {
-      header: renderSortHeader(t('employees.position'), 'role'),
-      ariaSort: getAriaSort('role'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return (
-          <div>
-            <p className="font-medium text-foreground truncate">{row.position}</p>
-            <span className="inline-block mt-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-card">
-              {$ui(row.employmentType)}
-            </span>
-          </div>
-        );
+      key: "Employee",
+      col: {
+        header: renderSortHeader(t('employees.employee'), 'first_name', 'Employee'),
+        className: "lg:w-[17%] min-w-0",
+        ariaSort: getAriaSort('first_name'),
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Employee", <EmployeeAvatarCell employee={e} fullName={row.name} employeeCode={row.code} />);
+        },
       },
     },
     {
-      header: renderSortHeader(t('employees.division'), 'division'),
-      ariaSort: getAriaSort('division'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return <p className="font-medium text-foreground truncate text-xs">{row.division}</p>;
-      },
-    },
-    {
-      header: renderSortHeader(t('employees.department'), 'department'),
-      ariaSort: getAriaSort('department'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return (
-          <div>
-            <p className="font-medium text-foreground text-xs truncate">{row.department || "-"}</p>
-            {row.site ? (
-              <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] text-foreground font-mono">
-                <i className="ri-building-line text-[10px] text-muted-foreground" />
-                <span>{row.site}</span>
-              </span>
-            ) : null}
-          </div>
-        );
-      },
-    },
-    {
-      header: renderSortHeader(t('employees.joinDate'), 'join_date'),
-      ariaSort: getAriaSort('join_date'),
-      className: "whitespace-nowrap",
-      cell: (e) => employeeDirectoryDisplay(e, showSalary).joiningDate,
-    },
-    {
-      header: t('employees.contract'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return (
-          <div>
-            <p className="font-medium text-foreground truncate">{$ui(row.contractType)}</p>
-            <span className="text-[10px] text-muted-foreground whitespace-nowrap block">
-              {row.contractPeriod.startsWith('End: ')
-                ? $ui('End: {{date}}', { date: row.contractPeriod.slice(5) })
-                : $ui(row.contractPeriod)}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
-      header: t('employees.rate'),
-      cell: (e) => {
-        const row = employeeDirectoryDisplay(e, showSalary);
-        return (
-          <div>
-            <p className="font-mono text-foreground font-semibold text-xs">{row.rate}</p>
-            <div className="flex items-center gap-1 mt-1">
-              <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground leading-tight whitespace-nowrap">
-                {$ui(row.salaryFrequency)}
-              </span>
-              <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground leading-tight whitespace-nowrap">
-                {$ui(row.taxMethod)}
+      key: "Position",
+      col: {
+        header: renderSortHeader(t('employees.position'), 'role', 'Position'),
+        className: "lg:w-[14%] min-w-0",
+        ariaSort: getAriaSort('role'),
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Position", (
+            <div className="min-w-0">
+              <p className="font-medium text-foreground truncate">{row.position}</p>
+              <span className="inline-block mt-0.5 max-w-full truncate text-[11px] font-medium px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-card">
+                {$ui(row.employmentType)}
               </span>
             </div>
-          </div>
-        );
+          ));
+        },
       },
     },
     {
-      header: renderSortHeader(t('employees.status'), 'status'),
-      ariaSort: getAriaSort('status'),
-      cell: (e) => {
-        const statusBadge = getJobStatusBadge(e.status);
-        return (
-          <div className="flex flex-col gap-1 items-start">
-            <StatusBadge
-              status={mapEmployeeStatusTone(statusBadge.jobStatus)}
-              label={$ui(statusBadge.jobStatus)}
-              size="sm"
-            />
-            <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-sm border border-border whitespace-nowrap leading-tight bg-muted text-muted-foreground">
-              {t(`employees.status.${e.status}`, { defaultValue: statusBadge.lifecycleStatus })}
-            </span>
-          </div>
-        );
+      key: "Division",
+      col: {
+        header: renderSortHeader(t('employees.division'), 'division', 'Division'),
+        className: "lg:w-[10%] min-w-0",
+        ariaSort: getAriaSort('division'),
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Division", <p className="font-medium text-foreground truncate text-xs">{row.division}</p>);
+        },
       },
     },
     {
-      header: <span className="sr-only">{t('employees.actions')}</span>,
-      className: "text-center",
-      cell: (e) => (
-        <EmployeeActionDropdown
-          employee={e}
-          canManage={canManage}
-          onEdit={onEdit}
-          onChangeStatus={onChangeStatus}
-          onSetUpPhoneAccount={onSetUpPhoneAccount}
-          onDelete={onDelete}
-          onDisable={onDisable}
-          onDeactivate={onDeactivate}
-        />
-      ),
+      key: "Department",
+      col: {
+        header: renderSortHeader(t('employees.department'), 'department', 'Department'),
+        className: "lg:w-[13%] min-w-0",
+        ariaSort: getAriaSort('department'),
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Department", (
+            <div className="min-w-0">
+              <p className="font-medium text-foreground text-xs truncate">{row.department || "-"}</p>
+              {row.site ? (
+                <span className="inline-flex items-center gap-1 mt-0.5 max-w-full truncate px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] text-foreground font-mono">
+                  <i className="ri-building-line shrink-0 text-[10px] text-muted-foreground" />
+                  <span className="truncate">{row.site}</span>
+                </span>
+              ) : null}
+            </div>
+          ));
+        },
+      },
+    },
+    {
+      key: "Join Date",
+      col: {
+        header: renderSortHeader(t('employees.joinDate'), 'join_date', 'Join Date'),
+        ariaSort: getAriaSort('join_date'),
+        className: "lg:w-[9%] whitespace-nowrap",
+        cell: (e) => withColStyle("Join Date", employeeDirectoryDisplay(e, showSalary).joiningDate),
+      },
+    },
+    {
+      key: "Contract",
+      col: {
+        header: withColStyle("Contract", colLabel("Contract", t('employees.contract'))),
+        className: "lg:w-[9%] min-w-0",
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Contract", (
+            <div className="min-w-0">
+              <p className="font-medium text-foreground truncate">{$ui(row.contractType)}</p>
+              <span className="text-[10px] text-muted-foreground truncate block">
+                {row.contractPeriod.startsWith('End: ')
+                  ? $ui('End: {{date}}', { date: row.contractPeriod.slice(5) })
+                  : $ui(row.contractPeriod)}
+              </span>
+            </div>
+          ));
+        },
+      },
+    },
+    {
+      key: "Rate",
+      col: {
+        header: withColStyle("Rate", colLabel("Rate", t('employees.rate'))),
+        className: "lg:w-[9%] min-w-0",
+        cell: (e) => {
+          const row = employeeDirectoryDisplay(e, showSalary);
+          return withColStyle("Rate", (
+            <div className="min-w-0">
+              <p className="font-mono text-foreground font-semibold text-xs truncate">{row.rate}</p>
+              <div className="flex flex-wrap items-center gap-1 mt-1">
+                <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground leading-tight whitespace-nowrap">
+                  {$ui(row.salaryFrequency)}
+                </span>
+                <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground leading-tight whitespace-nowrap">
+                  {$ui(row.taxMethod)}
+                </span>
+              </div>
+            </div>
+          ));
+        },
+      },
+    },
+    {
+      key: "Status",
+      col: {
+        header: renderSortHeader(t('employees.status'), 'status', 'Status'),
+        className: "lg:w-[11%] min-w-0",
+        ariaSort: getAriaSort('status'),
+        cell: (e) => {
+          const statusBadge = getJobStatusBadge(e.status);
+          const prefKey = statusBadge.jobStatus as PreferenceStatus;
+          const customStyle = badgeStyle(preferences[prefKey]);
+          const label = preferences.labels?.[prefKey] || $ui(statusBadge.jobStatus);
+          return withColStyle("Status", (
+            <div className="flex flex-col gap-1 items-start">
+              {customStyle ? (
+                <span className="inline-block py-1 text-xs font-medium" style={customStyle}>{label}</span>
+              ) : (
+                <StatusBadge
+                  status={mapEmployeeStatusTone(statusBadge.jobStatus)}
+                  label={label}
+                  size="sm"
+                />
+              )}
+              <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-sm border border-border whitespace-nowrap leading-tight bg-muted text-muted-foreground">
+                {t(`employees.status.${e.status}`, { defaultValue: statusBadge.lifecycleStatus })}
+              </span>
+            </div>
+          ));
+        },
+      },
+    },
+    {
+      col: {
+        header: <span className="sr-only">{t('employees.actions')}</span>,
+        className: "w-10 lg:w-[4%] text-center",
+        cell: (e) => (
+          <EmployeeActionDropdown
+            employee={e}
+            canManage={canManage}
+            onEdit={onEdit}
+            onChangeStatus={onChangeStatus}
+            onSetUpPhoneAccount={onSetUpPhoneAccount}
+            onDelete={onDelete}
+            onDisable={onDisable}
+            onDeactivate={onDeactivate}
+          />
+        ),
+      },
     },
   ];
+    return allCols.filter((item) => !item.key || !isHidden(item.key)).map((item) => item.col);
   }, [
     rowOffset,
     sortField,
     sortDirection,
     showSalary,
     canManage,
+    preferences,
     t,
     $ui,
     onSort,
@@ -314,6 +371,7 @@ export const EmployeesTableView = memo(function EmployeesTableView({
         data={employees}
         stickyHeader
         frameless
+        fitScreen
         maxHeight="65vh"
         mobileCard={(e) => {
           const row = employeeDirectoryDisplay(e, showSalary);
@@ -338,11 +396,20 @@ export const EmployeesTableView = memo(function EmployeesTableView({
                   <p className="font-medium text-foreground truncate">{row.position}</p>
                   <p className="text-muted-foreground truncate">{row.department || row.division}</p>
                 </div>
-                <StatusBadge
-                  status={mapEmployeeStatusTone(statusBadge.jobStatus)}
-                  label={$ui(statusBadge.jobStatus)}
-                  size="sm"
-                />
+                {(() => {
+                  const prefKey = statusBadge.jobStatus as PreferenceStatus;
+                  const customStyle = badgeStyle(preferences[prefKey]);
+                  const label = preferences.labels?.[prefKey] || $ui(statusBadge.jobStatus);
+                  return customStyle ? (
+                    <span className="inline-block py-1 text-xs font-medium" style={customStyle}>{label}</span>
+                  ) : (
+                    <StatusBadge
+                      status={mapEmployeeStatusTone(statusBadge.jobStatus)}
+                      label={label}
+                      size="sm"
+                    />
+                  );
+                })()}
               </div>
             </div>
           );

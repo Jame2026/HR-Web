@@ -152,7 +152,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       style={{ cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
-      <td style={columnStyle(columns?.["No."])} className="py-4 px-2 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-2 sm:text-left sm:font-bold">
+      <td style={columnStyle(columns?.["No."])} className="py-4 px-3 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-3 sm:font-bold">
         {index + 1}
       </td>
 

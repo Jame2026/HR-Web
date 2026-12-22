@@ -1,7 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { memo, useCallback, useLayoutEffect, useId, useRef } from "react";
-import { createPortal } from "react-dom";
-import ScrollToTopButton from "@/components/ScrollToTopButton";
+import React, { memo, useCallback, useEffect, useId, useRef } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import type { Employee, NewRecord, Branch } from "../types";
@@ -39,8 +37,6 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
   const titleId = useId();
   const warningTypeId = useId();
   const warningDateId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const formScrollRef = useRef<HTMLFormElement>(null);
   const { options: warningTypeOptions } = useWarningTypeOptions();
 
   const savingRef = useRef(saving);
@@ -48,25 +44,14 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
 
-  useLayoutEffect(() => {
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousPaddingRight = body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-
-    body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
-
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !savingRef.current) onBackRef.current();
     };
     document.addEventListener("keydown", handleKeyDown);
-    requestAnimationFrame(() => dialogRef.current?.focus());
-
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPaddingRight;
     };
   }, []);
 
@@ -77,36 +62,24 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
     [setNewRecord]
   );
 
-  const modalContent = (
-    <>
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
-      />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
-      >
-        <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white">
-          <h1 id={titleId} className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
-            {newRecord.id ? $ui("Edit Employee Warning") : $ui("Create Employee Warning")}
-          </h1>
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
-          >
-            <i className="ri-arrow-left-s-line text-sm" />
-            <span>{$ui("Back")}</span>
-          </button>
-        </div>
+  return (
+    <div className="change-status-form min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-display text-xs">
+      <div className="flex min-w-0 items-center justify-between gap-4 pt-1 pb-4">
+        <h1 id={titleId} className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate">
+          {newRecord.id ? $ui("Edit Employee Warning") : $ui("Create Employee Warning")}
+        </h1>
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-lg border border-border bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
+        >
+          <i className="ri-arrow-left-line text-sm" />
+          <span>{$ui("Back")}</span>
+        </button>
+      </div>
 
-        <form ref={formScrollRef} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 sm:px-4 sm:py-4 lg:px-5">
-          <div className="w-full space-y-4">
+      <form onSubmit={onSubmit} className="w-full space-y-4">
+        <div className="w-full space-y-4">
             {/* 1. EMPLOYEE INFO */}
             <WarningEmployeeField
               employees={employees}
@@ -169,21 +142,21 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
             />
 
             {/* Footer Actions */}
-            <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+            <div className="pt-3 border-t border-border flex flex-wrap items-center gap-2">
               <Button
                 type="submit"
-                size="lg"
+                size="sm"
                 disabled={saving}
-                className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
+                className="px-4 text-xs font-semibold shadow-sm"
               >
                 {saving ? (
                   <>
-                    <i className="ri-loader-4-line animate-spin text-base" />
+                    <i className="ri-loader-4-line animate-spin text-sm" />
                     <span>{$ui("Saving...")}</span>
                   </>
                 ) : (
                   <>
-                    <i className="ri-save-line text-base" />
+                    <i className="ri-save-line text-sm" />
                     <span>{$ui("Save")}</span>
                   </>
                 )}
@@ -191,21 +164,17 @@ export const CreateEmployeeWarningForm = memo(function CreateEmployeeWarningForm
               <Button
                 type="button"
                 variant="outline"
-                size="lg"
+                size="sm"
                 onClick={onBack}
                 disabled={saving}
-                className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="px-4 text-xs font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                <i className="ri-close-line text-base" />
+                <i className="ri-close-line text-sm" />
                 <span>{$ui("Discard")}</span>
               </Button>
             </div>
           </div>
-        </form>
-        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
-      </div>
-    </>
+      </form>
+    </div>
   );
-
-  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 });

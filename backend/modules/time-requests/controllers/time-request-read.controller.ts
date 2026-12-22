@@ -1,7 +1,6 @@
 import type { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
-import { getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canFileForEmployee } from '../../../services/request-access-policy.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { employeeDisplayName } from '../../approval-flows/repositories/approval-account-lookup.js';
@@ -11,7 +10,7 @@ import { canReadRequests } from '../../approval-flows/services/request-access.js
 import { attachLeaveToRecords, loadHolidayDates } from '../../attendance/services/attendance-leave-calendar.js';
 import { loadAttendanceDay } from '../../attendance/services/self-attendance-context.js';
 import { adjustmentSchedule } from '../services/time-request-calculation.js';
-import { approvalApproverNames, canViewApproval, include, listFilters, listScope, serialize } from '../services/time-request-shared.js';
+import { approvalApproverNames, canViewApproval, getTimeRequestAccess, include, listFilters, listScope, serialize } from '../services/time-request-shared.js';
 import { legacyTimeRequestVoids } from '../services/time-request-voids.js';
 
 const creationMetadata = z.object({
@@ -106,7 +105,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
     try {
       const input = listFilters.safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid time-request filters');
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       const extended = await canReadRequests(prisma, 'time_request', access.employeeId);
       const scope = extended ? {} : await listScope(access, req.user!.id);
       const where = buildListWhere(scope, input.data, access.global);
@@ -153,7 +152,7 @@ export function registerTimeRequestReadRoutes(router: Router) {
       const input = z.object({ employeeId: z.uuid(), date: z.iso.date() }).safeParse(req.query);
       if (!input.success) throw new ValidationError('Invalid schedule filters');
       const { employeeId, date } = input.data;
-      const access = await getRequestAccess(req, 'attendance');
+      const access = await getTimeRequestAccess(req);
       const employee = await prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
       if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Schedule access denied');

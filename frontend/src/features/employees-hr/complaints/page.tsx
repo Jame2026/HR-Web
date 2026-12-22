@@ -5,6 +5,7 @@ import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import { WarningFileViewerModal } from "@/features/employees-hr/warnings/components/WarningFileViewerModal";
 
 import { useComplaintsData } from "./hooks/useComplaintsData";
@@ -41,6 +42,14 @@ export default function ComplaintsPage() {
     setStartDate,
     endDate,
     setEndDate,
+    filterBranch, setFilterBranch,
+    filterWorkLocation, setFilterWorkLocation,
+    filterDivision, setFilterDivision,
+    filterDept, setFilterDept,
+    filterRole, setFilterRole,
+    filterEmployeeType, setFilterEmployeeType,
+    filterEmployeeLevel, setFilterEmployeeLevel,
+    branches: filterBranches, workLocations, departments, divisions, positions, employeeTypes, employeeLevels,
     loadData,
   } = useComplaintsData();
 
@@ -137,44 +146,82 @@ export default function ComplaintsPage() {
     );
   }
 
+  if (selectedRecord) {
+    return (
+      <>
+        <ComplaintDetailModal
+          item={selectedRecord}
+          onClose={() => setSelectedRecord(null)}
+          onEdit={(rec) => { setSelectedRecord(null); handleEdit(rec); }}
+          onDelete={handleDelete}
+          onUpdateStatus={updateStatus}
+          onPreviewAttachment={(url, name) => setPreviewDoc({ url, name })}
+        />
+        {previewDoc && (
+          <WarningFileViewerModal
+            url={previewDoc.url}
+            fileName={previewDoc.name}
+            onClose={() => setPreviewDoc(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
+    <RequestSettingsProvider module="complaints">
     <div className="min-h-screen bg-white p-3 sm:p-4 lg:p-5 font-sans">
       <ComplaintHeader onNew={handleOpenNew} />
 
-      <ComplaintFilterBar
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        filterStatus={filterStatus}
-        setFilterStatus={setFilterStatus}
-        filterDateOption={filterDateOption}
-        setFilterDateOption={setFilterDateOption}
-        startDate={startDate}
-        setStartDate={setStartDate}
-        endDate={endDate}
-        setEndDate={setEndDate}
+      <section aria-label={appUiText("Complaints & Suggestions")} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <ComplaintFilterBar
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          filterStatus={filterStatus}
+          setFilterStatus={setFilterStatus}
+          filterDateOption={filterDateOption}
+          setFilterDateOption={setFilterDateOption}
+          startDate={startDate}
+          setStartDate={setStartDate}
+          endDate={endDate}
+          setEndDate={setEndDate}
+          filterBranch={filterBranch}
+          setFilterBranch={setFilterBranch}
+          filterWorkLocation={filterWorkLocation}
+          setFilterWorkLocation={setFilterWorkLocation}
+          filterDivision={filterDivision}
+          setFilterDivision={setFilterDivision}
+          filterDept={filterDept}
+          setFilterDept={setFilterDept}
+          filterRole={filterRole}
+          setFilterRole={setFilterRole}
+          filterEmployeeType={filterEmployeeType}
+          setFilterEmployeeType={setFilterEmployeeType}
+          filterEmployeeLevel={filterEmployeeLevel}
+          setFilterEmployeeLevel={setFilterEmployeeLevel}
+          branches={filterBranches}
+          workSites={workLocations}
+          divisions={divisions}
+          depts={departments}
+          positions={positions}
+          employeeTypes={employeeTypes}
+          employeeLevels={employeeLevels}
+          onExportXLSX={() => exportComplaintXLSX(filtered)}
+          onExportPDF={() => exportComplaintsPDF(filtered)}
+        />
 
-        onExportXLSX={() => exportComplaintXLSX(filtered)}
-        onExportPDF={() => exportComplaintsPDF(filtered)}
-      />
-
-      <ComplaintTable
-        records={filtered}
-        loading={loading}
-        onSelect={setSelectedRecord}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onUpdateStatus={updateStatus}
-        onPreviewAttachment={(url, name) => setPreviewDoc({ url, name })}
-      />
-
-      <ComplaintDetailModal
-        item={selectedRecord}
-        onClose={() => setSelectedRecord(null)}
-        onEdit={(rec) => { setSelectedRecord(null); handleEdit(rec); }}
-        onDelete={handleDelete}
-        onUpdateStatus={updateStatus}
-        onPreviewAttachment={(url, name) => setPreviewDoc({ url, name })}
-      />
+        <div className="overflow-hidden bg-card">
+          <ComplaintTable
+            records={filtered}
+            loading={loading}
+            onSelect={setSelectedRecord}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onUpdateStatus={updateStatus}
+            onPreviewAttachment={(url, name) => setPreviewDoc({ url, name })}
+          />
+        </div>
+      </section>
 
       {previewDoc && (
         <WarningFileViewerModal
@@ -184,5 +231,6 @@ export default function ComplaintsPage() {
         />
       )}
     </div>
+    </RequestSettingsProvider>
   );
 }

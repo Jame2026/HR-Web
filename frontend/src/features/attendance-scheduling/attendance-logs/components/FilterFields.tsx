@@ -1,7 +1,6 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { controlHeights, controlStyle, corners, filterFields, textSizes, type FilterStyle, type RequestModule } from "./recordAppearance";
-import { filterCategories } from "./recordVisibility";
 import { MonthlyFilterPreview } from "../../monthly-schedule/MonthlyFilterPreview";
 
 const palette = [
@@ -11,33 +10,6 @@ const palette = [
 const sizeNames = ["Extra small", "Small", "Medium", "Large", "Extra large", "Largest"];
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 const choice = "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border px-1 text-xs font-medium transition-colors hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary";
-
-function LabelField({ label, original, value, change }: Readonly<{
-  label: string;
-  original: string;
-  value?: string;
-  change: (value: string) => void;
-}>) {
-  const ui = useUiText();
-  const id = useId();
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
-      <div className="relative mt-1.5">
-        <input id={id} maxLength={40} placeholder={original} value={value ?? ""}
-          className={`h-11 w-full rounded-lg border border-input bg-background pl-3 pr-10 text-sm placeholder:text-muted-foreground ${focus}`}
-          onChange={event => change(event.target.value)} />
-        {value && (
-          <button type="button" aria-label={`${ui("Reset")} ${label}`} title={ui("Reset")}
-            className={`absolute inset-y-1 right-1 w-9 rounded-md text-muted-foreground hover:bg-muted ${focus}`}
-            onClick={() => change("")}>
-            <i className="ri-arrow-go-back-line" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function ChoiceGroup({ title, changed, reset, children }: Readonly<{
   title: string;
@@ -155,37 +127,7 @@ export function FilterFields({ value = {}, change, module, searchHint = "Search 
         </div>
         )}
       </section>
-      <div className="grid min-w-0 gap-6 p-4 sm:p-6 lg:grid-cols-2 lg:gap-8">
-        <section className="min-w-0 border-b pb-6 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-8">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <i className="ri-text text-primary" aria-hidden="true" />{ui("Text and labels")}
-          </h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">{ui("Leave a box empty to use the original wording.")}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <LabelField label={ui("Search hint")} original={ui(searchHint)} value={value.placeholder}
-                change={placeholder => change({ ...value, placeholder })} />
-            </div>
-            {fields.map(({ key, name, placeholder }) => (
-              <LabelField key={key} label={ui(name)} original={ui(placeholder)} value={value[key]}
-                change={text => change({ ...value, [key]: text })} />
-            ))}
-          </div>
-          {fields.some(field => field.name === "Filters") && (
-            <details className="group mt-5 rounded-lg border">
-              <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted ${focus}`}>
-                {ui("Employee Filters")}
-                <i className="ri-arrow-down-s-line text-lg group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="grid gap-3 border-t p-3 sm:grid-cols-2">
-                {filterCategories.map(({ id, label }) => (
-                  <LabelField key={id} label={ui(label)} original={ui(label)} value={value.categoryLabels?.[id]}
-                    change={text => change({ ...value, categoryLabels: { ...value.categoryLabels, [id]: text } })} />
-                ))}
-              </div>
-            </details>
-          )}
-        </section>
+      <div className="min-w-0 p-4 sm:p-6">
         <Appearance value={value} change={change} />
       </div>
     </div>

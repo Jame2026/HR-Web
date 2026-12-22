@@ -14,7 +14,7 @@ export const ComplaintDetailBody = memo(function ComplaintDetailBody({
   onPreviewAttachment,
 }: ComplaintDetailBodyProps) {
   return (
-    <div className="overflow-y-auto overflow-x-hidden p-5 space-y-4 flex-1 text-xs font-sans min-h-0 bg-[#f8fafc]/50">
+    <div className="p-6 space-y-5 text-sm font-sans bg-card">
       {/* Top 5 Metric Cards */}
       <ComplaintDetailMetrics item={item} />
 

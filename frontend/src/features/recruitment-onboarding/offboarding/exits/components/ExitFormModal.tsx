@@ -1,7 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useLayoutEffect, memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
-import ScrollToTopButton from "@/components/ScrollToTopButton";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/shared/components/ui/button";
 import type { EmployeeExit, ExitFormState } from "../types";
 import { useExitEmployeeSearch } from "../hooks/useExitEmployeeSearch";
@@ -41,8 +39,6 @@ export const ExitFormModal = memo(function ExitFormModal({
   const $ui = useAppUiText();
   const { results, searching, search } = useExitEmployeeSearch();
   const { exitTypes, reasonTypes, refreshOptions } = useExitFormOptions();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const formScrollRef = useRef<HTMLFormElement>(null);
 
   const handleChange = useCallback((field: keyof ExitFormState, value: any) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -59,34 +55,18 @@ export const ExitFormModal = memo(function ExitFormModal({
     }
   }, [isOpen, search, refreshOptions]);
 
-  // The form state lives in the page, so each keystroke re-renders with a new onClose.
-  // Reading both through refs keeps the effect below from stealing input focus.
   const savingRef = useRef(saving); savingRef.current = saving;
   const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
 
-  // A layout effect locks the page before the panel's first paint, so the page behind
-  // never gets a frame where it is still scrollable while the panel is already drawn.
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!isOpen) return;
-
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousPaddingRight = body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-
-    body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
-
+    window.scrollTo({ top: 0 });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !savingRef.current) onCloseRef.current();
     };
     document.addEventListener("keydown", handleKeyDown);
-    requestAnimationFrame(() => dialogRef.current?.focus());
-
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPaddingRight;
     };
   }, [isOpen]);
 
@@ -118,47 +98,25 @@ export const ExitFormModal = memo(function ExitFormModal({
   // when the employee is no longer listed in the directory.
   const summaryEmployee = selectedEmp ?? editing?.employees ?? null;
 
-  const businessUnit = selectedEmp?.branches?.name || editing?.employees?.branches?.name;
-
-  const modalContent = (
-    <>
-      {/* Covers the whole screen, so the top bar and sidebar do not show behind the form. */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 z-[45] bg-white md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
-      />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
-        tabIndex={-1}
-        className="change-status-form fixed inset-0 z-[60] flex flex-col overflow-hidden bg-white font-display text-xs outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
-      >
-      <div className="flex min-w-0 items-center justify-between gap-4 px-6 sm:px-8 py-2.5 border-b border-border bg-white overflow-hidden">
+  return (
+    <div className="change-status-form min-h-screen bg-white dark:bg-background p-3 sm:p-4 lg:p-5 font-display text-xs">
+      <div className="flex min-w-0 items-center justify-between gap-4 pt-1 pb-4">
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate">
             {editing ? $ui("Edit Exit Requirement Form") : $ui("Exit Requirement Form")}
           </h1>
-          <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
-            {$ui("Business Unit:")} <span className="text-primary font-bold">{businessUnit || $ui("All Business Units")}</span>
-          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-input bg-muted hover:bg-slate-200 text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
+          className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-lg border border-border bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors cursor-pointer shrink-0"
         >
-          <i className="ri-arrow-left-s-line text-sm" />
+          <i className="ri-arrow-left-line text-sm" />
           <span>{$ui("Back")}</span>
         </button>
       </div>
 
-      <form
-        ref={formScrollRef}
-        onSubmit={onSubmit}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 sm:px-4 sm:py-4 lg:px-5"
-      >
+      <form onSubmit={onSubmit} className="w-full space-y-4">
         <div className="w-full space-y-4">
           <ExitEmployeeSection
             form={form}
@@ -179,34 +137,30 @@ export const ExitFormModal = memo(function ExitFormModal({
           <ExitAttachmentSection form={form} onChange={handleChange} onUploadDocument={onUploadDocument} />
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-3">
+          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-2">
             <Button
               type="submit"
-              size="lg"
+              size="sm"
               disabled={saving || !form.employee_id}
-              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm"
+              className="px-4 text-xs font-semibold shadow-sm"
             >
               {saving ? (
                 <>
-                  <i className="ri-loader-4-line animate-spin text-base" />
+                  <i className="ri-loader-4-line animate-spin text-sm" />
                   <span>{$ui("Saving...")}</span>
                 </>
               ) : (
-                <>
-                  <i className="ri-check-line text-base" />
-                  <span>{editing ? $ui("Save Changes") : $ui("Submit Exit Form")}</span>
-                </>
+                <span>{$ui("Save")}</span>
               )}
             </Button>
             <Button
               type="button"
               variant="outline"
-              size="lg"
+              size="sm"
               onClick={onClose}
               disabled={saving}
-              className="min-w-[12.5rem] px-6 text-sm font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+              className="px-4 text-xs font-semibold shadow-sm bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
-              <i className="ri-close-line text-base" />
               <span>{$ui("Cancel")}</span>
             </Button>
             <p className="text-[11px] text-muted-foreground sm:ml-auto">
@@ -214,11 +168,7 @@ export const ExitFormModal = memo(function ExitFormModal({
             </p>
           </div>
         </div>
-        </form>
-        <ScrollToTopButton scrollContainerRef={formScrollRef} position="absolute" />
-      </div>
-    </>
+      </form>
+    </div>
   );
-
-  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 });

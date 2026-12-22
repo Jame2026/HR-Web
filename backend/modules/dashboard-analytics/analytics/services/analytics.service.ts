@@ -24,29 +24,38 @@ export class AnalyticsService {
 
   async getAttendanceReportRows(filters: AttendanceReportFilters) {
     const { branchId, dateFrom, dateTo, recordStatus = 'all' } = filters;
-    const rows = await prisma.attendance_records.findMany({
-      where: {
-        ...(branchId ? { employees: { branch_id: branchId } } : {}),
-        ...(dateFrom || dateTo ? { date: {
-          ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
-          ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
-        } } : {}),
-        ...deletedStatusFilter(recordStatus),
-      },
-      select: {
-        id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
-        status: true, late_minutes: true, notes: true, deleted_at: true, deleted_by: true,
-        employees: { select: { first_name: true, last_name: true, employee_code: true, department: true, role: true, branches: { select: { name: true } } } },
-      },
-      orderBy: [{ date: 'desc' }, { id: 'asc' }],
-      take: 10000,
-    });
-    return rows.map((row) => ({
+    const [rows, devices] = await Promise.all([
+      prisma.attendance_records.findMany({
+        where: {
+          ...(branchId ? { employees: { branch_id: branchId } } : {}),
+          ...(dateFrom || dateTo ? { date: {
+            ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
+            ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
+          } } : {}),
+          ...deletedStatusFilter(recordStatus),
+        },
+        select: {
+          id: true, employee_id: true, date: true, clock_in: true, clock_out: true,
+          status: true, late_minutes: true, notes: true, deleted_at: true, deleted_by: true,
+          employees: { select: { first_name: true, last_name: true, employee_code: true, division: true, department: true, role: true, branches: { select: { name: true } } } },
+          biometric_raw_logs: { select: { device_serial: true } },
+        },
+        orderBy: [{ date: 'desc' }, { id: 'asc' }],
+        take: 10000,
+      }),
+      prisma.biometric_devices.findMany({
+        where: branchId ? { OR: [{ branch_id: branchId }, { branch_id: null }] } : undefined,
+        select: { device_serial: true, device_name: true },
+      }),
+    ]);
+    const deviceNames = new Map(devices.map((d) => [d.device_serial, d.device_name || d.device_serial]));
+    return rows.map(({ biometric_raw_logs, ...row }) => ({
       ...row,
       date: row.date.toISOString().slice(0, 10),
       clock_in: row.clock_in?.toISOString().slice(11, 19) ?? null,
       clock_out: row.clock_out?.toISOString().slice(11, 19) ?? null,
       deleted_at: row.deleted_at?.toISOString() ?? null,
+      devices: Array.from(new Set(biometric_raw_logs.map((log) => deviceNames.get(log.device_serial) || log.device_serial).filter(Boolean))),
     }));
   }
 

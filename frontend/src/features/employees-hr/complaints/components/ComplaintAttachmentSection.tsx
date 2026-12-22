@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { memo, useRef, useState } from "react";
 import type { ComplaintFormState } from "../types";
+import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { WarningFileViewerModal } from "@/features/employees-hr/warnings/components/WarningFileViewerModal";
 
 interface ComplaintAttachmentSectionProps {
@@ -42,13 +43,11 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
   };
 
   return (
-    <div className="pt-2">
-      <div className="text-sm font-bold text-primary uppercase tracking-wide">{$ui("ATTACHMENT INFO")}</div>
-      <div className="border-b border-border mt-2 mb-6" />
+    <div className="bg-white dark:bg-card rounded-2xl border border-slate-200/80 dark:border-border p-6 shadow-xs">
+      <h3 className="text-sm font-bold text-[#0284c7] uppercase tracking-wider mb-5">{$ui("ATTACHMENT INFO")}</h3>
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-        <label className="sm:w-52 text-xs font-semibold text-foreground sm:text-right">{$ui("Attachment")}</label>
-        <div className="flex-1 max-w-2xl">
+      <FieldRow label="Attachment">
+        <div>
           <input
             type="file"
             ref={fileInputRef}
@@ -70,25 +69,25 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
             onDragLeave={() => setDragOver(false)}
             onDrop={handleFileDrop}
             onClick={() => !uploading && fileInputRef.current?.click()}
-            className={`border border-dashed rounded px-4 py-2.5 text-xs cursor-pointer transition-colors flex items-center justify-center gap-2 ${
+            className={`border border-dashed rounded-[6px] p-4 text-sm cursor-pointer transition-colors flex items-center justify-center gap-2 ${
               dragOver
-                ? "border-primary bg-muted"
-                : "border-input hover:border-slate-400 bg-white"
+                ? "border-sky-500 bg-sky-50/40 dark:bg-sky-950/20"
+                : "border-slate-300 dark:border-border hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50 dark:bg-muted/40"
             }`}
           >
             {uploading ? (
               <div className="flex items-center gap-2 text-muted-foreground font-medium">
-                <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                 <span>{$ui("Uploading to AWS S3...")}</span>
               </div>
             ) : (
               <>
-                <i className="ri-upload-cloud-line text-sm text-muted-foreground" />
-                <span className="text-foreground">{$ui("Drop file here or")}</span>
-                <span className="text-primary font-semibold hover:underline">{$ui("Browse")}</span>
+                <i className="ri-upload-cloud-2-line text-base text-muted-foreground" />
+                <span className="text-muted-foreground">{$ui("Drop file here or")}</span>
+                <span className="text-sky-600 dark:text-sky-400 font-medium hover:underline">{$ui("Browse")}</span>
 
                 {form.attachment_url && (
-                  <span className="ml-2 font-semibold text-foreground flex items-center gap-1.5">
+                  <span className="ml-2 font-medium text-foreground flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -116,7 +115,7 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
                       className="text-rose-500 hover:text-rose-700 p-0.5"
                       title={$ui("Remove attachment")}
                     >
-                      <i className="ri-close-line text-xs" />
+                      <i className="ri-close-line text-sm" />
                     </button>
                   </span>
                 )}
@@ -124,7 +123,7 @@ export const ComplaintAttachmentSection = memo(function ComplaintAttachmentSecti
             )}
           </div>
         </div>
-      </div>
+      </FieldRow>
 
       {previewState && (
         <WarningFileViewerModal

@@ -12,10 +12,21 @@ const samples: Record<ColumnName, string> = {
   Color: "Blue", "Total Hours": "8", Title: "Weekdays", "Schedule Template Info": "AM AM AM AM AM OFF OFF",
   "Day Off/Weekend": "2", "Working Days": "5", "Total Employee": "12",
   "No.": "01", Date: "18/12/2026", Employee: "Alex Chan", Position: "Designer", Division: "Operations",
-  Department: "Marketing", Schedules: "09:00 AM - 06:00 PM", "Clock In-Out": "08:58 → 18:00", Status: "Pending",
+  Department: "Marketing", "Join Date": "01/03/2024", Contract: "Permanent", Rate: "$850.00",
+  "Effective date": "01/12/2026", "Status Type": "Promote", "Employee Code": "168", "Employee Name": "Alex Chan",
+  "Business Unit": "UNI", Site: "UNI Building", "Contract Type": "2-YEAR FDC",
+  Schedules: "09:00 AM - 06:00 PM", "Clock In-Out": "08:58 → 18:00", Status: "Pending",
   "Overtime Type": "Normal Overtime", "Time In": "17:00", "Time Out": "19:00", Hours: "2", Reason: "Site visit",
   "Adjustment Date": "18/12/2026", "Requested Time": "09:00 – 18:00", Remark: "Updated schedule",
   "Leave Type": "Annual Leave", "Mission Type": "Official Mission", Subject: "Site inspection",
+  "Exit Type": "Resignation", "Pay Info": "—",
+  "Warning Type": "First Written Warning", "Warning Date": "18/12/2026",
+  "Description of Violation": "Repeated late arrival", "Employee Promise": "Will follow schedule",
+  "Filing Date": "18/12/2026", "Filed by": "Alex Chan",
+  "Complaint/Suggestion To": "HR Department", Comment: "Under review",
+  BU: "PINEX AGRO CO., LTD", "Device Name": "MB460 Plus", Brand: "ZK",
+  Description: "ZKTeco K40 / SilkBio", "Last Synchronized": "21/12/2026 1:40:27 PM",
+  "Site Name": "UNI Holding", "Location Name": "UNI Building",
 };
 
 function SelectField({ label, value, options, change }: Readonly<{

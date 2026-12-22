@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo, useContext, useState } from "react";
+import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { columnStyle, type ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { ComplaintSuggestion, ComplaintStatus } from "../types";
 import { ComplaintTableRow } from "./ComplaintTableRow";
 
@@ -23,6 +25,11 @@ export const ComplaintTable = memo(function ComplaintTable({
   onPreviewAttachment,
 }: ComplaintTableProps) {
   const $ui = useAppUiText();
+  const { columns, hiddenColumns } = useContext(StatusPreferences);
+  const showColumn = (name: ColumnName) => !hiddenColumns?.includes(name);
+  const heading = (name: ColumnName, fallback: string = name) => (
+    <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
+  );
   const [sortField, setSortField] = useState<"entry_date" | "target_to" | null>("entry_date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
@@ -45,40 +52,40 @@ export const ComplaintTable = memo(function ComplaintTable({
   });
 
   return (
-    <div className="bg-white border-t border-border mt-2 min-h-[180px]">
+    <div className="bg-card min-h-[180px]">
       <div className="overflow-x-auto">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-white border-b border-border text-foreground font-semibold text-[11.5px]">
+        <table className="w-full text-sm text-left border-collapse">
+          <thead className="bg-muted border-b border-border text-foreground font-semibold whitespace-nowrap">
             <tr>
-              <th className="py-2.5 px-3 w-12 font-semibold">{$ui("No.")}</th>
-              <th
+              {showColumn("No.") && <th className="py-3.5 px-3 w-12 text-center text-muted-foreground font-medium">{heading("No.")}</th>}
+              {showColumn("Filing Date") && <th
                 onClick={() => handleSort("entry_date")}
-                className="py-2.5 px-3 min-w-[110px] font-semibold cursor-pointer hover:text-primary select-none"
+                className="py-3.5 px-4 min-w-[120px] font-semibold cursor-pointer hover:text-primary select-none"
               >
                 <div className="flex items-center gap-1">
-                  <span>{$ui("Filing Date")}</span>
+                  {heading("Filing Date")}
                   <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
-              </th>
-              <th className="py-2.5 px-3 min-w-[140px] font-semibold">{$ui("Filed by")}</th>
-              <th className="py-2.5 px-3 min-w-[180px] font-semibold">{$ui("Subject")}</th>
-              <th
+              </th>}
+              {showColumn("Filed by") && <th className="py-3.5 px-4 min-w-[150px] font-semibold">{heading("Filed by")}</th>}
+              {showColumn("Subject") && <th className="py-3.5 px-4 min-w-[200px] font-semibold">{heading("Subject")}</th>}
+              {showColumn("Complaint/Suggestion To") && <th
                 onClick={() => handleSort("target_to")}
-                className="py-2.5 px-3 min-w-[180px] font-semibold cursor-pointer hover:text-primary select-none"
+                className="py-3.5 px-4 min-w-[190px] font-semibold cursor-pointer hover:text-primary select-none"
               >
                 <div className="flex items-center gap-1">
-                  <span>{$ui("Complaint/Suggestion To")}</span>
+                  {heading("Complaint/Suggestion To")}
                   <i className="ri-arrow-up-down-line text-muted-foreground text-xs" />
                 </div>
-              </th>
-              <th className="py-2.5 px-3 min-w-[100px] font-semibold">{$ui("Status")}</th>
-              <th className="py-2.5 px-3 min-w-[150px] font-semibold">{$ui("Comment")}</th>
-              <th className="py-2.5 px-3 w-12 text-center select-none">
-                <i className="ri-settings-3-line text-muted-foreground text-sm" />
+              </th>}
+              {showColumn("Status") && <th className="py-3.5 px-4 min-w-[120px] font-semibold">{heading("Status")}</th>}
+              {showColumn("Comment") && <th className="py-3.5 px-4 min-w-[160px] font-semibold">{heading("Comment")}</th>}
+              <th className="py-3.5 px-4 w-14 text-center select-none">
+                <i className="ri-settings-3-line text-muted-foreground text-base" />
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border bg-white">
+          <tbody className="divide-y divide-border bg-card">
             {loading ? (
               <tr>
                 <td colSpan={8} className="py-16 text-center text-xs text-muted-foreground">

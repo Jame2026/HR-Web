@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React from "react";
+import React, { useContext } from "react";
+import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import type { ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { EmployeeExit } from "../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
 import { getBranchCode } from "@/features/employees-hr";
@@ -44,6 +46,8 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   statusTypes,
 }) => {
   const $ui = useAppUiText();
+  const { hiddenColumns } = useContext(StatusPreferences);
+  const showColumn = (name: ColumnName) => name === "Employee" || !hiddenColumns?.includes(name);
   const emp = ex.employees as any;
   const fullName = formatKhmerFullName(emp);
 
@@ -76,9 +80,9 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
 
   return (
     <tr className="hover:bg-primary/3 dark:hover:bg-slate-800/50 transition-colors border-b border-border text-sm text-foreground whitespace-nowrap">
-      <td className="py-3.5 px-3 text-center text-muted-foreground font-medium">{index + 1}</td>
-      <td className="py-3.5 px-4 text-foreground font-normal">{$ui(formatDate(ex.last_working_day))}</td>
-      <td className="py-3.5 px-4 font-normal text-foreground capitalize">{ex.exit_type?.replace(/_/g, " ") || $ui("Resignation")}</td>
+      {showColumn("No.") && <td className="py-3.5 px-3 text-center text-muted-foreground font-medium">{index + 1}</td>}
+      {showColumn("Effective date") && <td className="py-3.5 px-4 text-foreground font-normal">{$ui(formatDate(ex.last_working_day))}</td>}
+      {showColumn("Exit Type") && <td className="py-3.5 px-4 font-normal text-foreground capitalize">{ex.exit_type?.replace(/_/g, " ") || $ui("Resignation")}</td>}
       <td className="py-3.5 px-4">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full overflow-hidden bg-muted text-foreground border border-border shrink-0 flex items-center justify-center font-bold text-xs">
@@ -93,14 +97,14 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
           </div>
         </div>
       </td>
-      <td className="py-3.5 px-4">
+      {showColumn("Position") && <td className="py-3.5 px-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
           <p className="font-medium text-foreground">{position}</p>
           <span className="inline-block text-xs font-semibold px-2 py-1 rounded border border-input text-muted-foreground bg-white leading-tight">{empType}</span>
         </div>
-      </td>
-      <td className="py-3.5 px-4"><p className="font-medium text-foreground truncate">{division}</p></td>
-      <td className="py-3.5 px-4">
+      </td>}
+      {showColumn("Division") && <td className="py-3.5 px-4"><p className="font-medium text-foreground truncate">{division}</p></td>}
+      {showColumn("Department") && <td className="py-3.5 px-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
           <p className="font-medium text-foreground uppercase">{department}</p>
           {siteName && (
@@ -110,23 +114,23 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
             </span>
           )}
         </div>
-      </td>
-      <td className="py-3.5 px-4">
+      </td>}
+      {showColumn("Contract Type") && <td className="py-3.5 px-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
           <p className="font-medium text-foreground">{contractType}</p>
           <span className="text-xs text-muted-foreground">{contractPeriod}</span>
         </div>
-      </td>
-      <td className="py-3.5 px-4">
+      </td>}
+      {showColumn("Rate") && <td className="py-3.5 px-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
           <p className="font-mono text-foreground font-semibold">{showSalary ? $ui("{{value0}} USD", { value0: (rawSalary) }) : "*****"}</p>
           <span className="text-xs font-normal px-2 py-1 rounded-[2px] bg-[#5b9bd5] text-white leading-tight">{salaryFreq}</span>
           <span className="text-xs font-normal px-2 py-1 rounded-[2px] bg-[#5b9bd5] text-white leading-tight">{salaryStruct}</span>
         </div>
-      </td>
-      <td className="py-3.5 px-4 max-w-[180px]"><p className="font-normal text-muted-foreground truncate" title={$ui(reasonText)}>{$ui(reasonText)}</p></td>
-      <td className="py-3.5 px-4 text-muted-foreground">—</td>
-      <td className="py-3.5 px-4"><span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{$ui(statusLabel)}</span></td>
+      </td>}
+      {showColumn("Reason") && <td className="py-3.5 px-4 max-w-[180px]"><p className="font-normal text-muted-foreground truncate" title={$ui(reasonText)}>{$ui(reasonText)}</p></td>}
+      {showColumn("Pay Info") && <td className="py-3.5 px-4 text-muted-foreground">—</td>}
+      {showColumn("Status") && <td className="py-3.5 px-4"><span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{$ui(statusLabel)}</span></td>}
       <ExitTableRowMenu
         exitItem={ex}
         canManage={canManage}

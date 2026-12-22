@@ -31,6 +31,7 @@ export default function AttendancePage() {
   const navigation = useAttendancePageNavigation({
     canAttendance: isSuperAdmin || can("attendance"),
     canShifts: canEditSchedule,
+    canTimeRequests: isSuperAdmin || can("time-requests") || can("attendance"),
     canCreateSelf,
     canCreateForMember,
     canCreateDirect,

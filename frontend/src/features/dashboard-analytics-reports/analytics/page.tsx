@@ -23,17 +23,20 @@ import { getUiLocale } from "@/i18n/locale";
 export default function Analytics() {
   const $ui = useAppUiText();
   const locale = getUiLocale("en-US");
-  const { isPartnerBranchBlocked, userBranchName, userBranchId, isBranchScoped, visibleBranches, targetBranch } =
+  const { isPartnerBranchBlocked, userBranchName, userBranchId, isBranchScoped, targetBranch } =
     useBranchScope();
 
   const {
     filters,
     payload,
     loading,
+    divisionOptions,
     departmentOptions,
+    deviceOptions,
     setRange,
-    setBranch,
+    setDivision,
     setDepartment,
+    setDevice,
     setSearch,
   } = useAttendanceAnalytics({ branchId: isBranchScoped ? null : targetBranch });
 
@@ -55,12 +58,11 @@ export default function Analytics() {
     : $ui("Latest recorded day");
 
   const caption = useMemo(() => {
-    const branchName =
-      visibleBranches.find((branch) => branch.id === filters.branchId)?.name ||
-      (!filters.branchId ? $ui("All Branches") : filters.branchId);
+    const division = filters.division || $ui("All Divisions");
     const department = filters.department || $ui("All Departments");
-    return `${filters.dateFrom} → ${filters.dateTo} · ${branchName} · ${department}`;
-  }, [filters, visibleBranches, $ui]);
+    const device = filters.device || $ui("All Devices");
+    return `${filters.dateFrom} → ${filters.dateTo} · ${division} · ${department} · ${device}`;
+  }, [filters, $ui]);
 
   const runExport = (kind: "excel" | "pdf") => {
     setExporting(true);
@@ -96,15 +98,17 @@ export default function Analytics() {
       <AnalyticsFiltersBar
         dateFrom={filters.dateFrom}
         dateTo={filters.dateTo}
-        branchId={filters.branchId}
+        division={filters.division ?? ""}
         department={filters.department}
+        device={filters.device ?? ""}
         search={filters.search ?? ""}
-        branches={visibleBranches}
+        divisions={divisionOptions}
         departments={departmentOptions}
-        branchLocked={isBranchScoped}
+        devices={deviceOptions}
         onRangeChange={setRange}
-        onBranchChange={setBranch}
+        onDivisionChange={setDivision}
         onDepartmentChange={setDepartment}
+        onDeviceChange={setDevice}
         onSearchChange={setSearch}
         onExportExcel={() => runExport("excel")}
         onExportPDF={() => runExport("pdf")}

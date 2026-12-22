@@ -5,6 +5,7 @@ import { Button } from '@/shared/components/ui/button';
 import { AppIcon } from '@/shared/components/ui/app-icon';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/shared/components/ui/dropdown-menu';
+import { StatusStyleMenuItem } from '@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider';
 
 interface EmployeesHeaderProps {
   branchCount: number;
@@ -26,11 +27,12 @@ export const EmployeesHeader = memo(function EmployeesHeader({ canManage, onOpen
       actions={
         <>
           {canManage && <Button type="button" onClick={onOpenAddModal}><AppIcon className="ri-user-add-line size-4" />{t('employees.add')}</Button>}
-          {canManageSettings && <DropdownMenu><DropdownMenuTrigger asChild>
+          <DropdownMenu><DropdownMenuTrigger asChild>
             <Button type="button" variant="outline" size="icon" aria-label={t('employees.moreActions')}><AppIcon className="ri-more-line" /></Button>
           </DropdownMenuTrigger><DropdownMenuContent align="end" className="w-56 rounded-lg">
-            <DropdownMenuItem asChild><Link to="/employees/settings"><AppIcon className="ri-settings-3-line size-4" />{t('employees.settings')}</Link></DropdownMenuItem>
-          </DropdownMenuContent></DropdownMenu>}
+            {canManageSettings && <DropdownMenuItem asChild><Link to="/employees/settings"><AppIcon className="ri-settings-3-line size-4" />{t('employees.settings')}</Link></DropdownMenuItem>}
+            <StatusStyleMenuItem />
+          </DropdownMenuContent></DropdownMenu>
         </>
       }
     />
