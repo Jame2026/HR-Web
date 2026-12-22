@@ -8,10 +8,10 @@ import {
 import type { Cell, Details, Metric, ReportView, ShowDetails } from "./report";
 
 // On small screens let the description scroll so the fixed total leaves room for a branch.
-const columnColors = "bg-primary text-primary-foreground";
-const descriptionColumn = "sm:sticky sm:left-0 px-3 " + columnColors;
+// Its cells repeat the row background so scrolled branches stay hidden behind them.
+const descriptionColumn = "sm:sticky sm:left-0 px-3 ";
 const totalColumn =
-  "sticky right-0 z-10 border-l font-semibold " + columnColors;
+  "sticky right-0 z-10 border-l font-semibold sidebar-selection-colors";
 
 const rowColors: Partial<Record<Metric, string>> = {
   joins: "text-emerald-700 dark:text-emerald-400",
@@ -36,7 +36,8 @@ export function ReportTable({
             <th
               scope="col"
               className={
-                descriptionColumn + " w-[clamp(9rem,16%,15rem)] min-w-36 py-3"
+                descriptionColumn +
+                "bg-muted w-[clamp(9rem,16%,15rem)] min-w-36 py-3"
               }
             >
               {t("Description")}
@@ -64,8 +65,10 @@ export function ReportTable({
                   scope="row"
                   className={
                     descriptionColumn +
-                    " py-2.5 text-left whitespace-normal leading-tight " +
-                    (rate ? "font-bold" : "font-medium")
+                    "bg-card py-2.5 text-left whitespace-normal leading-tight " +
+                    (rate
+                      ? "bg-gradient-to-r from-primary/10 to-primary/10 font-bold"
+                      : "font-medium text-foreground")
                   }
                 >
                   {label}

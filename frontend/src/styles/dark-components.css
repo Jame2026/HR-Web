@@ -85,9 +85,9 @@
   }
 
   /* Unified Table Dark Mode Styling */
-  html.dark thead,
-  html.dark thead tr,
-  html.dark thead th {
+  html.dark thead:where(:not(.sidebar-selection-colors)),
+  html.dark thead:where(:not(.sidebar-selection-colors)) tr,
+  html.dark thead:where(:not(.sidebar-selection-colors)) th:where(:not(.sidebar-selection-colors)) {
     background-color: hsl(var(--muted)) !important;
     color: #cbd5e1 !important;
     border-color: hsl(var(--border)) !important;
