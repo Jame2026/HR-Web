@@ -17,6 +17,8 @@ export type Entry = {
     exitType?: string;
     isNewJoin?: boolean;
     isTransferIn?: boolean;
+    fromBranch?: string;
+    toBranch?: string;
     profile?: {
         position?: string | null;
         department?: string | null;

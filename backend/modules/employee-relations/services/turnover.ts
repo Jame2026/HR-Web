@@ -54,6 +54,8 @@ type Entry = {
     exitType?: string;
     isNewJoin?: boolean;
     isTransferIn?: boolean;
+    fromBranch?: string;
+    toBranch?: string;
 };
 type Branch = { id: string; name: string };
 type Transfer = { date: Date; from: string; to: string };
@@ -139,6 +141,8 @@ export function calculateTurnover(
     canViewPay: (employee: Employee) => boolean = () => false,
 ) {
     const { columns, forBranch } = reportColumns(branches, scope);
+    const branchNames = new Map(branches.map(({ id, name }) => [id, name]));
+    const branchName = (id: string) => branchNames.get(id) ?? 'Former branch';
     for (const employee of employees) {
         const join = employee.join_date;
         if (join > end) continue;
@@ -154,7 +158,7 @@ export function calculateTurnover(
             continue;
         }
 
-        const name = canView(employee) ? [employee.first_name, employee.last_name].join(' ').trim() : null;
+        const name = canView(employee) ? [employee.last_name, employee.first_name].join(' ').trim() : null;
         const profile = name ? profileDetails(employee, canViewPay(employee)) : undefined;
         const entry = (date: Date): Entry => ({ name, profile, date: date.toISOString().slice(0, 10) });
         if (join < start) currentBranch?.opening.push(entry(start));
@@ -164,10 +168,16 @@ export function calculateTurnover(
         let transferredIn = false;
         for (const transfer of transfers) {
             if (transfer.date > end || (exit && transfer.date > exit.last_working_day)) break;
-            currentBranch?.outgoing.push(entry(transfer.date));
+            // The other branch may be outside the viewer's scope, so restricted entries omit both.
+            const moved = (): Entry => ({
+                ...entry(transfer.date),
+                fromBranch: name ? branchName(transfer.from) : undefined,
+                toBranch: name ? branchName(transfer.to) : undefined,
+            });
+            currentBranch?.outgoing.push(moved());
             currentBranch = forBranch(transfer.to);
             transferredIn = true;
-            currentBranch?.incoming.push(entry(transfer.date));
+            currentBranch?.incoming.push(moved());
         }
 
         if (exit && exit.last_working_day <= end) {

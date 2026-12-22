@@ -61,6 +61,11 @@ test('one transfer produces both directions and ignores same-branch and subseque
     const scoped = october(rows, 'B');
     assert.equal(scoped.length, 1);
     assert.equal(scoped[0].incoming[0].name, null);
+    for (const item of [a.outgoing[0], b.incoming[0]]) {
+        assert.deepEqual([item.fromBranch, item.toBranch], ['A', 'B']);
+    }
+    assert.equal(scoped[0].incoming[0].fromBranch, undefined);
+    assert.equal(scoped[0].incoming[0].toBranch, undefined);
 });
 
 test('assigns an exit after a transfer to the receiving branch', () => {
@@ -170,6 +175,7 @@ test('employee details distinguish join and transfer dates and require both perm
         )[0].incoming[0];
     }
     const item = incoming(true, true);
+    assert.equal(item.name, 'Test Dara');
     assert.equal(item.date, '2026-10-02');
     assert.equal(item.profile?.joinDate, '2026-09-01');
     assert.equal(item.profile?.position, 'Analyst');

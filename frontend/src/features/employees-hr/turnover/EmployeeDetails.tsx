@@ -1,5 +1,6 @@
 import { useUiText } from "@/hooks/useUiText";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
+import { formatDateDMY } from "../warnings/utils/formatters";
 import type { Details, Entry } from "./report";
 
 type Props = {
@@ -12,6 +13,10 @@ function money(value: string | null, currency?: string | null) {
     return value == null ? "—" : [value, currency].filter(Boolean).join(" ");
 }
 
+// Fill the page area and center there, so the wide table does not cover the sidebar.
+const besideSidebar =
+    "md:left-[calc(50%+var(--sidebar-width,280px)/2)] md:w-[calc(100vw-var(--sidebar-width,280px)-3rem)] ";
+
 // Round close button without a focus ring; keyboard focus shows the hover background instead.
 const closeButton =
     "[&>button]:flex [&>button]:size-9 [&>button]:min-h-0 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:p-0 " +
@@ -20,14 +25,17 @@ const closeButton =
 export function EmployeeDetails({ details, period, onClose }: Props) {
     const t = useUiText();
     const { metric, entries } = details;
+    const isTransfer = metric === "incoming" || metric === "outgoing";
     const eventLabel =
         metric === "exits"
             ? "Last Working Day"
-            : metric === "incoming" || metric === "outgoing"
+            : isTransfer
               ? "Effective Date"
               : null;
     const showPay = entries.some((item) => item.profile?.pay);
-    const headers = ["Full Name", "Position", "Department", "Division", "Site", "Join Date"];
+    const headers = ["Full Name", "Position", "Department", "Division", "Site"];
+    if (isTransfer) headers.push("BU Transfer");
+    headers.push("Join Date");
     if (eventLabel) headers.push(eventLabel);
     if (showPay) headers.push("Salary", "Allowance", "Amount");
 
@@ -40,7 +48,8 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
         >
             <DialogContent
                 className={
-                    "w-[96vw] max-w-7xl grid-cols-[minmax(0,1fr)] p-4 sm:p-6 " +
+                    "w-[96vw] max-w-[1600px] grid-cols-[minmax(0,1fr)] p-4 sm:p-6 " +
+                    besideSidebar +
                     closeButton
                 }
             >
@@ -49,7 +58,7 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
                     {period} · {entries.length}
                 </DialogDescription>
                 <div className="max-h-[60vh] overflow-auto rounded-lg border">
-                    <table className="w-full text-left text-sm tabular-nums">
+                    <table className="w-full text-center text-sm tabular-nums">
                         <thead className="sidebar-selection-colors sticky top-0">
                             <tr>
                                 {headers.map((label) => (
@@ -88,10 +97,11 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
                                     <td>{item.profile?.department || "—"}</td>
                                     <td>{item.profile?.division || "—"}</td>
                                     <td>{item.profile?.site || "—"}</td>
+                                    {isTransfer && <TransferCell item={item} />}
                                     <td className="whitespace-nowrap">
-                                        {item.profile?.joinDate ?? (metric === "joins" ? item.date : "—")}
+                                        {formatDateDMY(item.profile?.joinDate ?? (metric === "joins" ? item.date : null))}
                                     </td>
-                                    {eventLabel && <td className="whitespace-nowrap">{item.date}</td>}
+                                    {eventLabel && <td className="whitespace-nowrap">{formatDateDMY(item.date)}</td>}
                                     {showPay && <PayCells item={item} />}
                                 </tr>
                             ))}
@@ -100,6 +110,21 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
                 </div>
             </DialogContent>
         </Dialog>
+    );
+}
+
+// The original branch sits above the new one, joined by an arrow. Restricted entries have neither.
+function TransferCell({ item }: { item: Entry }) {
+    const t = useUiText();
+    if (!item.fromBranch || !item.toBranch) return <td>—</td>;
+    return (
+        <td className="whitespace-nowrap">
+            <span className="sr-only">{t("From BU")}: </span>
+            <span className="text-muted-foreground">{t(item.fromBranch)}</span>
+            <i aria-hidden="true" className="ri-arrow-down-line block leading-5 text-primary" />
+            <span className="sr-only">{t("To BU")}: </span>
+            <span className="font-medium">{t(item.toBranch)}</span>
+        </td>
     );
 }
 

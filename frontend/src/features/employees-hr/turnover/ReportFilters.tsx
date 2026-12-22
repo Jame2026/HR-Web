@@ -143,8 +143,7 @@ export function ReportFilters({ month, current, branch, branches, onMonth, onBra
             {filtered && (
                 <Button
                     variant="outline"
-                    size="icon"
-                    className="size-10 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+                    className="h-10 gap-1.5 px-3 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
                     aria-label={t("Clear filters")}
                     title={t("Clear filters")}
                     onClick={() => {
@@ -152,7 +151,8 @@ export function ReportFilters({ month, current, branch, branches, onMonth, onBra
                         onBranch("");
                     }}
                 >
-                    <i aria-hidden="true" className="ri-filter-off-line text-base" />
+                    <i aria-hidden="true" className="ri-close-line text-base" />
+                    {t("Clear")}
                 </Button>
             )}
         </>
