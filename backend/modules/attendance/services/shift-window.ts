@@ -30,14 +30,7 @@ function toMinutes(value: string | null | undefined): number | null {
 }
 
 export function shiftWindowFor(ctx: DayContext): ShiftWindow {
-  const resolved = resolveDailySchedule({
-    employeeId: ctx.employeeId,
-    date: ctx.date,
-    site: ctx.site,
-    assignedShift: ctx.assignedShift,
-    shifts: ctx.shifts,
-    templates: ctx.templates,
-  });
+  const resolved = resolveDailySchedule(ctx);
 
   const base = {
     date: ctx.date,

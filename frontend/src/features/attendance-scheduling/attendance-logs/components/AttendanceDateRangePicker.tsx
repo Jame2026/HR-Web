@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
 import type { DatePreset } from "../types";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import {
   computeDateRangeBounds,
   formatYMDToDMY,
@@ -109,51 +110,59 @@ export const AttendanceDateRangePicker = memo(function AttendanceDateRangePicker
   const arrowClassName = "text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
-    <div className="relative inline-flex items-center">
-      <div className="flex h-9 items-center overflow-hidden rounded-lg border border-input bg-card shadow-sm dark:bg-secondary md:h-10">
-        <button
-          type="button"
-          onClick={() => handleShift("prev")}
-          title={$ui("Previous period")}
-          aria-label={$ui("Previous period")}
-          className={`flex h-full w-8 items-center justify-center border-r transition-colors cursor-pointer ${arrowClassName}`}
-        >
-          <AppIcon className="ri-arrow-left-s-line size-4" />
-        </button>
+    <Popover open={isModalOpen} onOpenChange={setIsModalOpen}>
+      <div className="relative inline-flex items-center">
+        <div className="flex h-9 items-center overflow-hidden rounded-lg border border-input bg-card shadow-sm dark:bg-secondary md:h-10">
+          <button
+            type="button"
+            onClick={() => handleShift("prev")}
+            title={$ui("Previous period")}
+            aria-label={$ui("Previous period")}
+            className={`flex h-full w-8 items-center justify-center border-r transition-colors cursor-pointer ${arrowClassName}`}
+          >
+            <AppIcon className="ri-arrow-left-s-line size-4" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setIsModalOpen((prev) => !prev)}
-          aria-haspopup="dialog"
-          aria-expanded={isModalOpen}
-          className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${labelClassName}`}
-        >
-          <AppIcon className="ri-calendar-line size-4" />
-          <span className="tabular-nums text-[11px]">{displayDateStr}</span>
-        </button>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={isModalOpen}
+              className={`flex h-full items-center gap-1.5 px-3 transition-colors cursor-pointer select-none text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${labelClassName}`}
+            >
+              <AppIcon className="ri-calendar-line size-4" />
+              <span className="tabular-nums text-[11px]">{displayDateStr}</span>
+            </button>
+          </PopoverTrigger>
 
-        <button
-          type="button"
-          onClick={() => handleShift("next")}
-          title={$ui("Next period")}
-          aria-label={$ui("Next period")}
-          className={`flex h-full w-8 items-center justify-center border-l transition-colors cursor-pointer ${arrowClassName}`}
+          <button
+            type="button"
+            onClick={() => handleShift("next")}
+            title={$ui("Next period")}
+            aria-label={$ui("Next period")}
+            className={`flex h-full w-8 items-center justify-center border-l transition-colors cursor-pointer ${arrowClassName}`}
+          >
+            <AppIcon className="ri-arrow-right-s-line size-4" />
+          </button>
+        </div>
+
+        <PopoverContent
+          align={isPlain ? "end" : "start"}
+          sideOffset={8}
+          className="w-[340px] max-w-[calc(100vw-24px)] rounded-xl border border-border bg-card p-4 shadow-2xl sm:w-[380px]"
         >
-          <AppIcon className="ri-arrow-right-s-line size-4" />
-        </button>
+          <AttendanceDateRangeModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            preset={filterDatePreset}
+            fromDate={fromDate || currentBounds?.start || todayYMD}
+            toDate={toDate || currentBounds?.end || todayYMD}
+            todayYMD={todayYMD}
+            onApply={handleApply}
+            align={isPlain ? "right" : "left"}
+          />
+        </PopoverContent>
       </div>
-
-      {/* Popover Date Range Modal */}
-      <AttendanceDateRangeModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        preset={filterDatePreset}
-        fromDate={fromDate || currentBounds?.start || todayYMD}
-        toDate={toDate || currentBounds?.end || todayYMD}
-        todayYMD={todayYMD}
-        onApply={handleApply}
-        align={isPlain ? "right" : "left"}
-      />
-    </div>
+    </Popover>
   );
 });

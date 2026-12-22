@@ -31,11 +31,14 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   const avatarUrl = useStorageImage(employee.avatar_url);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     setShowPhotoPreview(false);
-  }, [employee.id, employee.avatar_url]);
+    setImageFailed(false);
+  }, [employee.id, employee.avatar_url, avatarUrl]);
   const fullName = formatKhmerFullName(employee);
+  const hasRenderableAvatar = Boolean(employee.avatar_url && avatarUrl && !imageFailed);
 
   const honorific = resolveHonorific(employee.title, employee.gender);
 
@@ -62,7 +65,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
   };
 
   const photoLightbox =
-    showPhotoPreview && employee.avatar_url
+    showPhotoPreview && hasRenderableAvatar && employee.avatar_url
       ? {
           url: employee.avatar_url,
           type: "image" as const,
@@ -75,7 +78,7 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
       <div className="bg-white border border-border rounded-md p-6 text-center flex flex-col items-center">
         {/* Profile Avatar */}
         <div className="relative group mb-3.5">
-          {employee.avatar_url ? (
+          {hasRenderableAvatar ? (
             <button
               type="button"
               onClick={() => setShowPhotoPreview(true)}
@@ -85,11 +88,16 @@ export const EmployeeDetailSidebar = memo(function EmployeeDetailSidebar({
               <img
                 src={avatarUrl}
                 alt={fullName}
+                onError={() => setImageFailed(true)}
                 className="w-full h-full object-cover"
               />
             </button>
           ) : (
-            <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center">
+            <div
+              role="img"
+              aria-label={fullName}
+              className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center"
+            >
               <DefaultAvatarSvg />
             </div>
           )}

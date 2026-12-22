@@ -1,4 +1,5 @@
 import { prisma } from '../../../config/database.js';
+import { cacheService } from '../../../services/cache.service.js';
 import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import {
   assertNoRosterConflicts,
@@ -15,6 +16,11 @@ import {
   replaceRosters,
   syncSettingRosters,
 } from './schedule-template-assignments.service.js';
+import {
+  loadTemplateShiftSource,
+  pickPrimaryTemplateShiftCode,
+  syncEmployeeShiftFromTemplate,
+} from './schedule-template-shift.js';
 import {
   configuredTemplates,
   countForeignAssignments,
@@ -50,6 +56,45 @@ function assertUniqueTemplateIds(templates: ScheduleTemplateLike[]): void {
   if (duplicates.size > 0) {
     throw new ValidationError(`Duplicate schedule template id(s): ${[...duplicates].join(', ')}`);
   }
+}
+
+async function syncChangedTemplateShifts(
+  tx: Tx,
+  before: ScheduleTemplateLike[],
+  after: ScheduleTemplateLike[],
+): Promise<void> {
+  const activeOwner = (templates: ScheduleTemplateLike[]) => {
+    const map = new Map<string, ScheduleTemplateLike>();
+    for (const template of templates) {
+      if (!isActiveTemplate(template)) continue;
+      for (const empId of uniqueIds(template.assigned_employee_ids)) {
+        if (!map.has(empId)) map.set(empId, template);
+      }
+    }
+    return map;
+  };
+  const prevByEmp = activeOwner(before);
+  const nextByEmp = activeOwner(after);
+  const allEmpIds = new Set([...prevByEmp.keys(), ...nextByEmp.keys()]);
+  const affected: Array<{ employeeId: string; template: ScheduleTemplateLike | null }> = [];
+  for (const employeeId of allEmpIds) {
+    const prev = prevByEmp.get(employeeId) ?? null;
+    const next = nextByEmp.get(employeeId) ?? null;
+    if (
+      prev?.id === next?.id
+      && pickPrimaryTemplateShiftCode(prev) === pickPrimaryTemplateShiftCode(next)
+    ) {
+      continue;
+    }
+    affected.push({ employeeId, template: next });
+  }
+  await affected.reduce(
+    (chain, item) => chain.then(async () => {
+      const source = item.template ? await loadTemplateShiftSource(tx, item.template) : null;
+      await syncEmployeeShiftFromTemplate(tx, item.employeeId, source);
+    }),
+    Promise.resolve(),
+  );
 }
 
 /**
@@ -111,7 +156,7 @@ export class ScheduleTemplateService {
       assigned_employee_ids: uniqueIds(template.assigned_employee_ids),
     }));
 
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       const snapshot = await loadSnapshot(tx);
       const storedById = new Map(snapshot.configured.map((template) => [template.id, template]));
       // Relational templates keep whatever roster they already have; a
@@ -131,12 +176,16 @@ export class ScheduleTemplateService {
         ...template,
         total_employee: isActiveTemplate(template) ? uniqueIds(template.assigned_employee_ids).length : 0,
       }));
-      return tx.system_settings.upsert({
+      const saved = await tx.system_settings.upsert({
         where: { key },
         create: { key, value: JSON.stringify(next), type: 'json' },
         update: { value: JSON.stringify(next), updated_at: new Date() },
       });
+      await syncChangedTemplateShifts(tx, snapshot.configured, next);
+      return saved;
     });
+    cacheService.invalidatePrefix('http:');
+    return result;
   }
 
   /**
@@ -146,8 +195,8 @@ export class ScheduleTemplateService {
    * every other template inside the JSON setting, so a stale browser copy could
    * drop other employees from their templates.
    */
-  setEmployeeTemplate(employeeId: string, templateId: string | null) {
-    return this.db.$transaction(async (tx) => {
+  async setEmployeeTemplate(employeeId: string, templateId: string | null) {
+    const result = await this.db.$transaction(async (tx) => {
       const employee = await tx.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true } });
       if (!employee) throw new NotFoundError('Employee not found');
 
@@ -162,10 +211,25 @@ export class ScheduleTemplateService {
       if (selected && isUuid(selected.id)) {
         await this.rows.replaceRosters(tx, [{ templateId: selected.id, employeeIds: [employeeId], isActive: true }]);
       }
-      const synced = await this.writeSettingFromRosters(tx, snapshot.configured);
+      // Update setting-only (`st-...`) template rosters directly; relational templates are synced from DB rows below.
+      const nextConfigured = snapshot.configured.map((template) => {
+        if (isUuid(template.id)) return template;
+        const withoutEmployee = uniqueIds(template.assigned_employee_ids).filter((id) => id !== employeeId);
+        const nextIds = selected && template.id === selected.id
+          ? [...withoutEmployee, employeeId]
+          : withoutEmployee;
+        return { ...template, assigned_employee_ids: nextIds, total_employee: nextIds.length };
+      });
+      const synced = await this.writeSettingFromRosters(tx, nextConfigured);
       const applied = selected && synced.some((template) => template.id === selected.id && uniqueIds(template.assigned_employee_ids).includes(employeeId));
-      return { employee_id: employeeId, schedule_template_id: applied ? selected?.id ?? null : null };
+      const shiftSource = selected
+        ? await loadTemplateShiftSource(tx, selected)
+        : null;
+      const { shift_id } = await syncEmployeeShiftFromTemplate(tx, employeeId, shiftSource);
+      return { employee_id: employeeId, schedule_template_id: applied ? selected?.id ?? null : null, shift_id };
     });
+    cacheService.invalidatePrefix('http:');
+    return result;
   }
 
   setScheduleOverride(
@@ -202,18 +266,22 @@ export class ScheduleTemplateService {
    * The check and the write share a transaction; the partial unique index is the
    * backstop when two requests race past the check.
    */
-  replaceAssignments(templateId: string, employeeIds: string[]) {
-    return this.db.$transaction(async (tx) => {
+  async replaceAssignments(templateId: string, employeeIds: string[]) {
+    const result = await this.db.$transaction(async (tx) => {
       const template = await tx.schedule_templates.findFirst({ where: { id: templateId, deleted_at: null }, select: { id: true, status: true } });
       if (!template) throw new NotFoundError('Schedule template not found');
+      const before = await loadSnapshot(tx);
       const ids = [...new Set(employeeIds)];
       const active = template.status !== 'Disabled';
       if (active) await assertNoRosterConflicts(tx, ids, { currentTemplateId: templateId });
       await this.rows.replaceRosters(tx, [{ templateId, employeeIds: ids, isActive: active }]);
       const snapshot = await loadSnapshot(tx);
-      await this.writeSettingFromRosters(tx, snapshot.configured);
+      const synced = await this.writeSettingFromRosters(tx, snapshot.configured);
+      await syncChangedTemplateShifts(tx, [...before.configured, ...before.legacy], synced);
       return { count: active ? ids.length : 0 };
     });
+    cacheService.invalidatePrefix('http:');
+    return result;
   }
 
   /**
@@ -227,7 +295,8 @@ export class ScheduleTemplateService {
     const known = [...snapshot.configured, ...snapshot.legacy].some((template) => template.id === templateId);
     if (!known) throw new NotFoundError('Schedule template not found');
 
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
+      const before = await loadSnapshot(tx);
       await tx.schedule_templates.updateMany({ where: { id: templateId }, data: { status } });
       if (status === 'Disabled') await this.rows.releaseTemplate(tx, templateId);
 
@@ -241,22 +310,29 @@ export class ScheduleTemplateService {
           status,
           assigned_employee_ids: [],
         }];
-      await this.writeSettingFromRosters(tx, next);
+      const synced = await this.writeSettingFromRosters(tx, next);
+      await syncChangedTemplateShifts(tx, [...before.configured, ...before.legacy], synced);
       return { id: templateId, status };
     });
+    cacheService.invalidatePrefix('http:');
+    return result;
   }
 
-  deleteTemplate(templateId: string) {
-    return this.db.$transaction(async (tx) => {
+  async deleteTemplate(templateId: string) {
+    const result = await this.db.$transaction(async (tx) => {
+      const before = await loadSnapshot(tx);
       await this.rows.releaseTemplate(tx, templateId);
       const snapshot = await loadSnapshot(tx);
-      await this.writeSettingFromRosters(
+      const synced = await this.writeSettingFromRosters(
         tx,
         snapshot.configured.filter((template) => template.id !== templateId),
       );
+      await syncChangedTemplateShifts(tx, [...before.configured, ...before.legacy], synced);
       await tx.schedule_templates.update({ where: { id: templateId }, data: { deleted_at: new Date() } });
       return { id: templateId };
     });
+    cacheService.invalidatePrefix('http:');
+    return result;
   }
 
   /** Writes the setting back with rosters read from the relational store. */

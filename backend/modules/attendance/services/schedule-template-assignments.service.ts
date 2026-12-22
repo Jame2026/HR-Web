@@ -6,6 +6,10 @@ import {
   type ScheduleTemplateLike,
   type Tx,
 } from './schedule-template-conflicts.js';
+import {
+  loadTemplateShiftSource,
+  syncEmployeeShiftFromTemplate,
+} from './schedule-template-shift.js';
 
 export interface RosterUpdate {
   templateId: string;
@@ -141,6 +145,12 @@ export async function applyEmployeeTemplate(
 
   const setting = await tx.system_settings.findUnique({ where: { key: SETTING_KEY }, select: { value: true } });
   const templates = parseSetting(setting?.value);
+  const selectedFromSetting = templateId ? templates.find((template) => template.id === templateId) : null;
+  const shiftSource = await loadTemplateShiftSource(
+    tx,
+    selectedFromSetting ?? (templateId ? { id: templateId } : null),
+  );
+  await syncEmployeeShiftFromTemplate(tx, employeeId, shiftSource);
   if (templates.length === 0) return;
 
   const detached = templates.map((template) => ({

@@ -16,30 +16,16 @@ import { QuickEditManagerModal } from "./components/profile/QuickEditManagerModa
 import { useEmployeeProfile } from "./hooks/useEmployeeProfile";
 import { filterBuManagers } from "./hooks/employeeProfileLoader";
 
-const TAB_ORDER: OverviewTabKey[] = [
-  "personal",
-  "joining",
-  "movement",
-  "complaints",
-  "warning",
-  "payroll",
-  "assets",
-];
-
 export default function EmployeeProfile() {
   const $ui = useAppUiText();
   const { id } = useParams<{ id: string }>();
   const assetDetail = useAssetDetail("employee-asset");
   const [selectedTab, setActiveTab] = useState<OverviewTabKey>(assetDetail.id ? "assets" : "personal");
   const activeTab = assetDetail.id ? "assets" : selectedTab;
-  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const [showManagerModal, setShowManagerModal] = useState(false);
 
   const handleSelectTab = (newTab: OverviewTabKey) => {
     if (newTab === activeTab) return;
-    const prevIdx = TAB_ORDER.indexOf(activeTab);
-    const nextIdx = TAB_ORDER.indexOf(newTab);
-    setSlideDirection(nextIdx >= prevIdx ? "next" : "prev");
     if (assetDetail.id) assetDetail.close();
     setActiveTab(newTab);
   };
@@ -102,19 +88,14 @@ export default function EmployeeProfile() {
           onUploadAvatar={uploadAvatar}
         />
 
-        <div className="flex-1 min-w-0 w-full overflow-hidden">
+        <div className="flex-1 min-w-0 w-full">
           <EmployeeOverviewTabs
             activeTab={activeTab}
             onSelectTab={handleSelectTab}
             canViewSalary={canViewSalary}
           />
 
-          <div
-            key={activeTab}
-            className={`w-full ${
-              slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"
-            }`}
-          >
+          <div className="w-full">
             {activeTab === "personal" && <EmployeeProfileTab employee={employee} />}
             {activeTab === "joining" && <JoiningInfoTab key={employee.id} employee={employee} manager={manager} />}
             {activeTab === "movement" && <MovementInfoCard employee={employee} />}

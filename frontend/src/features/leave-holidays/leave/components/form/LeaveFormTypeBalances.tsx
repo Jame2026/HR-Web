@@ -8,6 +8,8 @@ interface LeaveFormTypeBalancesProps {
   leaveTypeLabel?: string;
   /** True when the employee is on probation or an internship contract. */
   notEligible?: boolean;
+  /** Employee work status key so the banner distinguishes internship from probation. */
+  workStatusKey?: "probation" | "intern" | "employed";
 }
 
 const BALANCE_CARDS = [
@@ -38,6 +40,7 @@ export function LeaveFormTypeBalances({
   currentStats,
   leaveTypeLabel,
   notEligible,
+  workStatusKey,
 }: LeaveFormTypeBalancesProps) {
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
@@ -107,7 +110,11 @@ export function LeaveFormTypeBalances({
 
       {notEligible && (
         <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-          {$ui("Annual leave becomes available after your probation period ends.")}
+          {$ui(
+            workStatusKey === "intern"
+              ? "Annual leave is not available during internship."
+              : "Annual leave becomes available after your probation period ends."
+          )}
         </p>
       )}
     </section>

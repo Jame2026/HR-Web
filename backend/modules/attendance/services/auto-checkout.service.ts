@@ -18,7 +18,7 @@ export class AutoCheckoutService {
 
   async observe(employeeId: string, userId: string, position: PositionInput, now = new Date(), recordId?: string) {
     const { ctx, clock, defaultWorkLocationId } = await loadDay(employeeId, now);
-    if (await openOutsideWork(employeeId, ctx.date)) return empty();
+    if (ctx.override?.isOff || await openOutsideWork(employeeId, ctx.date)) return empty();
     const date = day0(ctx.date);
     const [employee, rows, overtime, assignments] = await Promise.all([
       prisma.employees.findUnique({ where: { id: employeeId }, select: { branch_id: true } }),
@@ -29,7 +29,7 @@ export class AutoCheckoutService {
         from_date: { lt: new Date(date.getTime() + 86400_000) }, to_date: { gte: date } }, select: { time_out: true } }),
       prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: date, deleted_at: null } }, select: { shifts: { select: { is_overnight: true, start_time: true, end_time: true } } } }),
     ]);
-    const dailyShifts = assignments.map(({ shifts }) => ({ start: hhmm(shifts.start_time), end: hhmm(shifts.end_time), overnight: shifts.is_overnight }));
+    const dailyShifts = ctx.override ? [] : assignments.map(({ shifts }) => ({ start: hhmm(shifts.start_time), end: hhmm(shifts.end_time), overnight: shifts.is_overnight }));
     if (dailyShifts.some((shift) => shift.overnight || !shift.start || !shift.end || toMin(shift.end) <= toMin(shift.start))) return empty();
     // Attendance has one record per day: an afternoon assignment must prevent lunchtime checkout.
     const dailyCtx = dailyShifts.length ? { ...ctx, assignedShift: {
@@ -55,7 +55,8 @@ export class AutoCheckoutService {
     const policyKey = `${times.endTime}/${distances.first_m}/${distances.second_m}/${distances.radius_m}`;
 
     return prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`check-in:${employeeId}:${ctx.date}`}))`;
+      const lockKey = `check-in:${employeeId}:${ctx.date}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       const outsideStart = new Date(`${ctx.date}T00:00:00.000Z`);
       const outsideEnd = new Date(outsideStart); outsideEnd.setUTCDate(outsideEnd.getUTCDate() + 1);
       const outside = await tx.working_outside.findFirst({

@@ -8,6 +8,7 @@ import { normalizePhone } from "@/lib/phoneUtils";
 import { formatPaddedPin } from "@/lib/biometricUtils";
 import { startOnboardingForEmployee } from "@/lib/onboarding";
 import { INITIAL_EMPLOYEE_FORM } from "../constants";
+import { invalidateScheduleTemplatesCache } from "@/features/attendance-scheduling/attendance-logs/utils/scheduleCache";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { recordInitialJoiningMovement } from "@/features/employees-hr/status-changes/services/movementService";
 import type { EmployeeFormState } from "../types";
@@ -280,10 +281,10 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           const { error: updateErr } = await updateEmployee(editingEmployeeId, payload);
 
           if (updateErr) throw updateErr;
-          await syncWorkingShift(editingEmployeeId);
           await api.put(`/attendance/employees/${encodeURIComponent(editingEmployeeId)}/schedule-template`, {
             templateId: form.schedule_template_id?.trim() || null,
           });
+          invalidateScheduleTemplatesCache();
 
           toast(appUiText("Updated"), appUiText("{{value0}} has been updated.", { value0: (resolvedFullName) }), "success");
           await logActivity({
@@ -314,7 +315,12 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           ...payload,
           schedule_template_id: form.schedule_template_id?.trim() || null,
         });
-        if (newEmp?.id) await syncWorkingShift(newEmp.id);
+        if (newEmp?.id && !form.schedule_template_id?.trim() && form.working_shift_id?.trim()) {
+          await syncWorkingShift(newEmp.id);
+        }
+        if (newEmp?.id && form.schedule_template_id?.trim()) {
+          invalidateScheduleTemplatesCache();
+        }
 
         // Record initial joining movement record
         if (newEmp?.id) {

@@ -4,6 +4,7 @@ import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule
 
 let memoryCachedTemplates: ScheduleTemplate[] = [];
 let hasFetchedTemplates = false;
+let hasFetchedTemplatesFromServer = false;
 let pendingTemplatesPromise: Promise<ScheduleTemplate[]> | null = null;
 
 let memoryCachedShifts: ManagedShift[] = [];
@@ -15,6 +16,21 @@ export function setMemoryCachedScheduleTemplates(templates: ScheduleTemplate[]) 
   if (Array.isArray(templates)) {
     memoryCachedTemplates = templates;
     hasFetchedTemplates = true;
+  }
+}
+
+export function invalidateScheduleTemplatesCache() {
+  memoryCachedTemplates = [];
+  hasFetchedTemplates = false;
+  hasFetchedTemplatesFromServer = false;
+  pendingTemplatesPromise = null;
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem("hrm_ops_schedule_templates_v1");
+    } catch {
+      // ignore localStorage errors
+    }
+    window.dispatchEvent(new CustomEvent("schedule-templates-updated"));
   }
 }
 
@@ -38,9 +54,8 @@ export function getCachedScheduleTemplates(): ScheduleTemplate[] {
   return [];
 }
 
-export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]> {
-  const cached = getCachedScheduleTemplates();
-  if (hasFetchedTemplates || cached.length > 0) return memoryCachedTemplates;
+export async function getOrFetchScheduleTemplates(options?: { force?: boolean }): Promise<ScheduleTemplate[]> {
+  if (!options?.force && hasFetchedTemplatesFromServer) return memoryCachedTemplates;
   if (pendingTemplatesPromise) return pendingTemplatesPromise;
 
   pendingTemplatesPromise = (async () => {
@@ -59,6 +74,7 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
               // ignore localStorage write errors
             }
             hasFetchedTemplates = true;
+            hasFetchedTemplatesFromServer = true;
             return parsed;
           }
         } catch {
@@ -100,9 +116,11 @@ export async function getOrFetchScheduleTemplates(): Promise<ScheduleTemplate[]>
           // ignore localStorage write errors
         }
         hasFetchedTemplates = true;
+        hasFetchedTemplatesFromServer = true;
         return loaded;
       }
       hasFetchedTemplates = true;
+      hasFetchedTemplatesFromServer = true;
       return [];
     } catch (err) {
       console.warn("Failed to fetch schedule templates:", err);

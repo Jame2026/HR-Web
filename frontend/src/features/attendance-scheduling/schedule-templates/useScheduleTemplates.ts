@@ -109,9 +109,11 @@ export function useScheduleTemplates(enabled: boolean = true) {
   }, []);
 
   useEffect(() => {
-    if (enabled) {
-      void fetchTemplatesFromDb();
-    }
+    if (!enabled) return;
+    void fetchTemplatesFromDb();
+    const onUpdated = () => { void fetchTemplatesFromDb(); };
+    window.addEventListener("schedule-templates-updated", onUpdated);
+    return () => window.removeEventListener("schedule-templates-updated", onUpdated);
   }, [enabled, fetchTemplatesFromDb]);
 
   const handleSaveTemplate = useCallback(async (template: ScheduleTemplate) => {

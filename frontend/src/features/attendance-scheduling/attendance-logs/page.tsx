@@ -41,7 +41,11 @@ export default function AttendancePage() {
   } = navigation;
   const [showTimeLogForm, setShowTimeLogForm] = useState(false);
   const [timeLogInitialEmployeeId, setTimeLogInitialEmployeeId] = useState<string | undefined>(undefined);
-  const scheduleTemplates = useScheduleTemplates(activeMainTab === "schedule-templates");
+  const scheduleTemplates = useScheduleTemplates(
+    activeMainTab === "schedule-templates" ||
+    activeMainTab === "attendance" ||
+    activeMainTab === "attendance-schedule"
+  );
   const shiftsManager = useShiftsManager(
     activeMainTab === "shifts" ||
     activeMainTab === "attendance-schedule" ||

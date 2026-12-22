@@ -103,10 +103,8 @@ export function AttendanceScheduleEditMenu(props: Readonly<Props>) {
           </Menu.Item>}
           {props.canEditSchedule && category("Shift", "ri-time-line",
             <ShiftOptions availableShifts={props.availableShifts} onSelectShift={props.onSelectShift} />)}
-          {props.canEditSchedule && category("Day Off", "ri-calendar-close-line", <>
-            <Menu.Item className={row} onSelect={props.onSetDayOff}>{ui("OFF - Day Off")}</Menu.Item>
-            <Menu.Item className={row} onSelect={props.onClearAssignment}>{ui("Clear Assignment")}</Menu.Item>
-          </>)}
+          {props.canEditSchedule && category("Day Off", "ri-calendar-close-line",
+            <Menu.Item className={row} onSelect={props.onSetDayOff}>{ui("OFF - Day Off")}</Menu.Item>)}
           {category("Leave", "ri-calendar-event-line", <>
             <Menu.Item className={row} onSelect={() => props.onCreateLeave("self")}>{ui("Create Leave")}</Menu.Item>
             <Menu.Item className={row} onSelect={() => props.onCreateLeave("for_employee")}>{ui("Create Leave Request for...")}</Menu.Item>

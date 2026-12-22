@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { loadScheduleOverrides } from '../services/daily-overrides.js';
 import { z } from 'zod';
 import { BaseController } from '../../../controllers/base.controller.js';
 import { prisma } from '../../../config/database.js';
@@ -193,11 +194,18 @@ export class ScheduleTemplateController extends BaseController {
 
   myRecords = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const query = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() }).strict().safeParse(req.query);
+      const query = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional(), schedules: z.literal('1').optional() }).strict().safeParse(req.query);
       if (!query.success) throw new ValidationError('from and to must be YYYY-MM-DD');
-      if (!req.user?.employeeId) return this.ok(res, []);
+      const { from, to, schedules } = query.data;
+      if (!req.user?.employeeId) return this.ok(res, schedules ? { records: [], overrides: [] } : []);
+      if (schedules && (!from || !to || from > to || Date.parse(to) - Date.parse(from) > 30 * 86400000)) {
+        throw new ValidationError('Schedule history requires a range of up to 31 days');
+      }
       const rows = await this.service.findMyRecords(req.user.employeeId, query.data.from, query.data.to);
-      return this.ok(res, rows.map((row) => serializeModelRow('attendance_records', row as unknown as Record<string, unknown>)));
+      const records = rows.map((row) => serializeModelRow('attendance_records', row as unknown as Record<string, unknown>));
+      if (!schedules || !from || !to) return this.ok(res, records);
+      const overrides = await loadScheduleOverrides(prisma, req.user.employeeId, from, to);
+      return this.ok(res, { records, overrides });
     } catch (error) { next(error); }
   };
 

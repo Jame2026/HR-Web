@@ -130,6 +130,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             currentStats={annualStats}
             leaveTypeLabel={annualLeaveLabel}
             notEligible={annualNotEligible}
+            workStatusKey={annualBalance?.workStatus?.key}
           />
         )}
 

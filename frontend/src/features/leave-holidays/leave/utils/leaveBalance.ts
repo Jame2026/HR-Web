@@ -82,13 +82,22 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
     }
 
     const accrued = calculateAccruedAnnualDays(employee, year, deps.leaveTypePolicies);
+    const rawEntitlement = roundOneDecimal(toNumber(stats.balance));
+    const used = roundOneDecimal(toNumber(stats.used));
     if (workStatus.key !== "employed") {
+      const entitlement = rawEntitlement > 0 ? rawEntitlement : roundOneDecimal(accrued);
+      const available = rawEntitlement > 0
+        ? Math.max(0, roundOneDecimal(toNumber(stats.available)))
+        : Math.max(0, roundOneDecimal(entitlement - used));
       return {
         eligible: false,
-        reason: "Not eligible during probation",
-        entitlement: 0,
-        used: 0,
-        available: 0,
+        reason:
+          workStatus.key === "intern"
+            ? "Not eligible during internship"
+            : "Not eligible during probation",
+        entitlement,
+        used,
+        available,
         accrued,
         workStatus,
       };
@@ -97,8 +106,8 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
     return {
       eligible: true,
       reason: null,
-      entitlement: roundOneDecimal(toNumber(stats.balance)),
-      used: roundOneDecimal(toNumber(stats.used)),
+      entitlement: rawEntitlement,
+      used,
       available: Math.max(0, roundOneDecimal(toNumber(stats.available))),
       accrued,
       workStatus,

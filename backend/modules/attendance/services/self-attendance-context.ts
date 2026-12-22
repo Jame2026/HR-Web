@@ -1,3 +1,4 @@
+import { loadScheduleOverrides } from './daily-overrides.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { AppError } from '../../../utils/http-error.js';
@@ -52,14 +53,15 @@ export async function loadAttendanceDay(employeeId: string, date: string, db: Pr
   const hasSite = Boolean(emp.default_work_location_id && emp.work_locations);
   const location = workLocationId ? await db.work_locations.findFirst({ where: { id: workLocationId, deleted_at: null }, select: placeSelect }) : null;
   const site = siteSchedule(emp.branches, location || (hasSite ? emp.work_locations : null));
-  const assignment = await db.shift_assignments.findFirst({
+  const [override] = await loadScheduleOverrides(db, employeeId, date, date);
+  const assignment = override ? null : await db.shift_assignments.findFirst({
     where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: day0(date), deleted_at: null } },
     select: { shifts: { select: { start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true, time_table: true, notes: true } } },
   });
   const assignedShift = assignment?.shifts ? { start_time: hhmm(assignment.shifts.start_time)!, end_time: hhmm(assignment.shifts.end_time)!, late_grace_minutes: assignment.shifts.late_grace_minutes, early_leave_grace_minutes: assignment.shifts.early_leave_grace_minutes } : null;
   // Same list as /reference/shifts, which the browser matched template codes against.
   const shifts = await db.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
-  const ctx: DayContext = { employeeId, date, settings, site, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
+  const ctx: DayContext = { employeeId, date, settings, site, override, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
   return { ctx, assignmentRules: assignment?.shifts ?? null, defaultWorkLocationId: workLocationId || (hasSite ? emp.default_work_location_id : null), lateExempt: emp.attendance_late_exempt };
 }
 export interface OutsideWorkRow {

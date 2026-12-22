@@ -1,4 +1,4 @@
-import type { AttendanceRecord } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride } from "../types";
 import { formatTime, calcNetHours } from "../constants";
 import { attendancePunchReasons } from "../utils/attendancePunchReasons";
 import { outsideCheckoutDetails } from "../outsideCheckoutDetails";
@@ -33,6 +33,7 @@ export interface AttendanceExportRow {
 
 export interface AttendanceExportContext extends Omit<AttendanceRowStatusContext, "todayYMD"> {
   todayYMD?: string;
+  scheduleOverrideMap?: Map<string, AttendanceScheduleOverride>;
   missionDays?: Map<string, MissionDayEntry>;
 }
 
@@ -74,7 +75,8 @@ export function mapRecordToExportRow(
   const todayYMD = context.todayYMD ?? new Date().toISOString().slice(0, 10);
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
-  const rowStatus = resolveAttendanceRowStatus(r, { ...context, todayYMD });
+  const scheduleOverride = context.scheduleOverrideMap?.get(r.employee_id + "_" + r.date.slice(0, 10)) ?? context.scheduleOverride;
+  const rowStatus = resolveAttendanceRowStatus(r, { ...context, scheduleOverride, todayYMD });
   const { schedule, isDayOff, isHolidayRow, isNonWorkingDay } = rowStatus;
   const mission = r.employee_id ? context.missionDays?.get(missionDayKey(r.employee_id, r.date)) ?? null : null;
 

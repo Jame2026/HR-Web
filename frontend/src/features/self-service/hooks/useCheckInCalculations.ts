@@ -41,6 +41,7 @@ export function useCheckInCalculations({
   const defaultEndMin = isSaturday ? 12 * 60 : 17 * 60; // 12:00 PM Sat, 5:00 PM Mon-Fri
 
   const endMinutes = (() => {
+    if (workEndTime === "") return 0;
     if (workEndTime) {
       const [endH, endM] = workEndTime.split(":").map(Number);
       return endH * 60 + endM;

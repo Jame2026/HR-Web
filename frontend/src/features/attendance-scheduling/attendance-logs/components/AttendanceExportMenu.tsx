@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useRef, useCallback, useContext, useMemo } from "react";
 import { Button } from "@/shared/components/ui/button";
-import type { AttendanceRecord, EmployeeSummaryItem, AttendanceTabKey } from "../types";
+import type { AttendanceRecord, AttendanceScheduleOverride, EmployeeSummaryItem, AttendanceTabKey } from "../types";
 import {
   exportAttendanceRecordsPDF,
   exportAttendanceRecordsXLSX,
@@ -23,6 +23,7 @@ interface AttendanceExportMenuProps {
   shifts?: ManagedShift[];
   holidays?: Holiday[];
   scheduleTemplates?: ScheduleTemplate[];
+  scheduleOverrides?: AttendanceScheduleOverride[];
   todayYMD?: string;
   disabled?: boolean;
 }
@@ -37,6 +38,7 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
   shifts = [],
   holidays = [],
   scheduleTemplates = [],
+  scheduleOverrides,
   todayYMD,
   disabled = false,
 }: AttendanceExportMenuProps) {
@@ -45,10 +47,11 @@ export const AttendanceExportMenu = memo(function AttendanceExportMenu({
   const exportContext = useMemo<AttendanceExportContext>(() => ({
     shifts,
     scheduleTemplates,
+    scheduleOverrideMap: new Map(scheduleOverrides?.map(row => [row.employee_id + "_" + row.date.slice(0, 10), row])),
     holidayMap: new Map(holidays.map((holiday) => [holiday.date, holiday])),
     todayYMD,
     missionDays,
-  }), [shifts, scheduleTemplates, holidays, todayYMD, missionDays]);
+  }), [shifts, scheduleTemplates, scheduleOverrides, holidays, todayYMD, missionDays]);
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState<Format | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);

@@ -81,16 +81,16 @@ export interface ShiftRow {
   break_start?: ShiftTimeValue; break_end?: ShiftTimeValue;
 }
 type Extra = { code?: string; time_table?: unknown[]; late_grace_minutes?: number; early_leave_grace_minutes?: number; late_count_mode?: string };
-function shiftExtra(shift: ShiftRow): Extra {
+export function shiftExtra(shift: ShiftRow): Extra {
   if (!shift.notes) return {};
   if (typeof shift.notes === 'object') return shift.notes as Extra;
   if (typeof shift.notes !== 'string') return {};
-  try { return JSON.parse(shift.notes) as Extra; } catch { return {}; }
+  try { return (JSON.parse(shift.notes) as Extra | null) ?? {}; } catch { return {}; }
 }
 
 export type ScheduleSource = 'assignment' | 'template' | 'site' | 'default';
 
-interface Resolved {
+export interface Resolved {
   startTime: string; endTime: string; isOff: boolean;
   lateGraceMinutes?: number; earlyLeaveGraceMinutes?: number; lateCountMode?: string;
   breakStart?: string; breakEnd?: string;
@@ -128,10 +128,16 @@ const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinute
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export function resolveDailySchedule(input: {
+  override?: Resolved;
   employeeId: string; date: string; site: SiteSchedule | null;
   assignedShift?: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null;
   shifts: ShiftRow[]; templates: TemplateRow[];
 }): Resolved {
+  if (input.override) return input.override;
+  return resolveRegularSchedule(input);
+}
+
+function resolveRegularSchedule(input: Parameters<typeof resolveDailySchedule>[0]): Resolved {
   const { assignedShift, site } = input;
 
   if (assignedShift?.start_time && assignedShift?.end_time) {
@@ -169,6 +175,7 @@ export function resolveDailySchedule(input: {
 }
 
 export interface DayContext {
+  override?: Resolved;
   employeeId: string; date: string; settings: WorkScheduleSettings; site: SiteSchedule | null;
   assignedShift: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null; shifts: ShiftRow[]; templates: TemplateRow[];
 }
@@ -180,19 +187,19 @@ export function dayTimes(ctx: DayContext) {
   const startTime = dynamic.startTime || ctx.assignedShift?.start_time || (!saturday && ctx.site?.work_start_time) || daySchedule?.startTime || ctx.settings.workStartTime || '08:00';
   const endTime = dynamic.endTime || ctx.assignedShift?.end_time || (!saturday && ctx.site?.work_end_time) || daySchedule?.endTime || (saturday ? '12:00' : '17:00');
   return {
-    workingDay: Boolean(daySchedule),
+    workingDay: ctx.override ? !ctx.override.isOff : Boolean(daySchedule),
     startTime, endTime,
     scheduleSource: dynamic.source,
-    breakStart: ctx.site?.break_start_time || ctx.settings.breakStartTime,
-    breakEnd: ctx.site?.break_end_time || ctx.settings.breakEndTime,
-    lateGrace: ctx.site?.late_grace_minutes ?? ctx.settings.lateGraceMinutes ?? 15,
-    earlyGrace: ctx.site?.early_leave_grace_minutes ?? ctx.settings.earlyLeaveGraceMinutes ?? 15,
+    breakStart: ctx.override?.breakStart || ctx.site?.break_start_time || ctx.settings.breakStartTime,
+    breakEnd: ctx.override?.breakEnd || ctx.site?.break_end_time || ctx.settings.breakEndTime,
+    lateGrace: ctx.override?.lateGraceMinutes ?? ctx.site?.late_grace_minutes ?? ctx.settings.lateGraceMinutes ?? 15,
+    earlyGrace: ctx.override?.earlyLeaveGraceMinutes ?? ctx.site?.early_leave_grace_minutes ?? ctx.settings.earlyLeaveGraceMinutes ?? 15,
   };
 }
 
 export function clockInLateness(ctx: DayContext, clockInMin: number) {
   const times = dayTimes(ctx);
-  const raw = Math.max(0, clockInMin - toMin(times.startTime));
+  const raw = ctx.override?.isOff ? 0 : Math.max(0, clockInMin - toMin(times.startTime));
   const late = raw > times.lateGrace;
   let status = late ? 'late' : 'ontime';
   let lateMinutes = late ? raw : 0;
@@ -221,6 +228,6 @@ export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart:
 
 export function clockOutEarly(ctx: DayContext, clockOutMin: number) {
   const times = dayTimes(ctx);
-  const raw = Math.max(0, toMin(times.endTime) - clockOutMin);
+  const raw = ctx.override?.isOff ? 0 : Math.max(0, toMin(times.endTime) - clockOutMin);
   return { earlyMinutes: raw, needsReason: raw > times.earlyGrace, times };
 }

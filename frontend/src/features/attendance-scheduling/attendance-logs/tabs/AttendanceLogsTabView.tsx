@@ -107,6 +107,7 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         shifts={shifts}
         holidays={holidays}
         scheduleTemplates={scheduleTemplates}
+        scheduleOverrides={scheduleOverrides}
       />
 
       <AttendanceLeaveBanner onLeave={onLeaveToday} employees={employees} />

@@ -141,6 +141,7 @@ export function DirectCreateLeaveForm({
             currentStats={annualStats}
             leaveTypeLabel={annualLeaveLabel}
             notEligible={annualNotEligible}
+            workStatusKey={annualBalance?.workStatus?.key}
           />
         )}
 

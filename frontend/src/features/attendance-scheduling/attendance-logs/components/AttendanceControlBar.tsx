@@ -3,7 +3,7 @@ import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { filterAttributes } from "./recordAppearance";
 import "./recordFilters.css";
 import { memo, useEffect } from "react";
-import type { DatePreset, WorkLocation, AttendanceRecord, EmployeeSummaryItem } from "../types";
+import type { DatePreset, WorkLocation, AttendanceRecord, AttendanceScheduleOverride, EmployeeSummaryItem } from "../types";
 import { FilterDropdown, filterTriggerClassName } from "@/shared/components/ui/filter-dropdown";
 import { AttendanceDateRangePicker } from "./AttendanceDateRangePicker";
 import { AttendanceExportMenu } from "./AttendanceExportMenu";
@@ -38,6 +38,7 @@ interface AttendanceControlBarProps {
   shifts?: any[];
   holidays?: Holiday[];
   scheduleTemplates?: ScheduleTemplate[];
+  scheduleOverrides?: AttendanceScheduleOverride[];
 }
 
 export const AttendanceControlBar = memo(function AttendanceControlBar({
@@ -57,6 +58,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
   shifts = [],
   holidays = [],
   scheduleTemplates = [],
+  scheduleOverrides,
 }: AttendanceControlBarProps) {
   const $ui = useAppUiText();
   const { filters, hiddenControls } = useStatusPreferences();
@@ -178,6 +180,7 @@ export const AttendanceControlBar = memo(function AttendanceControlBar({
               shifts={shifts}
               holidays={holidays}
               scheduleTemplates={scheduleTemplates}
+              scheduleOverrides={scheduleOverrides}
               todayYMD={todayYMD}
             />
             {isFiltered && (

@@ -4,7 +4,8 @@ import type { ScheduleTemplate } from "@/features/attendance-scheduling/schedule
 import { getCachedScheduleTemplates } from "./scheduleCache";
 import { buildResolvedShift, formatWindowTime, parseShiftCodeToSchedule, time12To24 } from "./shiftScheduleUtils";
 import { resolveEmployeeDailySchedule } from "./employeeDailySchedule";
-import type { ResolvedShiftSchedule } from "./scheduleTypes";
+import { attendanceTiming } from "./attendanceTiming";
+import type { ResolvedDailySchedule, ResolvedShiftSchedule } from "./scheduleTypes";
 
 const DEFAULT_SINGLE_WEEKDAY_WINDOWS = [
   { id: "1", time_in: "08:00 AM", time_out: "05:00 PM", total_work_hours: 8.0 },
@@ -62,32 +63,45 @@ function resolveOverrideSchedule(
   return buildResolvedShift(managedShift);
 }
 
-export function resolveRecordSchedule(
-  r: AttendanceRecord | any,
-  emp: Employee | undefined,
-  shifts: ManagedShift[] = [],
-  scheduleTemplates: ScheduleTemplate[] = [],
-  scheduleOverride?: AttendanceScheduleOverride
-): ResolvedShiftSchedule {
-  // 0. Persisted per-day override from the attendance schedule editor.
-  const overrideSchedule = resolveOverrideSchedule(scheduleOverride, shifts);
-  if (overrideSchedule) return overrideSchedule;
-
-  // 1. Explicit shift attached to the record
-  const recShiftId = (r as any).shift_id;
-  const recShiftCode = (r as any).shift_code;
-  if (recShiftId || recShiftCode) {
-    const matchedRecordShift = shifts.find((s) => {
-      if (recShiftId && s.id === recShiftId) return true;
-      if (recShiftCode && s.code?.toLowerCase() === String(recShiftCode).toLowerCase()) return true;
-      return false;
-    });
-
-    if (matchedRecordShift) {
-      return buildResolvedShift(matchedRecordShift);
+function resolveTemplateShift(shiftVal: string, shifts: ManagedShift[]): ResolvedShiftSchedule {
+  // Match against shifts list
+  const matchedTmplShift = shifts.find((s) => {
+    if (s.id === shiftVal) return true;
+    if (s.code && s.code.toLowerCase() === shiftVal.toLowerCase()) return true;
+    if (s.name && s.name.toLowerCase() === shiftVal.toLowerCase()) return true;
+    let extraCode = "";
+    if ((s as any).notes) {
+      try {
+        const parsed = typeof (s as any).notes === "object" ? (s as any).notes : JSON.parse((s as any).notes);
+        if (parsed?.code) extraCode = parsed.code;
+      } catch {
+        // ignore
+      }
     }
+    return extraCode && extraCode.toLowerCase() === shiftVal.toLowerCase();
+  });
+
+  if (matchedTmplShift) {
+    return buildResolvedShift(matchedTmplShift);
   }
 
+  // Fallback: parse shiftVal directly if it's 4 digits
+  const parsedCode = parseShiftCodeToSchedule(shiftVal);
+  if (parsedCode) {
+    return parsedCode;
+  }
+
+  return {
+    shiftCode: shiftVal,
+    shiftTitle: shiftVal,
+    windows: [{ id: "1", time_in: "08:00 AM", time_out: "05:00 PM", total_work_hours: 8.0 }],
+    totalShiftHours: 8.0,
+  };
+}
+
+function resolveTemplateSchedule(
+  r: AttendanceRecord, emp: Employee | undefined, shifts: ManagedShift[], scheduleTemplates: ScheduleTemplate[],
+): ResolvedShiftSchedule | null {
   // 2. Employee assigned Schedule Template
   const empId = emp?.id || r.employee_id;
   if (empId) {
@@ -116,42 +130,42 @@ export function resolveRecordSchedule(
           };
         }
 
-        // Match against shifts list
-        const matchedTmplShift = shifts.find((s) => {
-          if (s.id === shiftVal) return true;
-          if (s.code && s.code.toLowerCase() === shiftVal.toLowerCase()) return true;
-          if (s.name && s.name.toLowerCase() === shiftVal.toLowerCase()) return true;
-          let extraCode = "";
-          if ((s as any).notes) {
-            try {
-              const parsed = typeof (s as any).notes === "object" ? (s as any).notes : JSON.parse((s as any).notes);
-              if (parsed?.code) extraCode = parsed.code;
-            } catch {
-              // ignore
-            }
-          }
-          return extraCode && extraCode.toLowerCase() === shiftVal.toLowerCase();
-        });
-
-        if (matchedTmplShift) {
-          return buildResolvedShift(matchedTmplShift);
-        }
-
-        // Fallback: parse shiftVal directly if it's 4 digits
-        const parsedCode = parseShiftCodeToSchedule(shiftVal);
-        if (parsedCode) {
-          return parsedCode;
-        }
-
-        return {
-          shiftCode: shiftVal,
-          shiftTitle: shiftVal,
-          windows: [{ id: "1", time_in: "08:00 AM", time_out: "05:00 PM", total_work_hours: 8.0 }],
-          totalShiftHours: 8.0,
-        };
+        return resolveTemplateShift(shiftVal, shifts);
       }
     }
   }
+
+  return null;
+}
+
+export function resolveRecordSchedule(
+  r: AttendanceRecord | any,
+  emp: Employee | undefined,
+  shifts: ManagedShift[] = [],
+  scheduleTemplates: ScheduleTemplate[] = [],
+  scheduleOverride?: AttendanceScheduleOverride
+): ResolvedShiftSchedule {
+  // 0. Persisted per-day override from the attendance schedule editor.
+  const overrideSchedule = resolveOverrideSchedule(scheduleOverride, shifts);
+  if (overrideSchedule) return overrideSchedule;
+
+  // 1. Explicit shift attached to the record
+  const recShiftId = (r as any).shift_id;
+  const recShiftCode = (r as any).shift_code;
+  if (recShiftId || recShiftCode) {
+    const matchedRecordShift = shifts.find((s) => {
+      if (recShiftId && s.id === recShiftId) return true;
+      if (recShiftCode && s.code?.toLowerCase() === String(recShiftCode).toLowerCase()) return true;
+      return false;
+    });
+
+    if (matchedRecordShift) {
+      return buildResolvedShift(matchedRecordShift);
+    }
+  }
+
+  const templateSchedule = resolveTemplateSchedule(r, emp, shifts, scheduleTemplates);
+  if (templateSchedule) return templateSchedule;
 
   // 3. Employee's direct shift_id fallback
   const empShiftId = (emp as any)?.shift_id;
@@ -236,7 +250,7 @@ function withShiftPageLabel(
   };
 }
 
-export function enrichAttendanceRecordWithDynamicSchedule<T extends {
+interface PunchRecord {
   date: string;
   clock_in?: string | null;
   clock_out?: string | null;
@@ -245,14 +259,52 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   early_leave_minutes?: number | null;
   late_exempt?: boolean | null;
   hours_worked?: number | null;
-}>(
+}
+
+function applyDailyOverride<T extends PunchRecord>(record: T, override: ResolvedDailySchedule): T {
+  const minutes = (value?: string | null) => {
+    if (!value) return null;
+    const [hours, mins] = value.split(":").map(Number);
+    return hours * 60 + mins;
+  };
+  const timing = attendanceTiming({
+    start: minutes(override.startTime), end: minutes(override.endTime),
+    clockIn: minutes(record.clock_in), clockOut: minutes(record.clock_out),
+    lateGrace: override.lateGraceMinutes, earlyGrace: override.earlyLeaveGraceMinutes,
+    lateCountMode: override.lateCountMode, lateExempt: Boolean(record.late_exempt),
+    status: record.status, isOff: override.isOff,
+  });
+  let status = record.status;
+  if (status === "late" && !timing.isLate) status = "ontime";
+  if ((status === "ontime" || status === "present") && timing.isLate) status = "late";
+  return { ...record, status, late_minutes: timing.lateMinutes, early_leave_minutes: timing.earlyMinutes };
+}
+
+function adjustedHours(record: PunchRecord, sched: ResolvedDailySchedule, lateMinutes: number, earlyMinutes: number) {
+  let updatedHoursWorked = record.hours_worked;
+  if (typeof updatedHoursWorked === "number" && updatedHoursWorked > 0) {
+    if (sched.deductLateFromHours && lateMinutes > 0) {
+      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - lateMinutes / 60).toFixed(2)));
+    }
+    if (sched.deductEarlyFromHours && earlyMinutes > 0) {
+      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - earlyMinutes / 60).toFixed(2)));
+    }
+  }
+
+  return updatedHoursWorked;
+}
+
+export function enrichAttendanceRecordWithDynamicSchedule<T extends PunchRecord>(
   record: T,
   employeeId: string,
   templates: ScheduleTemplate[] = [],
   shifts: ManagedShift[] = [],
-  branch?: { work_start_time?: string | null; work_end_time?: string | null; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null
+  branch?: { work_start_time?: string | null; work_end_time?: string | null; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null,
+  override?: ResolvedDailySchedule,
 ): T {
   if (!record || !record.clock_in) return record;
+
+  if (override) return applyDailyOverride(record, override);
 
   const sched = resolveEmployeeDailySchedule({
     employeeId,
@@ -277,9 +329,8 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
   // not re-flag a row the server already cleared.
   const exempt = record.late_exempt === true;
   const isLate = !exempt && rawLate > lateGrace;
-  const lateMinutes = isLate
-    ? (sched.lateCountMode === "after_grace" ? Math.max(0, rawLate - lateGrace) : rawLate)
-    : 0;
+  const countedLate = sched.lateCountMode === "after_grace" ? Math.max(0, rawLate - lateGrace) : rawLate;
+  const lateMinutes = isLate ? countedLate : 0;
 
   let newStatus = record.status;
   if (record.status === "late" && !isLate) {
@@ -300,15 +351,7 @@ export function enrichAttendanceRecordWithDynamicSchedule<T extends {
     earlyMinutes = isEarly ? rawEarly : 0;
   }
 
-  let updatedHoursWorked = record.hours_worked;
-  if (typeof updatedHoursWorked === "number" && updatedHoursWorked > 0) {
-    if (sched.deductLateFromHours && lateMinutes > 0) {
-      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - lateMinutes / 60).toFixed(2)));
-    }
-    if (sched.deductEarlyFromHours && earlyMinutes > 0) {
-      updatedHoursWorked = Math.max(0, Number((updatedHoursWorked - earlyMinutes / 60).toFixed(2)));
-    }
-  }
+  const updatedHoursWorked = adjustedHours(record, sched, lateMinutes, earlyMinutes);
 
   return {
     ...record,

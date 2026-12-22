@@ -32,7 +32,7 @@ export const EmployeeDetailHeader = memo(function EmployeeDetailHeader({
         <h1 className="text-lg sm:text-xl font-normal text-foreground tracking-tight">{$ui("View Employee Detail")}</h1>
         {employee && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {$ui(formatKhmerFullName(employee))}{" "}{$ui("&bull;")}{" "}{employee.employee_code || employee.id.slice(0, 8)}
+            {formatKhmerFullName(employee)} • {employee.employee_code || employee.id.slice(0, 8)}
           </p>
         )}
       </div>

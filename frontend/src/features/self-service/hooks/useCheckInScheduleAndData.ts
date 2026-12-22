@@ -37,7 +37,7 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
 
   const { branch, branchLoading, defaultWorkLocationId } = useEmployeeBranchGeofence(employeeId);
   const { assignedShift, scheduleTemplates, shifts } = useEmployeeShiftAssignment(employeeId, today);
-  const { records, todayRecord, loading, loadRecords } = useEmployeeAttendanceRecords(employeeId, today);
+  const { records, overrides, todayRecord, loading, loadRecords } = useEmployeeAttendanceRecords(employeeId, today);
   const { activeOutsideWork, todayOutsideWork, refreshOutsideWork } = useEmployeeOutsideWork(
     employeeId,
     today,
@@ -45,12 +45,14 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     loadRecords
   );
 
+  const byDate = useMemo(() => new Map(overrides.map(row => [row.date, row])), [overrides]);
+  const override = byDate.get(today);
   const isSaturday = zonedDayOfWeek(currentTime, scheduleSettings.timezone) === 6;
   const daySchedule = getScheduleForDate(scheduleSettings);
 
   // Compute dynamic daily schedule based on schedule templates, assigned shift, branch, etc.
   const dynamicSchedule = useMemo(() => {
-    return resolveEmployeeDailySchedule({
+    return override ?? resolveEmployeeDailySchedule({
       employeeId,
       date: today,
       branch,
@@ -58,24 +60,24 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
       shifts,
       templates: scheduleTemplates,
     });
-  }, [employeeId, today, branch, assignedShift, shifts, scheduleTemplates]);
+  }, [override, employeeId, today, branch, assignedShift, shifts, scheduleTemplates]);
 
   // Enrich all records with their dynamic schedule so false "late" flags are corrected
   const enrichedRecords = useMemo(() => {
     return records.map((r) =>
-      enrichAttendanceRecordWithDynamicSchedule(r, employeeId, scheduleTemplates, shifts, branch)
+      enrichAttendanceRecordWithDynamicSchedule(r, employeeId, scheduleTemplates, shifts, branch, byDate.get(r.date))
     );
-  }, [records, employeeId, scheduleTemplates, shifts, branch]);
+  }, [records, employeeId, scheduleTemplates, shifts, branch, byDate]);
 
   const enrichedTodayRecord = useMemo(() => {
     if (!todayRecord) return null;
-    return enrichAttendanceRecordWithDynamicSchedule(todayRecord, employeeId, scheduleTemplates, shifts, branch);
-  }, [todayRecord, employeeId, scheduleTemplates, shifts, branch]);
+    return enrichAttendanceRecordWithDynamicSchedule(todayRecord, employeeId, scheduleTemplates, shifts, branch, override);
+  }, [override, todayRecord, employeeId, scheduleTemplates, shifts, branch]);
 
   const siteOrBranchStartTime = branch?.work_start_time?.slice(0, 5) ?? null;
   const siteOrBranchEndTime = branch?.work_end_time?.slice(0, 5) ?? null;
 
-  const workStartTime =
+  const workStartTime = override?.isOff ? "" :
     dynamicSchedule.startTime ||
     assignedShift?.start_time ||
     (!isSaturday && siteOrBranchStartTime) ||
@@ -83,20 +85,21 @@ export function useCheckInScheduleAndData({ employeeId }: UseCheckInScheduleAndD
     globalWorkStartTime ||
     "08:00";
 
-  const workEndTime =
+  const defaultEndTime = isSaturday ? "12:00" : "17:00";
+  const workEndTime = override?.isOff ? "" :
     dynamicSchedule.endTime ||
     assignedShift?.end_time ||
     (!isSaturday && siteOrBranchEndTime) ||
     daySchedule?.endTime ||
-    (isSaturday ? "12:00" : "17:00");
+    defaultEndTime;
 
-  const breakStartTime = branch?.break_start_time?.slice(0, 5) ?? scheduleSettings.breakStartTime;
-  const breakEndTime = branch?.break_end_time?.slice(0, 5) ?? scheduleSettings.breakEndTime;
+  const breakStartTime = override?.breakStart ?? branch?.break_start_time?.slice(0, 5) ?? scheduleSettings.breakStartTime;
+  const breakEndTime = override?.breakEnd ?? branch?.break_end_time?.slice(0, 5) ?? scheduleSettings.breakEndTime;
 
   const effectiveLateGraceMinutes =
-    branch?.late_grace_minutes ?? scheduleSettings.lateGraceMinutes;
+    override?.lateGraceMinutes ?? branch?.late_grace_minutes ?? scheduleSettings.lateGraceMinutes;
   const effectiveEarlyLeaveGraceMinutes =
-    branch?.early_leave_grace_minutes ?? scheduleSettings.earlyLeaveGraceMinutes;
+    override?.earlyLeaveGraceMinutes ?? branch?.early_leave_grace_minutes ?? scheduleSettings.earlyLeaveGraceMinutes;
 
   const effectiveScheduleSettings = useMemo(
     () => ({

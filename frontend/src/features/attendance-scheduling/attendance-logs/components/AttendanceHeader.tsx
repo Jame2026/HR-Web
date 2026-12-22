@@ -1,12 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { controlStyle } from "./recordAppearance";
-import { RecordSettingsButton, StatusStyleMenuItem } from "./StatusStyleProvider";
 import { memo, useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { RequestActions } from "./RequestActions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 
 interface AttendanceHeaderProps {
   activeMainTab?: "attendance" | "attendance-schedule" | "schedule-templates" | "shifts" | "working-hours";
@@ -74,19 +73,9 @@ export const AttendanceHeader = memo(function AttendanceHeader({
               />
             </div>
           )}
-          {activeSubView === "records" && !hasAttendanceMenu && <RecordSettingsButton />}
-          {hasAttendanceMenu && activeSubView === "records" && (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="group inline-flex shrink-0 items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap max-sm:px-3"
-                >
-                  <span>{$ui("Attendance Logs")}</span>
-                  <i className="ri-arrow-down-s-line text-xs transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1">
+          {activeSubView === "records" && (
+            <RequestActions label={$ui("Attendance Logs")} showAddIcon={false}>
+              {hasAttendanceMenu && (
                 <DropdownMenuItem
                   disabled={isSyncing}
                   onSelect={handleSyncClick}
@@ -95,9 +84,8 @@ export const AttendanceHeader = memo(function AttendanceHeader({
                   <i className={`ri-refresh-line text-sm text-muted-foreground ${isSyncing ? "animate-spin" : ""}`} aria-hidden="true" />
                   {$ui("Sync From Device")}
                 </DropdownMenuItem>
-                <StatusStyleMenuItem compact />
-              </DropdownMenuContent>
-            </DropdownMenu>
+              )}
+            </RequestActions>
           )}
           {activeSubView === "time-requests" && (
             <RequestActions>

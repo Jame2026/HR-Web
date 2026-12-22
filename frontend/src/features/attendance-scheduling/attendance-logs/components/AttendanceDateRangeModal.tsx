@@ -1,5 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
 import { computeDateRangeBounds } from "../hooks/attendanceDateRangeUtils";
 import type { DatePreset } from "../types";
@@ -34,14 +34,12 @@ export function AttendanceDateRangeModal({
   toDate,
   todayYMD,
   onApply,
-  align = "left",
 }: AttendanceDateRangeModalProps) {
   const $ui = useAppUiText();
   const [selectedPreset, setSelectedPreset] = useState<DatePreset>(preset);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState(fromDate || todayYMD);
   const [customTo, setCustomTo] = useState(toDate || todayYMD);
-  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -51,20 +49,6 @@ export function AttendanceDateRangeModal({
       setIsDropdownOpen(false);
     }
   }, [isOpen, preset, fromDate, toDate, todayYMD]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -95,12 +79,7 @@ export function AttendanceDateRangeModal({
   };
 
   return (
-    <div
-      ref={modalRef}
-      className={`absolute top-full z-50 mt-2 w-[340px] rounded-xl border border-border bg-card p-4 shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-150 sm:w-[380px] ${
-        align === "right" ? "right-0" : "left-0"
-      }`}
-    >
+    <div>
       {/* Header */}
       <div className="pb-2.5 border-b border-border">
         <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{$ui("Date Range")}</h4>
