@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateTurnover, reportPeriod } from '../services/turnover.js';
@@ -104,6 +105,7 @@ test('later transfers recover historical ownership without adding movement count
     const [a, b] = october([{ ...employee, branch_id: 'B', employee_movements: [move('2026-11-01', 'A', 'B')] }]);
     assert.equal(a.opening.length, 1);
     assert.equal(a.closing.length, 1);
+    assert.equal(a.closing[0].isTransferIn, undefined);
     assert.equal(a.outgoing.length + b.incoming.length + b.closing.length, 0);
 });
 
@@ -127,7 +129,7 @@ test('a join, two transfers and a same-day exit reconcile in every branch', () =
     }
 });
 
-test('ending headcount marks new hires, including those transferred after joining', () => {
+test('ending headcount marks new hires and transfers independently', () => {
     const transfer = { ...employee, branch_id: 'B', employee_movements: [move('2026-10-15', 'A', 'B')] };
     const rows = [
         transfer,
@@ -138,5 +140,42 @@ test('ending headcount marks new hires, including those transferred after joinin
     assert.equal(a.closing[0].isNewJoin, true);
     assert.equal(b.closing[0].isNewJoin, undefined);
     assert.equal(b.closing[1].isNewJoin, true);
-    assert.equal(october(rows, 'B')[0].closing[1].isNewJoin, undefined);
+    assert.equal(a.closing[0].isTransferIn, undefined);
+    assert.equal(b.closing[0].isTransferIn, true);
+    assert.equal(b.closing[1].isTransferIn, true);
+    const restricted = october(rows, 'B')[0].closing[1];
+    assert.equal(restricted.isNewJoin, undefined);
+    assert.equal(restricted.isTransferIn, undefined);
+});
+
+test('employee details distinguish join and transfer dates and require both permissions for pay', () => {
+    const row = {
+        ...employee,
+        branch_id: 'B',
+        employee_movements: [move('2026-10-02', 'A', 'B')],
+        role: 'Analyst',
+        work_locations: { name: 'HQ' },
+        contract_rate: new Prisma.Decimal('300.15'),
+        allowance: '25.05',
+    };
+    function incoming(people: boolean, payroll: boolean, allowance = row.allowance) {
+        return calculateTurnover(
+            [{ ...row, allowance }],
+            [{ id: 'B', name: 'B' }],
+            new Date('2026-10-01'),
+            new Date('2026-10-31'),
+            'B',
+            () => people,
+            () => payroll,
+        )[0].incoming[0];
+    }
+    const item = incoming(true, true);
+    assert.equal(item.date, '2026-10-02');
+    assert.equal(item.profile?.joinDate, '2026-09-01');
+    assert.equal(item.profile?.position, 'Analyst');
+    assert.equal(item.profile?.site, 'HQ');
+    assert.equal(item.profile?.pay?.amount, '325.20');
+    assert.equal(incoming(true, true, 'Travel').profile?.pay?.amount, null);
+    assert.equal(incoming(true, false).profile?.pay, undefined);
+    assert.equal(incoming(false, true).profile, undefined);
 });

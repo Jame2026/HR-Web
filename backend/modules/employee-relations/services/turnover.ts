@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { hasExitStatus } from '../../../services/employee-exit-status.js';
 import { ValidationError } from '../../../utils/http-error.js';
 
@@ -6,12 +7,54 @@ type Employee = {
     last_name: string;
     branch_id: string | null;
     status: string;
+    position?: string | null;
+    role?: string | null;
+    department?: string | null;
+    division?: string | null;
+    site?: string | null;
+    work_locations?: { name: string } | null;
+    contract_rate?: Prisma.Decimal | null;
+    contract_rate_currency?: string | null;
+    basic_salary?: Prisma.Decimal | null;
+    allowance?: string | null;
     join_date: Date;
     employee_exits: { last_working_day: Date; exit_type: string }[];
     employee_movements: { effective_date: Date; previous_values: unknown; new_values: unknown }[];
 };
 
-type Entry = { name: string | null; date: string; exitType?: string; isNewJoin?: boolean };
+// The profile stores allowance as free text. Never interpret a note as a zero or partial amount.
+function payDetails(employee: Employee) {
+    const salary = employee.contract_rate ?? employee.basic_salary;
+    const allowance = employee.allowance?.trim() || null;
+    const numeric = !allowance || /^[+-]?\d+(?:\.\d+)?$/.test(allowance);
+    return {
+        salary: salary?.toFixed(2) ?? null,
+        currency: employee.contract_rate_currency,
+        allowance,
+        amount: salary && numeric ? salary.plus(allowance ?? 0).toFixed(2) : null,
+    };
+}
+
+// Profile data is current, while the event date and branch come from report history.
+function profileDetails(employee: Employee, includePay: boolean) {
+    return {
+        position: employee.position || employee.role,
+        department: employee.department,
+        division: employee.division,
+        site: employee.work_locations?.name || employee.site,
+        joinDate: employee.join_date.toISOString().slice(0, 10),
+        pay: includePay ? payDetails(employee) : undefined,
+    };
+}
+
+type Entry = {
+    name: string | null;
+    date: string;
+    profile?: ReturnType<typeof profileDetails>;
+    exitType?: string;
+    isNewJoin?: boolean;
+    isTransferIn?: boolean;
+};
 type Branch = { id: string; name: string };
 type Transfer = { date: Date; from: string; to: string };
 
@@ -93,6 +136,7 @@ export function calculateTurnover(
     end: Date,
     scope: string | null,
     canView: (employee: Employee) => boolean,
+    canViewPay: (employee: Employee) => boolean = () => false,
 ) {
     const { columns, forBranch } = reportColumns(branches, scope);
     for (const employee of employees) {
@@ -111,15 +155,18 @@ export function calculateTurnover(
         }
 
         const name = canView(employee) ? [employee.first_name, employee.last_name].join(' ').trim() : null;
-        const entry = (date: Date): Entry => ({ name, date: date.toISOString().slice(0, 10) });
+        const profile = name ? profileDetails(employee, canViewPay(employee)) : undefined;
+        const entry = (date: Date): Entry => ({ name, profile, date: date.toISOString().slice(0, 10) });
         if (join < start) currentBranch?.opening.push(entry(start));
         else currentBranch?.joins.push(entry(join));
 
         // A transfer on the last working day precedes the exit in the receiving branch.
+        let transferredIn = false;
         for (const transfer of transfers) {
             if (transfer.date > end || (exit && transfer.date > exit.last_working_day)) break;
             currentBranch?.outgoing.push(entry(transfer.date));
             currentBranch = forBranch(transfer.to);
+            transferredIn = true;
             currentBranch?.incoming.push(entry(transfer.date));
         }
 
@@ -132,6 +179,7 @@ export function calculateTurnover(
             // A branch transfer alone does not make an existing employee a new hire.
             const closing = entry(end);
             if (name && join >= start) closing.isNewJoin = true;
+            if (name && transferredIn) closing.isTransferIn = true;
             currentBranch?.closing.push(closing);
         }
     }

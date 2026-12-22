@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { useUiText } from "@/hooks/useUiText";
 import { getUiLocale } from "@/i18n/locale";
 import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 
 type Props = {
     month: string;
@@ -98,38 +98,63 @@ function MonthPicker({ month, current, onMonth }: Pick<Props, "month" | "current
     );
 }
 
-// Radix reserves the empty value for its placeholder. The report uses it for all branches.
+// Search names here because SearchableSelect would also match the hidden branch ids.
+function BranchPicker({ branch, branches, onBranch }: Pick<Props, "branch" | "branches" | "onBranch">) {
+    const t = useUiText();
+    const [query, setQuery] = useState("");
+    const options = [
+        { value: "", label: t("All Branches") },
+        ...branches.map((item) => ({ value: item.id, label: t(item.name) })),
+    ];
+    const search = query.trim().toLowerCase();
+
+    return (
+        <div className={label + " w-full sm:w-80"}>
+            <label htmlFor="turnover-branch">{t("Branch")}</label>
+            <div className="relative">
+                <SearchableSelect
+                    id="turnover-branch"
+                    portalled
+                    options={options.filter((item) => item.label.toLowerCase().includes(search))}
+                    value={branch}
+                    selectedLabel={options.find((item) => item.value === branch)?.label}
+                    onChange={onBranch}
+                    onSearchChange={setQuery}
+                    placeholder={t("All Branches")}
+                    searchClassName="!ring-0"
+                    buttonClassName="h-10 !ring-0 !rounded-lg !pl-9 !text-sm shadow-sm hover:!border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:!border-primary [&>span]:font-normal"
+                />
+                <i
+                    aria-hidden="true"
+                    className="ri-building-2-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base text-primary"
+                />
+            </div>
+        </div>
+    );
+}
+
 export function ReportFilters({ month, current, branch, branches, onMonth, onBranch }: Props) {
     const t = useUiText();
+    const filtered = month !== current || branch !== "";
     return (
         <>
             <MonthPicker month={month} current={current} onMonth={onMonth} />
-            <div className={label + " w-full sm:w-80"}>
-                <label htmlFor="turnover-branch">{t("Branch")}</label>
-                <Select value={branch || "all"} onValueChange={(value) => onBranch(value === "all" ? "" : value)}>
-                    <SelectTrigger
-                        id="turnover-branch"
-                        className={
-                            trigger +
-                            " focus:ring-0 focus:ring-offset-0 focus-visible:border-primary data-[state=open]:ring-0 [&>span]:flex-1 [&>span]:text-left"
-                        }
-                    >
-                        <i aria-hidden="true" className="ri-building-2-line text-base text-primary" />
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent
-                        align="start"
-                        className="w-[var(--radix-select-trigger-width)] rounded-lg [&_[role=option]]:rounded-md [&_[role=option][data-state=checked]]:bg-primary/10 [&_[role=option][data-state=checked]]:text-primary"
-                    >
-                        <SelectItem value="all">{t("All Branches")}</SelectItem>
-                        {branches.map((item) => (
-                            <SelectItem key={item.id} value={item.id}>
-                                {t(item.name)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+            <BranchPicker branch={branch} branches={branches} onBranch={onBranch} />
+            {filtered && (
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-10 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+                    aria-label={t("Clear filters")}
+                    title={t("Clear filters")}
+                    onClick={() => {
+                        onMonth(current);
+                        onBranch("");
+                    }}
+                >
+                    <i aria-hidden="true" className="ri-filter-off-line text-base" />
+                </Button>
+            )}
         </>
     );
 }

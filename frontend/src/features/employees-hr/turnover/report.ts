@@ -11,11 +11,30 @@ export const metrics = [
 ] as const;
 
 export type Metric = (typeof metrics)[number][0];
-export type Entry = { name: string | null; date: string; exitType?: string; isNewJoin?: boolean };
+export type Entry = {
+    name: string | null;
+    date: string;
+    exitType?: string;
+    isNewJoin?: boolean;
+    isTransferIn?: boolean;
+    profile?: {
+        position?: string | null;
+        department?: string | null;
+        division?: string | null;
+        site?: string | null;
+        joinDate: string;
+        pay?: {
+            salary: string | null;
+            currency?: string | null;
+            allowance: string | null;
+            amount: string | null;
+        };
+    };
+};
 type Column = { id: string; name: string; missing: number } & Record<CountKey, Entry[]>;
 export type Report = { month: string; through: string; columns: Column[] };
 
-export type Details = { title: string; entries: Entry[] };
+export type Details = { metric: Metric; title: string; entries: Entry[] };
 export type DetailSelection = { groupId: string; metric: Metric };
 export type ShowDetails = (selection: DetailSelection) => void;
 type CountKey = Exclude<Metric, "average" | "rate">;
@@ -90,5 +109,5 @@ export function getDetails(view: ReportView, selection: DetailSelection): Detail
     const group = view.groups.find(group => group.id === selection.groupId);
     const row = view.rows.find(row => row.key === selection.metric);
     if (!group || !row) return undefined;
-    return { title: row.label + " · " + group.name, entries: group.cells[row.key].entries };
+    return { metric: row.key, title: row.label + " · " + group.name, entries: group.cells[row.key].entries };
 }

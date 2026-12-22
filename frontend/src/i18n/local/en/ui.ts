@@ -190,6 +190,7 @@ export default {
   "ui.Total Ending Active This month": "Total Ending Active This month",
   "ui.Total New Join": "Total New Join",
   "ui.Total Exit": "Total Exit",
+    "ui.Transfer In": "Transfer In",
   "ui.Total Transfer in": "Total Transfer in",
   "ui.Total Transfer out": "Total Transfer out",
   "ui.Average Headcount": "Average Headcount",

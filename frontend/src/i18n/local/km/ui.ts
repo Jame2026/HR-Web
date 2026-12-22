@@ -190,6 +190,7 @@ export default {
   "ui.Total Ending Active This month": "ចំនួនបុគ្គលិកសកម្មសរុបចុងខែនេះ",
   "ui.Total New Join": "ចំនួនបុគ្គលិកចូលថ្មីសរុប",
   "ui.Total Exit": "ចំនួនបុគ្គលិកចាកចេញសរុប",
+    "ui.Transfer In": "ផ្ទេរចូល",
   "ui.Total Transfer in": "ចំនួនផ្ទេរចូលសរុប",
   "ui.Total Transfer out": "ចំនួនផ្ទេរចេញសរុប",
   "ui.Average Headcount": "ចំនួនបុគ្គលិកជាមធ្យម",
