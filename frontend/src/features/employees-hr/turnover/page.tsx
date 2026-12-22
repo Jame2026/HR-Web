@@ -5,17 +5,19 @@ import { Calculations } from "./Calculations";
 import { ReportFilters } from "./ReportFilters";
 import { EmployeeDetails, ReportTable } from "./ReportTable";
 import { exportExcel, printReport } from "./exports";
-import { buildReport, type Details } from "./report";
+import { buildReport, getDetails, type DetailSelection } from "./report";
 import { useTurnoverReport } from "./useTurnoverReport";
 
 export default function TurnoverRatePage() {
     const t = useUiText();
     const { current, month, branch, setMonth, setBranch, report, error, retry } = useTurnoverReport();
-    const [details, setDetails] = useState<Details>();
+    const [selection, setSelection] = useState<DetailSelection>();
     const [exportError, setExportError] = useState("");
 
     // Opening a dialog should not rebuild the combined employee lists.
     const view = useMemo(() => report && buildReport(report, branch, t), [report, branch, t]);
+
+    const details = view && selection ? getDetails(view, selection) : undefined;
 
     // Export failures leave the loaded table available and do not require another API call.
     async function handleExport(format: "excel" | "print") {
@@ -79,11 +81,11 @@ export default function TurnoverRatePage() {
                     </p>
                 )}
                 {report && !view && <p className="p-4">{t("No data available")}</p>}
-                {view && <ReportTable view={view} onDetails={setDetails} />}
+                {view && <ReportTable view={view} onDetails={setSelection} />}
             </div>
-            {view && <Calculations view={view} onDetails={setDetails} />}
+            {view && <Calculations view={view} onDetails={setSelection} />}
             {view && details && (
-                <EmployeeDetails details={details} period={view.period} onClose={() => setDetails(undefined)} />
+                <EmployeeDetails details={details} period={view.period} onClose={() => setSelection(undefined)} />
             )}
         </section>
     );

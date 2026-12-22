@@ -34,38 +34,19 @@ const rules = {
 type Group = ReportView["groups"][number];
 
 // Both columns use the same operands and results as the main report.
-function Equation({ group, row, onDetails }: ResultProps) {
-  const t = useUiText();
-  const cells = group.cells;
-  const { opening, closing, joins, exits, incoming, outgoing, average } = cells;
-  switch (row.key) {
-    case "closing":
-      return `${opening.value} + ${joins.value} − ${exits.value} + ${incoming.value} − ${outgoing.value} = `;
-    case "average":
-      return `(${opening.value} + ${closing.value}) ÷ 2 = `;
-    case "rate":
-      if (average.value === 0) return null;
-      return (
-        <>
-          <button
-            className="underline underline-offset-4 disabled:no-underline"
-            disabled={!exits.entries.length}
-            aria-label={t("Total Exit") + " · " + group.name}
-            onClick={() =>
-              onDetails({
-                title: t("Total Exit") + " · " + group.name,
-                entries: exits.entries,
-              })
-            }
-          >
-            {exits.value}
-          </button>
-          {` ÷ ${average.value} × 100 = `}
-        </>
-      );
-    default:
-      return null;
-  }
+function equation(group: Group, key: Metric) {
+    const { opening, closing, joins, exits, incoming, outgoing, average } = group.cells;
+    switch (key) {
+        case "closing":
+            return `${opening.value} + ${joins.value} − ${exits.value} + ${incoming.value} − ${outgoing.value} = `;
+        case "average":
+            return `(${opening.value} + ${closing.value}) ÷ 2 = `;
+        case "rate":
+            if (average.value === 0) return null;
+            return `${exits.value} ÷ ${average.value} × 100 = `;
+        default:
+            return null;
+    }
 }
 
 type ResultProps = {
@@ -84,12 +65,12 @@ function CalculationResult({ group, row, onDetails }: ResultProps) {
         {group.name}
       </span>
       <span>
-        <Equation group={group} row={row} onDetails={onDetails} />
+        {equation(group, row.key)}
         {entries.length ? (
           <button
             className="font-semibold text-primary underline underline-offset-4"
             aria-label={title + " (" + value + ")"}
-            onClick={() => onDetails({ title, entries })}
+            onClick={() => onDetails({ groupId: group.id, metric: row.key })}
           >
             {value}
           </button>

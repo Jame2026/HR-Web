@@ -16,9 +16,16 @@ type Column = { id: string; name: string; missing: number } & Record<CountKey, E
 export type Report = { month: string; through: string; columns: Column[] };
 
 export type Details = { title: string; entries: Entry[] };
-export type ShowDetails = (details: Details) => void;
+export type DetailSelection = { groupId: string; metric: Metric };
+export type ShowDetails = (selection: DetailSelection) => void;
 type CountKey = Exclude<Metric, "average" | "rate">;
 export type Cell = { value: string | number; entries: Entry[] };
+
+// Only effective exits count. Internal transfers affect the branch headcount only.
+function turnoverRate(exits: number, average: number): Cell {
+    const value = average === 0 ? "N/A" : ((100 * exits) / average).toFixed(2) + "%";
+    return { value, entries: [] };
+}
 
 /** Count the same entries that open in the employee dialog. Transfers count events. */
 function summarize(columns: Column[]): Record<Metric, Cell> {
@@ -32,7 +39,6 @@ function summarize(columns: Column[]): Record<Metric, Cell> {
     const closing = count("closing");
     const exits = count("exits");
     const average = (opening.value + closing.value) / 2;
-    const rate = average === 0 ? "N/A" : ((100 * exits.value) / average).toFixed(2) + "%";
 
     return {
         opening,
@@ -42,7 +48,7 @@ function summarize(columns: Column[]): Record<Metric, Cell> {
         incoming: count("incoming"),
         outgoing: count("outgoing"),
         average: { value: average, entries: [] },
-        rate: { value: rate, entries: [] },
+        rate: turnoverRate(exits.value, average),
     };
 }
 
@@ -78,3 +84,11 @@ export function buildReport(report: Report, branchId: string, t: (key: string) =
 }
 
 export type ReportView = NonNullable<ReturnType<typeof buildReport>>;
+
+// Store only the selected coordinates so an open dialog follows the latest report.
+export function getDetails(view: ReportView, selection: DetailSelection): Details | undefined {
+    const group = view.groups.find(group => group.id === selection.groupId);
+    const row = view.rows.find(row => row.key === selection.metric);
+    if (!group || !row) return undefined;
+    return { title: row.label + " · " + group.name, entries: group.cells[row.key].entries };
+}

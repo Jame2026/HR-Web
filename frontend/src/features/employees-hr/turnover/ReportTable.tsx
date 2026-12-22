@@ -74,6 +74,7 @@ export function ReportTable({
                   <ReportCell
                     key={groups[index].id}
                     group={groups[index]}
+                    metric={key}
                     label={label}
                     cell={cell}
                     onDetails={onDetails}
@@ -90,13 +91,14 @@ export function ReportTable({
 
 type CellProps = {
   group: ReportView["groups"][number];
+  metric: Metric;
   label: string;
   cell: Cell;
   onDetails: ShowDetails;
 };
 
 // Only event counts have a detail list. Zeroes, averages and rates are plain text.
-function ReportCell({ group, label, cell, onDetails }: CellProps) {
+function ReportCell({ group, metric, label, cell, onDetails }: CellProps) {
   const { value, entries } = cell;
   const title = label + " · " + group.name;
   return (
@@ -109,7 +111,7 @@ function ReportCell({ group, label, cell, onDetails }: CellProps) {
         <button
           aria-label={title + " · " + value}
           className="min-w-7 cursor-pointer py-2 text-center underline decoration-dotted underline-offset-4 hover:decoration-solid"
-          onClick={() => onDetails({ title, entries })}
+          onClick={() => onDetails({ groupId: group.id, metric })}
         >
           {value}
         </button>
