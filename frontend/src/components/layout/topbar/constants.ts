@@ -46,6 +46,7 @@ const CORE_ITEMS: DrawerItem[] = [
       { path: "/employees", label: "Employees", icon: "ri-team-line", module: "employees" },
       { path: "/change-statuses", label: "Change Status", icon: "ri-route-line", module: "employees" },
       { path: "/exit", label: "Exits", icon: "ri-user-unfollow-line", module: "exit" },
+      { path: "/turnover-rate", label: "Turnover Rate", icon: "ri-line-chart-line", module: "exit" },
       { path: "/warnings", label: "Warnings", icon: "ri-error-warning-line", module: "disciplinary" },
       { path: "/complaints", label: "Complaints/Suggestions", icon: "ri-feedback-line", module: "complaints" },
     ],
@@ -213,6 +214,7 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/change-statuses": "employees",
   "/change-status": "employees",
   "/movements": "employees",
+  "/turnover-rate": "exit",
   "/warnings": "disciplinary",
 };
 
