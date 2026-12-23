@@ -31,7 +31,7 @@ const printStyles = `
     tr > :first-child { width: 17%; padding-left: 8px; text-align: left; font-weight: 600 }
     .joins td { color: #047857 }
     .exits td { color: #dc2626 }
-    .rate > * { color: #5200d6; font-weight: 700 }
+    .rate > * { font-weight: 700 }
     tr > .total { color: #234a95; font-weight: 700 }
     footer { margin-top: 10px; color: #64748b }
     @media screen { body { max-width: 1120px; margin: 24px auto; padding: 0 16px } }

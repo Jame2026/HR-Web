@@ -9,6 +9,9 @@ type Props = {
     onClose: () => void;
 };
 
+// Pay columns stay centered; the name, job and date columns start at the left edge.
+const PAY_HEADERS = ["Salary", "Allowance", "Amount"];
+
 function money(value: string | null, currency?: string | null) {
     return value == null ? "—" : [value, currency].filter(Boolean).join(" ");
 }
@@ -37,7 +40,7 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
     if (isTransfer) headers.push("BU Transfer");
     headers.push("Join Date");
     if (eventLabel) headers.push(eventLabel);
-    if (showPay) headers.push("Salary", "Allowance", "Amount");
+    if (showPay) headers.push(...PAY_HEADERS);
 
     return (
         <Dialog
@@ -58,14 +61,14 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
                     {period} · {entries.length}
                 </DialogDescription>
                 <div className="max-h-[60vh] overflow-auto rounded-lg border">
-                    <table className="w-full text-center text-sm tabular-nums">
+                    <table className="w-full text-left text-sm tabular-nums">
                         <thead className="sidebar-selection-colors sticky top-0">
                             <tr>
                                 {headers.map((label) => (
                                     <th
                                         key={label}
                                         scope="col"
-                                        className="whitespace-nowrap px-3 py-3 font-semibold"
+                                        className={`whitespace-nowrap px-3 py-3 font-semibold ${PAY_HEADERS.includes(label) ? "text-center" : "text-left"}`}
                                     >
                                         {t(label)}
                                     </th>
@@ -75,7 +78,7 @@ export function EmployeeDetails({ details, period, onClose }: Props) {
                         <tbody className="divide-y">
                             {entries.map((item, index) => (
                                 <tr key={index} className="bg-card hover:bg-muted/50 [&>td]:px-3 [&>td]:py-3">
-                                    <th scope="row" className="min-w-44 whitespace-nowrap px-3 py-3 font-medium">
+                                    <th scope="row" className="min-w-44 whitespace-nowrap px-3 py-3 text-left font-medium">
                                         {item.name || t("Restricted")}
                                         {item.name && item.isNewJoin && !item.isTransferIn && (
                                             <span className="ml-2 inline-block rounded-full bg-gray-200 px-2 py-0.5 text-xs font-normal text-gray-700 dark:bg-gray-700 dark:text-gray-100">
@@ -140,9 +143,9 @@ function PayCells({ item }: { item: Entry }) {
         );
     return (
         <>
-            <td className="whitespace-nowrap">{money(pay.salary, pay.currency)}</td>
-            <td>{pay.allowance ?? "—"}</td>
-            <td className="whitespace-nowrap font-medium">{money(pay.amount, pay.currency)}</td>
+            <td className="whitespace-nowrap text-center">{money(pay.salary, pay.currency)}</td>
+            <td className="text-center">{pay.allowance ?? "—"}</td>
+            <td className="whitespace-nowrap text-center font-medium">{money(pay.amount, pay.currency)}</td>
         </>
     );
 }

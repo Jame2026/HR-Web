@@ -13,8 +13,7 @@ const styles = {
     value: { align: "center" },
     joins: { color: "047857", align: "center" },
     exits: { color: "DC2626", align: "center" },
-    rateLabel: { color: "5200D6", bold: true, align: "left" },
-    rate: { color: "5200D6", bold: true, align: "center", percent: true },
+    rate: { bold: true, align: "center", percent: true },
     totalHeading: { color: "234A95", bold: true, fill: "F1F3F7", align: "center" },
     total: { color: "234A95", bold: true, align: "center" },
     totalRate: { color: "234A95", bold: true, align: "center", percent: true },
@@ -85,7 +84,7 @@ function reportRows(view: ReportView, t: (key: string) => string): Row[] {
         ...rows.map(({ key, label, cells }): Row => ({
             height: 24,
             cells: [
-                { value: label, style: key === "rate" ? "rateLabel" : "label" },
+                { value: label, style: "label" },
                 ...cells.map((cell, i): Cell => ({ value: cellValue(cell.value), style: valueStyle(key, isTotal(i)) })),
             ],
         })),
