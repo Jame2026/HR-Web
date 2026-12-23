@@ -14,29 +14,27 @@ export function useNotificationsData() {
   const [realtimeEnabled] = useState(true);
 
   const loadNotifications = useCallback(async () => {
-    if (!user?.id || isPartnerBranchBlocked || !targetBranch) {
+    if (!user?.id || isPartnerBranchBlocked) {
       setNotifs([]);
       setLoading(false);
       return;
     }
     setLoading(true);
-    // The server returns the caller's personal notifications plus company-wide and own-branch broadcasts.
     const { data } = await asResult(api.get<Notification[]>("/notifications?limit=100"));
     setNotifs(((data || []) as Notification[]).filter((n) =>
-      n.recipient_user_id === user.id || !n.branch_id || n.branch_id === targetBranch
+      n.recipient_user_id === user.id || !n.branch_id || !targetBranch || n.branch_id === targetBranch
     ));
     setLoading(false);
   }, [user?.id, isPartnerBranchBlocked, targetBranch]);
 
   useEffect(() => {
-    if (!user?.id || isPartnerBranchBlocked || !targetBranch) {
+    if (!user?.id || isPartnerBranchBlocked) {
       setNotifs([]);
       setLoading(false);
       return;
     }
     loadNotifications();
 
-    // Poll instead of subscribing to Supabase Realtime.
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") loadNotifications();
     }, 30_000);
