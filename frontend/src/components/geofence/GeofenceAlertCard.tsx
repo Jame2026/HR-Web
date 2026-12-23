@@ -10,12 +10,12 @@ interface Props {
   onAction: (link: string) => void;
 }
 
-const modeStyles: Record<GeofenceMode, { variant: AlertVariant; icon: string }> = {
-  checkin: { variant: "info", icon: "ri-map-pin-user-fill" },
-  checkout: { variant: "info", icon: "ri-logout-box-r-fill" },
-  auto_checkout: { variant: "warning", icon: "ri-time-fill" },
-  outside_warning: { variant: "error", icon: "ri-map-pin-distance-fill" },
-  returned_notice: { variant: "success", icon: "ri-checkbox-circle-fill" },
+const modeVariants: Record<GeofenceMode, AlertVariant> = {
+  checkin: "info",
+  checkout: "info",
+  auto_checkout: "warning",
+  outside_warning: "error",
+  returned_notice: "success",
 };
 
 export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, onDismiss, onAction }: Props) {
@@ -30,14 +30,10 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
     ? "/self-service?tab=checkin&quickCheckIn=1"
     : "/self-service?tab=checkin&quickCheckOut=1";
 
-  const { variant, icon } = modeStyles[alertState.mode];
-
   return (
     <div className={cn(alertStackClasses(anchoredTop ? "top" : "bottom"), "z-[70]")}>
       <AlertCard
-        className="pointer-events-auto"
-        variant={variant}
-        icon={icon}
+        variant={modeVariants[alertState.mode]}
         title={alertState.title}
         message={alertState.message}
         onClose={onDismiss}
@@ -48,7 +44,6 @@ export const GeofenceAlertCard = memo(function GeofenceAlertCard({ alertState, o
                 {
                   id: "geofence-action",
                   label: isCheckin ? $ui("Check In") : $ui("Check Out"),
-                  icon: isCheckout ? "ri-alarm-warning-fill" : undefined,
                   onClick: () => onAction(link),
                 },
               ]

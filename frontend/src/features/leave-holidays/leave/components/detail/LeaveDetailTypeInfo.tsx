@@ -2,6 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
+import { LeaveDecisionNotes } from "../requests/LeaveDecisionNotes";
+import { withoutClosingNote } from "../../utils/leaveDecisionNotes";
 import { LeaveInfoRow } from "./LeaveInfoRow";
 import { LeaveSectionCard } from "./LeaveSectionCard";
 import {
@@ -73,7 +75,8 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
           </span>
         </LeaveInfoRow>
         <LeaveInfoRow label={$ui("Reason")}>
-          <span className="whitespace-pre-wrap">{cleanReason}</span>
+          <span className="whitespace-pre-wrap">{withoutClosingNote(cleanReason) || "—"}</span>
+          <LeaveDecisionNotes request={r} className="mt-0.5 text-muted-foreground" />
         </LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested on:")}>{$ui(formatDateTime(r.created_at))}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested by:")}>{requestedBy}</LeaveInfoRow>

@@ -5,6 +5,7 @@ import { FormRow } from "../profile/FormRow";
 import { COUNTRIES } from "../profile/countriesData";
 import { reverseGeocode } from "../../utils/reverseGeocode";
 import type { WorkSiteFormState } from "../../types";
+import { toast } from "@/components/Toast";
 
 interface Props {
   form: WorkSiteFormState;
@@ -18,7 +19,7 @@ export function SiteAddressFields({ form, setForm, isReadOnly = false }: Props) 
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
-      alert(appUiText("Geolocation is not supported by your browser"));
+      toast.warning(appUiText("Geolocation is not supported by your browser"));
       return;
     }
     setDetectingGps(true);

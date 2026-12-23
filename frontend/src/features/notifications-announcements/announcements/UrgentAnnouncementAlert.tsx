@@ -1,13 +1,14 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { useAuth } from "@/features/auth";
 import { usePermissions } from "@/features/auth";
 import { toast } from "@/components/Toast";
 import { playAnnouncementAlertSound } from "./preferences/alertSounds";
 import { getStoredAlertIntervalSeconds } from "./preferences/announcementAlertTypes";
+import { AlertCard, alertStackClasses } from "@/components/alerts";
 
 interface UrgentAnnouncement {
   id: string;
@@ -36,6 +37,7 @@ function isWithinUrgentAlertWindow(announcement: UrgentAnnouncement): boolean {
 
 export default function UrgentAnnouncementAlert() {
   const $ui = useAppUiText();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { role, isAdmin, isBranchAdmin, loading: permissionsLoading } = usePermissions();
   const canManage = isAdmin || isBranchAdmin || (!!role && !["Employee", "Staff"].includes(role.name));
@@ -100,32 +102,21 @@ export default function UrgentAnnouncementAlert() {
 
   if (!active) return null;
 
+  const content = active.content?.replace(/<[^>]*>?/gm, "").trim();
+
   return (
-    <div className="fixed top-0 left-0 right-0 z-[9999] bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white shadow-2xl border-b-2 border-red-800 animate-in slide-in-from-top duration-300">
-      <div className="max-w-7xl mx-auto px-4 py-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <div className="shrink-0 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center animate-pulse"><i className="ri-alarm-warning-fill text-lg text-white" /></div>
-          <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-white animate-ping" />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/90">{$ui("Urgent announcement — Action required")}</p>
-              </div>
-              <div className="flex items-baseline gap-2 min-w-0 mt-0.5">
-                <h3 className="text-[14px] font-bold leading-tight truncate">{active.title}</h3>
-                {active.content && <p className="hidden sm:block text-[12px] text-white/80 truncate max-w-xs">{$ui(active.content.replace(/<[^>]*>?/gm, ""))}</p>}
-              </div>
-              {acceptError && <p className="text-[11px] text-white font-semibold mt-0.5">{acceptError}</p>}
-            </div>
-            <div className="flex gap-2 shrink-0">
-              <button type="button" onClick={accept} disabled={accepting} className="px-4 py-2 rounded-lg bg-white text-red-700 text-[13px] font-extrabold hover:bg-red-50 active:scale-95 disabled:opacity-70 transition-transform cursor-pointer shadow">
-                {accepting ? $ui("Accepting...") : $ui("Accept Now")}
-              </button>
-              <Link to={`/announcements?highlight=${active.id}`} className="px-3 py-2 rounded-lg bg-white/15 text-white text-[12px] font-semibold hover:bg-white/25 transition-colors">{$ui("View")}</Link>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className={alertStackClasses("bottom")}>
+      <AlertCard
+        title={active.title}
+        message={content ? <span className="line-clamp-3">{$ui(content)}</span> : undefined}
+        actions={[
+          { id: "accept", label: accepting ? $ui("Accepting...") : $ui("Accept Now"), onClick: accept, disabled: accepting },
+          { id: "view", label: $ui("View"), tone: "muted", onClick: () => navigate(`/announcements?highlight=${active.id}`) },
+        ]}
+      >
+        <p className="mt-1 text-xs font-medium text-destructive dark:text-red-400">{$ui("Urgent announcement — Action required")}</p>
+        {acceptError && <p className="text-xs text-destructive dark:text-red-400">{acceptError}</p>}
+      </AlertCard>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   DailyReportMonthView,
   DailyReportYearView,
 } from "./daily-report/DailyReportViews";
+import { FloatingAlert } from "@/components/alerts";
 
 interface Props {
   employeeId: string;
@@ -54,18 +55,7 @@ export default function DailyReportTab({ employeeId }: Props) {
 
   return (
     <div className="space-y-4">
-      {toast && (
-        <div
-          className={`p-3 rounded-xl text-[13px] font-medium flex items-center gap-2 ${
-            toast.type === "error"
-              ? "bg-red-50 text-red-700 border border-red-200"
-              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-          }`}
-        >
-          <i className={toast.type === "error" ? "ri-error-warning-line" : "ri-checkbox-circle-line"} />
-          <span>{toast.message}</span>
-        </div>
-      )}
+      {toast && <FloatingAlert variant={toast.type === "error" ? "error" : "success"} message={toast.message} />}
 
       {/* Summary KPI Cards */}
       <DailyReportSummaryCards

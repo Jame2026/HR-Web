@@ -6,6 +6,7 @@ import { FormRow } from "./FormRow";
 import { reverseGeocode } from "../../utils/reverseGeocode";
 import { SiteSearchSelector, SelectedSiteData } from "./SiteSearchSelector";
 import type { BranchFormState } from "../../types";
+import { toast } from "@/components/Toast";
 
 interface PhysicalAddressSectionProps {
   form: BranchFormState;
@@ -64,7 +65,7 @@ export function PhysicalAddressSection({ form, setForm }: PhysicalAddressSection
   };
 
   const handleCaptureGps = () => {
-    if (!navigator.geolocation) return alert(appUiText("Geolocation not supported"));
+    if (!navigator.geolocation) return toast.warning(appUiText("Geolocation not supported"));
     setDetectingGps(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {

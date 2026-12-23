@@ -16,7 +16,9 @@ import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
 import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { safeLeaveColor } from "../../utils/leaveTypeStyle";
+import { getLeaveDecisionNotes, withoutClosingNote } from "../../utils/leaveDecisionNotes";
 import { EmployeeAvatar } from "./EmployeeAvatar";
+import { LeaveDecisionNotes } from "./LeaveDecisionNotes";
 import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 
 interface LeaveCardViewProps {
@@ -69,10 +71,12 @@ export const LeaveCardView = memo(function LeaveCardView({
         const typeColor = safeLeaveColor(type.color);
         const status = leaveStatusStyle(r.status);
         const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
+        const reason = withoutClosingNote(cleanReason) || "—";
+        const isDecided = r.status !== "pending" && getLeaveDecisionNotes(r).length > 0;
         const empName = getLeaveEmployeeName(r.employees);
         const bioId = r.employees?.biometric_user_id || r.employees?.employee_code || "";
         const isRecorded = r.status === "recorded";
-        const approverName = isRecorded ? "" : formatLeaveApprovalLine(r, $ui);
+        const approverName = isRecorded || isDecided ? "" : formatLeaveApprovalLine(r, $ui);
         const recorderName = isRecorded ? (r.recorded_by || "—") : "";
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
@@ -145,7 +149,8 @@ export const LeaveCardView = memo(function LeaveCardView({
             </div>
 
             <div className="mt-2.5 space-y-1 border-t border-border pt-2.5">
-              <p className="truncate text-[12px] text-foreground" title={cleanReason}>{cleanReason}</p>
+              <p className="truncate text-[12px] text-foreground" title={reason}>{reason}</p>
+              <LeaveDecisionNotes request={r} />
               <p className="text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
               {(cleanRemark !== "—" || approverName || isRecorded) && (
                 <p className="break-words text-[11px] text-muted-foreground">

@@ -3,6 +3,7 @@ import type { EmployeeMovement } from "../types";
 import { MOVEMENT_TYPES } from "../constants";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { openPrintWindow, escapeDeep, escapeHtml } from "@/lib/printWindow";
+import { toast } from "@/components/Toast";
 
 const formatDate = (d?: string | null) => {
   if (!d) return "—";
@@ -148,7 +149,7 @@ export function exportMovementsPDF(movements: EmployeeMovement[], title = "Emplo
   </html>`;
 
   if (!openPrintWindow(html)) {
-    alert(appUiText("Please allow popups to generate the print-ready PDF."));
+    toast.warning(appUiText("Please allow popups to generate the print-ready PDF."));
     return false;
   }
   return true;

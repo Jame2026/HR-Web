@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, type SubmitEvent, type ReactNode, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, type SubmitEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { LeaveFormHeader } from "./LeaveFormHeader";
+import { useKeyboardViewport } from "./useKeyboardViewport";
 
 interface LeaveFormShellProps {
   children: ReactNode;
@@ -59,25 +60,7 @@ export function LeaveFormShell({
     return () => root.classList.remove("leave-form-open");
   }, [isEmbedded]);
 
-  // Track the visual viewport so the on-screen keyboard shortens the panel
-  // instead of burying its last fields and action bar.
-  useEffect(() => {
-    if (isEmbedded) return;
-    const viewport = window.visualViewport;
-    const panel = panelRef.current;
-    if (!viewport || !panel) return;
-
-    const syncViewportHeight = () => {
-      panel.style.setProperty("--leave-form-viewport-height", `${viewport.height}px`);
-    };
-    syncViewportHeight();
-    viewport.addEventListener("resize", syncViewportHeight);
-
-    return () => {
-      viewport.removeEventListener("resize", syncViewportHeight);
-      panel.style.removeProperty("--leave-form-viewport-height");
-    };
-  }, [isEmbedded]);
+  useKeyboardViewport(panelRef, scrollRef, !isEmbedded);
 
   useLayoutEffect(() => {
     if (isEmbedded) return;

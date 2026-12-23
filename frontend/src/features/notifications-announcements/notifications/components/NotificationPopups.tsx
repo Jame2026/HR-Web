@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { alertStackClasses } from "@/components/alerts";
 import { useAuth, usePermissions } from "@/features/auth";
 import { useUiText } from "@/hooks/useUiText";
+import { cn } from "@/lib/utils";
 import { api } from "@/shared/lib/apiClient";
 import { stripEmojis } from "@/shared/lib/stripEmojis";
 import { canShowSystemNotification, useUnreadNotifications, type UnreadRow } from "../hooks/useUnreadNotifications";
@@ -11,6 +12,7 @@ import { isApprovalRequired, readAlertedIds, saveAlertedIds, selectNewAlerts } f
 
 const MAX_VISIBLE = 3;
 const AUTO_CLOSE_MS = 10000;
+const SLIDE_OUT_MS = 240;
 
 export function NotificationPopups() {
   const $ui = useUiText();
@@ -77,14 +79,30 @@ export function NotificationPopups() {
     });
   }, [rows, userId, $ui]);
 
-  const visible = popups.slice(0, MAX_VISIBLE);
-  const hiddenCount = popups.length - visible.length;
+  const [leaving, setLeaving] = useState<UnreadRow[]>([]);
+  useEffect(() => {
+    if (popups.length) {
+      setLeaving(popups);
+      return;
+    }
+    const timer = window.setTimeout(() => setLeaving([]), SLIDE_OUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [popups]);
+
+  const isLeaving = !popups.length;
+  const shown = isLeaving ? leaving : popups;
+  const visible = shown.slice(0, MAX_VISIBLE);
+  const hiddenCount = shown.length - visible.length;
   if (!visible.length) return null;
 
   return (
-    <div className={alertStackClasses("top")} style={{ top: "calc(var(--app-topbar-height, 0px) + 12px)", zIndex: 9998 }}>
+    <div
+      inert={isLeaving}
+      data-leaving={isLeaving}
+      className={cn(alertStackClasses("top"), "notification-popups z-[9998] md:top-[calc(var(--app-topbar-height,0px)+12px)]")}
+    >
       <section
-        data-motion="toast"
+        data-motion="none"
         aria-label={$ui("Notifications")}
         className="pointer-events-auto divide-y divide-border overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-md"
       >

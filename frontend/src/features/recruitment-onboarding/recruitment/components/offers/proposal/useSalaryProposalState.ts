@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo } from "react";
 import type { Candidate, HiringRequest, OfferAllowanceItem, OfferLetter } from "../../../types";
 import { getEligibleCandidates, getActiveCandidate, getMatchingRequisition } from "./proposalMatching";
+import { toast } from "@/components/Toast";
 
 export interface UseSalaryProposalStateProps {
   candidate?: Candidate | null;
@@ -127,18 +128,18 @@ export function useSalaryProposalState({
     if (!activeCandidate) return;
 
     if (candidateExistingOffer) {
-      alert(
+      toast.warning(
         appUiText("A salary proposal has already been created for {{value0}} (Offer #{{value1}}). Candidates at the proposal stage cannot be added again.", { value0: (activeCandidate.full_name), value1: (candidateExistingOffer.offer_number) })
       );
       return;
     }
 
     if (!isBasedOnQualification && (!baseSalary || Number(baseSalary) <= 0)) {
-      alert(appUiText("Please enter a valid base salary or check 'Based on qualification'."));
+      toast.warning(appUiText("Please enter a valid base salary or check 'Based on qualification'."));
       return;
     }
     if (!targetStartDate) {
-      alert(appUiText("Please specify the target commencement date."));
+      toast.warning(appUiText("Please specify the target commencement date."));
       return;
     }
 

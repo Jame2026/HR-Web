@@ -486,8 +486,10 @@ body:has(> .request-form-panel) .app-topbar {
   top: var(--app-topbar-height, 0px);
 }
 
-.leave-form-panel {
-  height: calc(var(--leave-form-viewport-height, 100dvh) - var(--app-topbar-height, 0px));
+.leave-form-panel.request-form-panel {
+  --leave-form-top: max(var(--app-topbar-height, 0px), var(--leave-form-viewport-top, 0px));
+  top: var(--leave-form-top);
+  height: calc(var(--leave-form-viewport-top, 0px) + var(--leave-form-viewport-height, 100dvh) - var(--leave-form-top));
 }
 
 /* Match the sidebar's motion for both routed pages and full-screen panels. */

@@ -14,7 +14,9 @@ import {
 import { formatBiometricId } from "@/lib/biometricUtils";
 import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { safeLeaveColor } from "../../utils/leaveTypeStyle";
+import { withoutClosingNote } from "../../utils/leaveDecisionNotes";
 import { EmployeeAvatar } from "./EmployeeAvatar";
+import { LeaveDecisionNotes } from "./LeaveDecisionNotes";
 import { LeaveRowActionsDropdown } from "./LeaveRowActionsDropdown";
 
 interface LeaveTableRowProps {
@@ -55,6 +57,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   const type = resolveLeaveType(r.leave_type, leaveTypes);
   const status = leaveStatusStyle(r.status);
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
+  const reason = withoutClosingNote(cleanReason) || "—";
   const empName = getLeaveEmployeeName(r.employees);
   const bioId = formatBiometricId(r.employees?.biometric_user_id || r.employees?.employee_code);
   const isRecorded = r.status === "recorded";
@@ -97,7 +100,8 @@ export const LeaveTableRow = memo(function LeaveTableRow({
       </td>
 
       <td {...columnProps("Reason")} className={cell}>
-        <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={cleanReason}>{cleanReason}</p>
+        <p className="max-w-[260px] truncate text-[13px] text-[#0F172A]" title={reason}>{reason}</p>
+        <LeaveDecisionNotes request={r} className="mt-0.5 max-w-[260px] text-[11px] text-[#64748B]" />
         {requestedAt && (
           <div className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">{$ui("Requested")} {requestedAt}</div>
         )}

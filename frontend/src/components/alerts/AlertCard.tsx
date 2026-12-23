@@ -1,47 +1,24 @@
 import { memo, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { alertVariantStyles, type AlertVariant } from "./alertVariants";
 
-/**
- * Global alert surface. Every alert in the app (toasts, geofence prompts,
- * expandable toasts) renders through this component so the semantic colours,
- * radius, spacing and mobile behaviour stay in one place.
- *
- * Layout is single-column on every breakpoint: icon on the left, title/body/
- * actions stacked in the content column. That keeps long titles readable at
- * 320px instead of squeezing them next to an inline button.
- */
+export type AlertVariant = "info" | "success" | "warning" | "error" | "notification";
 
 export interface AlertAction {
   id?: string;
   label: ReactNode;
   onClick?: () => void;
-  /** Remix icon class rendered before the label. */
-  icon?: string;
-  /** solid = filled semantic colour (default), soft = neutral secondary. */
-  tone?: "solid" | "soft";
-  className?: string;
+  tone?: "primary" | "muted";
+  disabled?: boolean;
 }
 
 export interface AlertCardProps {
   variant?: AlertVariant;
   title?: ReactNode;
   message?: ReactNode;
-  /** Remix icon class overriding the variant default. */
-  icon?: string;
-  /** Tailwind colour class for the overridden icon's circle. */
-  iconBgClassName?: string;
   actions?: AlertAction[];
   onClose?: () => void;
   closeLabel?: string;
-  /** Extra content rendered under the message, above the actions. */
   children?: ReactNode;
-  /** Controls rendered left of the close button (e.g. an expand toggle). */
-  headerActions?: ReactNode;
-  /** Entrance-animation hint consumed by SystemMotion. */
-  motion?: "toast" | "popover" | "none";
-  /** Rendered flush at the bottom of the card, outside the padded row. */
-  footer?: ReactNode;
   className?: string;
 }
 
@@ -49,105 +26,59 @@ export const AlertCard = memo(function AlertCard({
   variant = "info",
   title,
   message,
-  icon,
-  iconBgClassName,
   actions = [],
   onClose,
   closeLabel = "Close",
   children,
-  footer,
-  headerActions,
-  motion = "toast",
   className,
 }: AlertCardProps) {
-  const style = alertVariantStyles[variant];
+  const isError = variant === "error";
+  const headingColor = isError ? "text-destructive dark:text-red-400" : "text-foreground";
 
   return (
     <div
-      data-motion={motion}
-      role={variant === "error" ? "alert" : "status"}
-      aria-live={variant === "error" ? "assertive" : "polite"}
+      data-motion="toast"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
       className={cn(
-        "w-full overflow-hidden rounded-xl border bg-white shadow-lg shadow-slate-900/10",
-        "dark:bg-slate-900 dark:shadow-black/40",
-        style.border,
+        "pointer-events-auto flex w-full items-start gap-2 rounded-lg border border-border bg-card py-3 pl-4 text-card-foreground shadow-md",
+        onClose ? "pr-2" : "pr-4",
         className,
       )}
     >
-      <div className="flex items-start gap-3 p-3.5 sm:gap-3.5 sm:p-4">
-        <span
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10",
-            iconBgClassName ?? style.iconBg,
-          )}
-        >
-          <i aria-hidden="true" className={cn(icon ?? style.icon, "text-lg text-white sm:text-xl")} />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          {title ? (
-            <p className="break-words text-sm font-bold leading-snug text-slate-900 sm:text-[15px] dark:text-white">
-              {title}
-            </p>
-          ) : null}
-          {message ? (
-            <p
-              className={cn(
-                "break-words text-[13px] leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300",
-                title && "mt-1",
-              )}
-            >
-              {message}
-            </p>
-          ) : null}
-          {children}
-          {actions.length > 0 ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {actions.map((action, index) => (
-                <button
-                  key={action.id ?? index}
-                  type="button"
-                  onClick={action.onClick}
-                  className={cn(
-                    "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold",
-                    "transition-colors active:scale-[0.98] sm:text-sm",
-                    action.tone === "soft"
-                      ? "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                      : cn("text-white shadow-sm", style.button),
-                    action.className,
-                  )}
-                >
-                  {action.icon ? <i aria-hidden="true" className={cn(action.icon, "text-sm")} /> : null}
-                  <span>{action.label}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {headerActions || onClose ? (
-          <div className="flex shrink-0 items-center gap-0.5 -mr-1">
-            {headerActions}
-            {onClose ? (
+      <div className={cn("min-w-0 flex-1 break-words text-[13px] leading-5", onClose && !title && "py-1")}>
+        {title ? <p className={cn("font-semibold", headingColor)}>{title}</p> : null}
+        {message ? <p className={title ? "text-muted-foreground" : cn("font-medium", headingColor)}>{message}</p> : null}
+        {children}
+        {actions.length > 0 ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs">
+            {actions.map((action, index) => (
               <button
+                key={action.id ?? index}
                 type="button"
-                onClick={onClose}
-                aria-label={closeLabel}
-                title={closeLabel}
+                onClick={action.onClick}
+                disabled={action.disabled}
                 className={cn(
-                  "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400",
-                  "transition-colors hover:bg-slate-100 hover:text-slate-600",
-                  "dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
+                  "cursor-pointer font-semibold hover:underline disabled:cursor-default disabled:opacity-60",
+                  action.tone === "muted" ? "text-muted-foreground" : "text-primary",
                 )}
               >
-                <i aria-hidden="true" className="ri-close-line text-lg" />
+                {action.label}
               </button>
-            ) : null}
+            ))}
           </div>
         ) : null}
       </div>
-
-      {footer}
+      {onClose ? (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeLabel}
+          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <i aria-hidden="true" className="ri-close-line text-base" />
+        </button>
+      ) : null}
     </div>
   );
 });

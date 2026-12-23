@@ -14,6 +14,7 @@ import {
   calculateScheduleTemplateTotals,
   resolveScheduleTemplateTotals,
 } from "./scheduleTemplateTotals";
+import { toast } from "@/components/Toast";
 
 interface Props {
   initialData?: ScheduleTemplate | null;
@@ -110,15 +111,15 @@ export const CreateScheduleTemplateForm = memo(function CreateScheduleTemplateFo
     e.preventDefault();
     if (saving) return;
     if (!title.trim()) {
-      alert(appUiText("Please enter a title for this schedule template."));
+      toast.warning(appUiText("Please enter a title for this schedule template."));
       return;
     }
     if (dayOffWeekend === "" || workingDays === "" || dayOffWeekend < 0 || workingDays < 0) {
-      alert(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
+      toast.warning(appUiText("Please enter valid Day Off/Weekend and Working Days totals."));
       return;
     }
     if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) {
-      alert(appUiText("Effective To date must be on or after Effective From date."));
+      toast.warning(appUiText("Effective To date must be on or after Effective From date."));
       return;
     }
     setSaveMenuOpen(false);

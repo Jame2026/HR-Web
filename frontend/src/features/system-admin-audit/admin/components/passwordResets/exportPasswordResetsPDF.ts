@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import type { PasswordResetRequest } from "../../types";
 import { getResetContact } from "./passwordResetTabUtils";
 import { openPrintWindow, escapeHtml } from "@/lib/printWindow";
+import { toast } from "@/components/Toast";
 
 const formatDateTime = (value?: string | null): string => {
   if (!value) return "—";
@@ -41,6 +42,6 @@ export function exportPasswordResetsPDF(requests: PasswordResetRequest[]): void 
   <tbody>${rows}</tbody></table></body></html>`;
 
   if (!openPrintWindow(html)) {
-    alert(appUiText("Please allow popups to generate the print-ready PDF."));
+    toast.warning(appUiText("Please allow popups to generate the print-ready PDF."));
   }
 }

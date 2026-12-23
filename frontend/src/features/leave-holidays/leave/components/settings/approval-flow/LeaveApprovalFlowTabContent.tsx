@@ -19,6 +19,7 @@ import { LeaveApprovalFlowGroupEditor } from "./LeaveApprovalFlowGroupEditor";
 import { SettingsActionMenu } from "../SettingsActionMenu";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { FloatingAlert } from "@/components/alerts";
 
 interface UnitOption {
   id: string;
@@ -319,12 +320,7 @@ export const LeaveApprovalFlowTabContent: React.FC<LeaveApprovalFlowTabContentPr
   return (
     <div className="space-y-4 font-sans pb-10">
       {/* Toast Notification */}
-      {savedToast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150">
-          <i className="ri-checkbox-circle-fill text-emerald-600 text-sm" />
-          <span>{savedToast}</span>
-        </div>
-      )}
+      {savedToast && <FloatingAlert message={savedToast} />}
 
       {/* Controls Bar: search on the left, Add button on the right — same as the sibling tabs */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

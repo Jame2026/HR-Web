@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { ExpandableToast } from "@/components/ExpandableToast";
-import { alertStackClasses } from "@/components/alerts";
+import { AlertCard, alertStackClasses } from "@/components/alerts";
 import type { CheckInDataReturn } from "../../hooks/useCheckInData";
 
 interface AttendanceToastProps {
@@ -31,8 +30,6 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
     };
   }, [toast.message]);
 
-  const handleClose = onClose ?? (() => {});
-
   const bodyParts = [parsed.location];
   if (parsed.lateMinutes && parsed.lateMinutes > 0) {
     bodyParts.push(`Late by ${parsed.lateMinutes}m`);
@@ -41,17 +38,12 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
 
   return (
     <div className={alertStackClasses("top")}>
-      <div className="pointer-events-auto">
-        <ExpandableToast
-        status={toast.type === "success" ? "success" : "error"}
+      <AlertCard
+        variant={toast.type === "success" ? "success" : "error"}
         title={parsed.title || toast.message}
-        body={body}
-        duration={5000}
-        autoDismiss
-        defaultExpanded={false}
-        onClose={handleClose}
-        />
-      </div>
+        message={body}
+        onClose={onClose}
+      />
     </div>
   );
 }

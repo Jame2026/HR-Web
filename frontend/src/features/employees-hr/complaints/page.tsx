@@ -18,6 +18,7 @@ import { CreateComplaintForm } from "./components/CreateComplaintForm";
 import { EMPTY_COMPLAINT_FORM, type ComplaintSuggestion, type ComplaintFormState } from "./types";
 import { exportComplaintXLSX } from "./exports/exportComplaintXLSX";
 import { exportComplaintsPDF } from "./exports/exportComplaintsPDF";
+import { toast } from "@/components/Toast";
 
 export default function ComplaintsPage() {
   const { user } = useAuth();
@@ -106,7 +107,7 @@ export default function ComplaintsPage() {
       }
     } else {
       if (!currentBranchId) {
-        alert(appUiText("No Business Unit assigned."));
+        toast.warning(appUiText("No Business Unit assigned."));
         return;
       }
       const createdId = await createComplaint(form, currentBranchId);

@@ -14,7 +14,7 @@ const BASE =
   "sm:left-auto sm:right-5 sm:w-full sm:max-w-[400px]";
 
 const ANCHOR: Record<AlertAnchor, string> = {
-  top: "top-[calc(env(safe-area-inset-top,0px)+14px)]",
+  top: "top-[calc(env(safe-area-inset-top,0px)+8px)] md:top-[calc(env(safe-area-inset-top,0px)+14px)]",
   bottom: "bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] lg:bottom-5",
 };
 

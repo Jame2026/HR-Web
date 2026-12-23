@@ -10,6 +10,7 @@ import { LeaveCalendarModalsContainer } from "./components/modals/LeaveCalendarM
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useLeaveCalendar } from "./hooks/useLeaveCalendar";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
+import { FloatingAlert } from "@/components/alerts";
 
 export default function LeaveCalendar() {
   const c = useLeaveCalendar();
@@ -40,28 +41,7 @@ export default function LeaveCalendar() {
 
   return (
     <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
-      {c.toast && (
-        <div
-          className={`fixed top-4 left-4 right-4 sm:top-6 sm:right-6 sm:left-auto sm:max-w-sm z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-md text-[13px] font-medium transition-all transform animate-in slide-in-from-top-4 duration-200 ${
-            c.toast.type === "success"
-              ? "bg-emerald-950/90 border-emerald-700/50 text-emerald-100"
-              : c.toast.type === "error"
-              ? "bg-rose-950/90 border-rose-700/50 text-rose-100"
-              : "bg-slate-900/90 border-slate-700/50 text-white"
-          }`}
-        >
-          <i
-            className={`${
-              c.toast.type === "success"
-                ? "ri-checkbox-circle-fill text-emerald-400"
-                : c.toast.type === "error"
-                ? "ri-error-warning-fill text-rose-400"
-                : "ri-information-fill text-sky-400"
-            } text-lg`}
-          />
-          <span>{c.toast.message}</span>
-        </div>
-      )}
+      {c.toast && <FloatingAlert variant={c.toast.type} message={c.toast.message} />}
 
       <CalendarHeader
         viewMode={c.viewMode}

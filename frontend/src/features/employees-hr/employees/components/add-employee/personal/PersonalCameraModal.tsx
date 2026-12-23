@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { memo, useRef, useEffect } from "react";
+import { toast } from "@/components/Toast";
 
 interface PersonalCameraModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export const PersonalCameraModal = memo(function PersonalCameraModal({
           videoRef.current.play().catch(() => {});
         }
       } catch (err: any) {
-        alert(appUiText("Unable to access camera. Please check camera permissions or upload an image instead."));
+        toast.warning(appUiText("Unable to access camera. Please check camera permissions or upload an image instead."));
         onClose();
       }
     };

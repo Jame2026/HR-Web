@@ -14,40 +14,12 @@ import { useLeaveSettings } from "./hooks/useLeaveSettings";
 import { useLeave } from "./hooks/useLeave";
 import { createInitialLeaveForm } from "./constants";
 import { HolidaysView } from "../holidays/HolidaysView";
-
-const LEAVE_TOAST_STYLES = {
-  success: {
-    container: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    icon: "ri-checkbox-circle-fill text-emerald-600",
-  },
-  error: {
-    container: "bg-rose-50 text-rose-800 border-rose-200",
-    icon: "ri-error-warning-fill text-rose-600",
-  },
-  info: {
-    container: "bg-muted text-foreground border-border",
-    icon: "ri-information-fill text-foreground",
-  },
-} as const;
+import { FloatingAlert } from "@/components/alerts";
 
 function resolveIsSuperAdmin(flag: boolean | undefined, role: string | undefined): boolean {
   const normalizedRole = role?.toLowerCase() ?? "";
   return Boolean(
     flag || normalizedRole.includes("super admin") || normalizedRole.includes("superadmin")
-  );
-}
-
-function LeaveToast({ toast }: Readonly<{ toast: { type: "success" | "error" | "info"; message: string } }>) {
-  const tone = LEAVE_TOAST_STYLES[toast.type];
-  return (
-    <div
-      role={toast.type === "error" ? "alert" : "status"}
-      aria-live={toast.type === "error" ? "assertive" : "polite"}
-      className={`fixed bottom-24 right-4 z-[80] max-w-md px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150 md:bottom-5 md:right-5 ${tone.container}`}
-    >
-      <i className={`text-sm shrink-0 ${tone.icon}`} />
-      <span>{toast.message}</span>
-    </div>
   );
 }
 
@@ -82,7 +54,7 @@ export default function Leave() {
   if (l.loading) {
     return (
       <>
-        {l.toast && <LeaveToast toast={l.toast} />}
+        {l.toast && <FloatingAlert variant={l.toast.type} message={l.toast.message} />}
         <LeaveLoadingSkeleton />
       </>
     );
@@ -116,7 +88,7 @@ export default function Leave() {
 
     return (
       <>
-        {l.toast && <LeaveToast toast={l.toast} />}
+        {l.toast && <FloatingAlert variant={l.toast.type} message={l.toast.message} />}
         <CreateLeaveForm
           onBack={() => {
             l.setShowForm(false);
@@ -181,9 +153,7 @@ export default function Leave() {
     return (
       <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 space-y-6 font-sans">
         {settings.toast && (
-          <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center gap-2 ${settings.toast.type === "success" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
-            <span>{settings.toast.message}</span>
-          </div>
+          <FloatingAlert variant={settings.toast.type} message={settings.toast.message} />
         )}
         <LeaveSettingsView
           leaveTypes={settings.leaveTypes}
@@ -211,7 +181,7 @@ export default function Leave() {
 
   const hub = (
     <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 space-y-6">
-      {l.toast && <LeaveToast toast={l.toast} />}
+      {l.toast && <FloatingAlert variant={l.toast.type} message={l.toast.message} />}
 
       <LeaveHubView
         l={l}

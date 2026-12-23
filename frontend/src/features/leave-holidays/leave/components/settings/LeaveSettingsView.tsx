@@ -7,6 +7,7 @@ import { LeaveTypeTabContent } from "./LeaveTypeTabContent";
 import { LeavePlaceholderRuleTab } from "./LeavePlaceholderRuleTab";
 import { Button } from "@/shared/components/ui/button";
 import { AppIcon } from "@/shared/components/ui/app-icon";
+import { toast } from "@/components/Toast";
 
 interface LeaveSettingsViewProps {
   leaveTypes: LeaveTypeSetting[];
@@ -176,7 +177,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         <LeavePlaceholderRuleTab
           canModify={canModify}
           addLabel={$ui("Add Blackout Date Rule")}
-          onAdd={() => alert(appUiText("Add Blackout Date Rule feature"))}
+          onAdd={() => toast.info(appUiText("Add Blackout Date Rule feature"))}
           columns={[
             { label: $ui("No."), align: "center", className: "w-12" },
             { label: $ui("Rule Name") },
@@ -194,7 +195,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         <LeavePlaceholderRuleTab
           canModify={canModify}
           addLabel={$ui("Add Compensatory Rule")}
-          onAdd={() => alert(appUiText("Add Compensatory Rule feature"))}
+          onAdd={() => toast.info(appUiText("Add Compensatory Rule feature"))}
           columns={[
             { label: $ui("No."), align: "center", className: "w-12" },
             { label: $ui("Rule Name") },
@@ -212,7 +213,7 @@ export const LeaveSettingsView: React.FC<LeaveSettingsViewProps> = ({
         <LeavePlaceholderRuleTab
           canModify={canModify}
           addLabel={$ui("Add Leave Hourly Rule")}
-          onAdd={() => alert(appUiText("Add Leave Hourly Rule feature"))}
+          onAdd={() => toast.info(appUiText("Add Leave Hourly Rule feature"))}
           columns={[
             { label: $ui("No."), align: "center", className: "w-12" },
             { label: $ui("Rule Name") },

@@ -1,3 +1,3 @@
-export { AlertCard, type AlertAction, type AlertCardProps } from "./AlertCard";
-export { alertVariantStyles, type AlertVariant, type AlertVariantStyle } from "./alertVariants";
+export { AlertCard, type AlertAction, type AlertCardProps, type AlertVariant } from "./AlertCard";
+export { FloatingAlert } from "./FloatingAlert";
 export { alertStackClasses, type AlertAnchor } from "./alertPosition";

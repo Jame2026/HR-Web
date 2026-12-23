@@ -2,6 +2,7 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState, useEffect } from "react";
 import { recordTable } from "@/shared/api/recordTable";
+import { FloatingAlert } from "@/components/alerts";
 
 interface Enrollment {
   id: string;
@@ -50,7 +51,7 @@ export default function BenefitsTab({ employeeId }: Props) {
   const [enrolling, setEnrolling] = useState(false);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<Enrollment | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ variant: "success" | "error"; message: string } | null>(null);
 
   const fetchData = async () => {
     if (!employeeId) return;
@@ -78,8 +79,8 @@ export default function BenefitsTab({ employeeId }: Props) {
     setEnrolling(true);
     const { error } = await recordTable("benefit_enrollments").insert({ employee_id: employeeId, plan_id: selectedPlan, status: "enrolled" });
     setEnrolling(false);
-    if (error) { setToast("Enrollment failed. Please try again."); setTimeout(() => setToast(null), 3000); return; }
-    setToast("Successfully enrolled in plan!");
+    if (error) { setToast({ variant: "error", message: "Enrollment failed. Please try again." }); setTimeout(() => setToast(null), 3000); return; }
+    setToast({ variant: "success", message: "Successfully enrolled in plan!" });
     setTimeout(() => setToast(null), 3000);
     setShowEnrollModal(false);
     setSelectedPlan("");
@@ -92,8 +93,8 @@ export default function BenefitsTab({ employeeId }: Props) {
     const { error } = await recordTable("benefit_enrollments").update({ status: "opted_out" }).eq("id", confirmCancel.id);
     setCancelingId(null);
     setConfirmCancel(null);
-    if (error) { setToast("Couldn't cancel enrollment. Please try again."); setTimeout(() => setToast(null), 3000); return; }
-    setToast("Enrollment cancelled.");
+    if (error) { setToast({ variant: "error", message: "Couldn't cancel enrollment. Please try again." }); setTimeout(() => setToast(null), 3000); return; }
+    setToast({ variant: "success", message: "Enrollment cancelled." });
     setTimeout(() => setToast(null), 3000);
     fetchData();
   };
@@ -102,9 +103,7 @@ export default function BenefitsTab({ employeeId }: Props) {
 
   return (
     <div className="space-y-5">
-      {toast && (
-        <div className="fixed top-5 right-5 z-50 bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg">{toast}</div>
-      )}
+      {toast && <FloatingAlert variant={toast.variant} message={toast.message} />}
 
       {/* Header */}
       <div className="flex items-center justify-between">

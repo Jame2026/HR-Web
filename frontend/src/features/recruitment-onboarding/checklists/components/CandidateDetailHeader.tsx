@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import type { OnboardingHire, ChecklistTask } from "../types";
 import { getHireName, getHireInitials } from "../checklistUtils";
 import { CandidateProgressionStages } from "./CandidateProgressionStages";
+import { toast } from "@/components/Toast";
 
 interface CandidateDetailHeaderProps {
   selectedHire: OnboardingHire | null;
@@ -60,7 +61,7 @@ export const CandidateDetailHeader = memo(function CandidateDetailHeader({
   const copyReport = () => {
     const reportText = `Onboarding Checklist Report for ${hireName}\nProgress: ${stats.pct}%\nCompleted: ${stats.completed}/${stats.total}\nStage: ${selectedHire.stage}`;
     navigator.clipboard.writeText(reportText);
-    alert(appUiText("Report copied to clipboard!"));
+    toast.success(appUiText("Report copied to clipboard!"));
   };
 
   return (

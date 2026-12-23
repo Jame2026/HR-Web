@@ -10,7 +10,6 @@ import { BranchProvider } from "@/features/organization";
 import { ShellProvider } from "@/features/shell/shellContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastContainer } from "@/components/Toast";
-import { ExpandableToastContainer } from "@/components/ExpandableToast";
 import { SystemMotion } from "@/app/providers/SystemMotion";
 import { ConfirmationHost } from "@/shared/components/ui/ConfirmationHost";
 
@@ -32,7 +31,6 @@ function App() {
                   <AppRoutes />
                 </ErrorBoundary>
                 <ToastContainer />
-                <ExpandableToastContainer />
                 <ConfirmationHost />
               </BrowserRouter>
             </ShellProvider>

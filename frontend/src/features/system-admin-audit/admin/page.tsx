@@ -6,6 +6,7 @@ import { UsersTab } from "./components/UsersTab";
 import { PasswordResetsTab } from "./components/PasswordResetsTab";
 import { RoleFormModal } from "./components/RoleFormModal";
 import { TelegramInviteModal } from "@/components/modals/TelegramInviteModal";
+import { FloatingAlert } from "@/components/alerts";
 
 export default function AdminPortal() {
   const admin = useAdmin();
@@ -13,15 +14,7 @@ export default function AdminPortal() {
   return (
     <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-3 sm:p-4 lg:p-5">
       {/* Toast Notification */}
-      {admin.toast && (
-        <div
-          className={`fixed top-5 right-5 z-50 text-white text-sm px-4 py-3 rounded-xl shadow-lg ${
-            admin.toast.type === "ok" ? "bg-gray-900 dark:bg-slate-800" : "bg-red-600 dark:bg-rose-700"
-          }`}
-        >
-          {admin.toast.msg}
-        </div>
-      )}
+      {admin.toast && <FloatingAlert variant={admin.toast.type === "ok" ? "success" : "error"} message={admin.toast.msg} />}
 
       {/* Header */}
       <AdminHeader

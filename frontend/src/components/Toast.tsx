@@ -118,13 +118,11 @@ export function ToastContainer() {
         return (
           <AlertCard
             key={t.id}
-            motion="toast"
             variant={t.type}
             title={hasTitle ? $ui(t.title) : undefined}
             message={$ui(t.message || t.title)}
             onClose={() => dismissToast(t.id)}
             closeLabel={$ui("Close")}
-            className="pointer-events-auto"
           />
         );
       })}

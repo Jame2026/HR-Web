@@ -5,6 +5,7 @@ import { useBranchApprovalFlow } from "./approvalFlow/useBranchApprovalFlow";
 import { BranchApprovalFlowHeader } from "./approvalFlow/BranchApprovalFlowHeader";
 import { BranchApprovalFlowTable } from "./approvalFlow/BranchApprovalFlowTable";
 import { BranchApprovalFlowApplyTo } from "./approvalFlow/BranchApprovalFlowApplyTo";
+import { FloatingAlert } from "@/components/alerts";
 
 export type { BranchApprovalFlowSectionProps } from "./approvalFlow/types";
 
@@ -31,12 +32,7 @@ export const BranchApprovalFlowSection = memo(function BranchApprovalFlowSection
   return (
     <div className="bg-white rounded-2xl border border-border shadow-2xs overflow-hidden font-sans">
       {/* Toast */}
-      {savedToast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-150">
-          <i className="ri-checkbox-circle-fill text-emerald-600 text-sm" />
-          <span>{savedToast}</span>
-        </div>
-      )}
+      {savedToast && <FloatingAlert message={savedToast} />}
 
       {/* Section Header */}
       <BranchApprovalFlowHeader

@@ -50,14 +50,6 @@ function formatTime(t: string | null) {
   return `${hour % 12 || 12}:${m} ${ampm}`;
 }
 
-function formatTime24Compact(t: string | null) {
-  if (!t) return "—";
-  const [h, m] = t.split(":");
-  const hour = Number.parseInt(h, 10);
-  if (Number.isNaN(hour) || !m) return "—";
-  return `${hour}:${m}`;
-}
-
 /** 134 -> "2h 14m", 14 -> "14m". */
 function formatMinutes(mins: number) {
   if (mins < 60) return `${mins}m`;
@@ -81,8 +73,7 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const monthDay = d.toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" });
   const weekday = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short" });
 
-  const dayNumber = d.getDate();
-  const mobileDayLabel = `${weekday} ${dayNumber}`;
+  const mobileDayLabel = d.toLocaleDateString(getUiLocale("en-US"), { weekday: "short", month: "short", day: "numeric" });
 
   const rawHours = calcNetHours(r.clock_in, r.clock_out, r.break_out, r.break_in, r.hours_worked);
   // calcNetHours reports "0h" for an in/out pair in the same minute.
@@ -95,17 +86,9 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
   const stillCheckedIn = isTodayRecord && !!r.clock_in && !r.clock_out;
   const missingCheckout = !isTodayRecord && !!r.clock_in && !r.clock_out;
   const hasEarlyLeave = !!r.clock_in && !!r.clock_out && (r.is_early_checkout || (r.early_leave_minutes || 0) > 0);
-  const in24 = formatTime24Compact(r.clock_in);
-  const out24 = formatTime24Compact(r.clock_out);
-  const mobileSummary = r.clock_in
-    ? r.clock_out
-      ? `${in24} – ${out24} · ${$ui(netHours)}`
-      : stillCheckedIn
-        ? `${in24} – … · ${$ui("In progress")}`
-        : `${in24} – — · ${$ui("Missing out")}`
-    : outsideCheckout
-      ? $ui("Outside Checkout")
-      : $ui(meta.label);
+  const earlyLabel = r.early_leave_minutes ? formatMinutes(r.early_leave_minutes) : "";
+  const hasPunch = !!r.clock_in || !!r.clock_out;
+  const mobileHours = stillCheckedIn ? $ui("In progress") : r.clock_in && r.clock_out ? netHours : "";
 
   const note = parseAttendanceNote(r.notes, r.late_minutes > 0, {
     lateReason: r.late_reason ?? null,
@@ -174,22 +157,62 @@ export const AttendanceRecordRow = memo(function AttendanceRecordRow({ record: r
         </div>
       </div>
 
-      {/* Mobile: compact single-line records list row */}
       <button
         type="button"
         onClick={openDetail}
-        className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-accent/60 sm:hidden ${
-          isLast ? "" : "border-b border-slate-100 dark:border-border"
+        className={`block w-full cursor-pointer px-4 py-3.5 text-left transition-colors active:bg-accent/60 sm:hidden ${
+          isLast ? "" : "border-b border-border"
         }`}
       >
-        <span className="min-w-0 truncate text-[14.5px] font-semibold leading-tight text-foreground">
-          {mobileDayLabel}
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate text-sm text-foreground">{mobileDayLabel}</span>
+          {mobileHours && (
+            <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{mobileHours}</span>
+          )}
         </span>
-        <span className={`shrink-0 whitespace-nowrap text-[14px] leading-tight tabular-nums ${
-          missingCheckout ? "font-medium text-rose-600 dark:text-rose-400" : "text-muted-foreground"
-        }`}>
-          {mobileSummary}
-        </span>
+
+        {hasPunch ? (
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+            <span className="whitespace-nowrap">
+              {$ui("In", { context: "punch" })}{" "}
+              <span className="tabular-nums text-foreground">{formatTime(r.clock_in)}</span>
+            </span>
+            {r.late_minutes > 0 && (
+              <span className="whitespace-nowrap text-amber-600 dark:text-amber-400">
+                {$ui("Late")} {lateLabel}
+              </span>
+            )}
+            {missingCheckout ? (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap text-rose-600 dark:text-rose-400">
+                <i aria-hidden="true" className="ri-arrow-right-line mr-1 text-xs text-muted-foreground opacity-50" />
+                <i aria-hidden="true" className="ri-time-line" />
+                {$ui("Missing check-out")}
+              </span>
+            ) : r.clock_out ? (
+              <span className="whitespace-nowrap">
+                <i aria-hidden="true" className="ri-arrow-right-line mr-2 text-xs text-muted-foreground opacity-50" />
+                {$ui("Out", { context: "punch" })}{" "}
+                <span className="tabular-nums text-foreground">{formatTime(r.clock_out)}</span>
+              </span>
+            ) : null}
+            {hasEarlyLeave && (
+              <span className="whitespace-nowrap text-amber-600 dark:text-amber-400">
+                {earlyLabel ? `${$ui("Early")} ${earlyLabel}` : $ui("Early check out")}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className={`mt-1.5 block text-[13px] ${meta.text}`}>{$ui(meta.label)}</span>
+        )}
+
+        {outsideCheckout && (
+          <span className="mt-1 block text-xs text-muted-foreground">{$ui("Outside Checkout")}</span>
+        )}
+        {reasonLines.map((line) => (
+          <span key={line.label} className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">
+            {$ui(line.label)} <span className="text-foreground">{line.text}</span>
+          </span>
+        ))}
       </button>
     </div>
   );

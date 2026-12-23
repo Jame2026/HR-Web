@@ -5,6 +5,7 @@ import type { ManagedShift, ShiftTimeTableRow } from "./types";
 import { ShiftInfoFields } from "./ShiftInfoFields";
 import { ShiftGraceFields } from "./ShiftGraceFields";
 import { ShiftTimeTable } from "./ShiftTimeTable";
+import { toast } from "@/components/Toast";
 
 interface CreateShiftManagerFormProps {
   initialData?: ManagedShift | null;
@@ -70,7 +71,7 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) {
-      alert(appUiText("Please provide both Shift Code and Shift Name."));
+      toast.warning(appUiText("Please provide both Shift Code and Shift Name."));
       return;
     }
 

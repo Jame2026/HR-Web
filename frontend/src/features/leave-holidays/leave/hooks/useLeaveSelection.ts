@@ -2,6 +2,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback } from "react";
 import type { LeaveRequest } from "../types";
 import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
+import { toast } from "@/components/Toast";
 
 interface UseLeaveSelectionOptions {
   pagedRows: LeaveRequest[];
@@ -43,7 +44,7 @@ export function useLeaveSelection({
     if (!isSuperAdmin) {
       const hasProtected = pagedRows.some((r) => selectedIds.has(r.id) && isConfirmedLeaveStatus(r.status));
       if (hasProtected) {
-        alert(appUiText("Only Super Admin can delete approved or recorded leave requests. Please deselect them first."));
+        toast.warning(appUiText("Only Super Admin can delete approved or recorded leave requests. Please deselect them first."));
         return;
       }
     }

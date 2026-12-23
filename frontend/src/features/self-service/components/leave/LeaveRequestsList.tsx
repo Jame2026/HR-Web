@@ -2,6 +2,8 @@ import { getUiLocale } from "@/i18n/locale";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import type { LeaveRequest } from "@/features/leave-holidays";
+import { LeaveDecisionNotes } from "@/features/leave-holidays/leave/components/requests/LeaveDecisionNotes";
+import { withoutClosingNote } from "@/features/leave-holidays/leave/utils/leaveDecisionNotes";
 import { stripEmojis } from "@/shared/lib/stripEmojis";
 
 interface LeaveRequestsListProps {
@@ -95,7 +97,7 @@ export const LeaveRequestsList: React.FC<LeaveRequestsListProps> = ({
 
         <div className="divide-y divide-border">
           {requests.map((r) => {
-            const reason = cleanReason(r.reason);
+            const reason = withoutClosingNote(cleanReason(r.reason));
             const hasEndorsed = (r.reason || "").includes("[Stage: Manager Endorsed") || (r.reason || "").includes("[Stage: BU Admin Endorsed");
             const isPending = r.status === "pending";
 
@@ -163,6 +165,7 @@ export const LeaveRequestsList: React.FC<LeaveRequestsListProps> = ({
                   {reason && (
                     <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1 italic">{$ui("&ldquo;")}{reason}{$ui("&rdquo;")}</p>
                   )}
+                  <LeaveDecisionNotes request={r} className="mt-0.5 text-[11px] text-muted-foreground" />
 
                   <div className="flex items-center gap-3 mt-1">
                     <p className="text-[10px] text-muted-foreground">{$ui("Requested")}{new Date(r.created_at).toLocaleDateString(getUiLocale("en-US"), { month: "short", day: "numeric" })}

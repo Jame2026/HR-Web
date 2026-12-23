@@ -4,10 +4,11 @@ export interface LeaveApprover {
   id: string;
   name: string;
   action: string;
+  note: string;
   at: string;
 }
 
-type DecisionRow = { leave_request_id: string; actor_employee_id: string; action: string; created_at: Date };
+type DecisionRow = { leave_request_id: string; actor_employee_id: string; action: string; note: string | null; created_at: Date };
 
 const CACHE_LIMIT = 4;
 
@@ -57,7 +58,7 @@ export async function attachApprovers<T extends { id: string }>(rows: T[]): Prom
   let decisions: DecisionRow[];
   try {
     decisions = await prisma.$queryRaw<DecisionRow[]>`
-      SELECT leave_request_id, actor_employee_id, action, created_at
+      SELECT leave_request_id, actor_employee_id, action, note, created_at
       FROM public.leave_decision_events
       WHERE leave_request_id = ANY(${rows.map((row) => row.id)}::uuid[])
         AND action IN ('endorse', 'approve', 'reject')
@@ -82,6 +83,7 @@ export async function attachApprovers<T extends { id: string }>(rows: T[]): Prom
       id: decision.actor_employee_id,
       name: names.get(decision.actor_employee_id) ?? '—',
       action: decision.action,
+      note: decision.note?.trim() ?? '',
       at: new Date(decision.created_at).toISOString(),
     });
     byRequest.set(decision.leave_request_id, list);
