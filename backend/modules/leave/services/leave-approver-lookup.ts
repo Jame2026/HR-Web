@@ -60,7 +60,7 @@ export async function attachApprovers<T extends { id: string }>(rows: T[]): Prom
       SELECT leave_request_id, actor_employee_id, action, created_at
       FROM public.leave_decision_events
       WHERE leave_request_id = ANY(${rows.map((row) => row.id)}::uuid[])
-        AND action IN ('approve', 'reject')
+        AND action IN ('endorse', 'approve', 'reject')
       ORDER BY created_at DESC, id DESC`;
   } catch {
     return rows.map((row) => ({ ...row, approvers: [] }));

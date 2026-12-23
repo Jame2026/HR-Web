@@ -15,6 +15,7 @@ router.use(leaveRequestRoutes);
 router.post('/apply', leaveWriteLimiter, validateBody(CreateLeaveSchema), leaveController.apply);
 router.get('/', leaveController.list);
 router.get('/team', leaveController.team);
+router.post('/export-trails', leaveController.exportTrails);
 router.post('/:id/decision', leaveDecisionLimiter, validateBody(z.object({
   action: z.enum(['approve', 'reject']),
   stepId: z.string().trim().min(1).max(256),

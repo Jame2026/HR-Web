@@ -141,6 +141,7 @@ export function useEmployees() {
     form: mutations.form,
     setForm: mutations.setForm,
     submitting: mutations.submitting,
+    scheduleLoading: mutations.scheduleLoading,
     accountStatus: data.accountStatus,
     invitingId: mutations.invitingId,
     deletingId: mutations.deletingId,

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import type { Branch, Employee, EmployeeFormState } from "../types";
 import { useBranchScope } from "@/context/BranchContext";
-import { ADD_EMPLOYEE_STEPS, type AddEmployeeStepId } from "./add-employee/types";
+import type { AddEmployeeStepId } from "./add-employee/types";
 import { useAddEmployeeModalData } from "./add-employee/useAddEmployeeModalData";
 import { useAddEmployeeAutoSave } from "./add-employee/useAddEmployeeAutoSave";
 import { useAddEmployeeBranchSync } from "./add-employee/useAddEmployeeBranchSync";
@@ -26,6 +26,7 @@ interface AddEmployeeModalProps {
   branches: Branch[];
   managers: Employee[];
   submitting: boolean;
+  scheduleLoading?: boolean;
   isSuperAdmin?: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -41,6 +42,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   form,
   setForm,
   submitting,
+  scheduleLoading = false,
   isSuperAdmin = true,
   onClose,
   onSubmit,
@@ -51,7 +53,6 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   const $ui = useAppUiText();
   const { targetBranch, userBranchId } = useBranchScope();
   const [activeTab, setActiveTab] = useState<AddEmployeeStepId>("personal");
-  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const formScrollRef = useRef<HTMLFormElement>(null);
 
   // Lock the page behind the form so the top bar and list do not scroll.
@@ -85,6 +86,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   } = useAddEmployeeAutoSave(isOpen, isEdit, form, setForm);
 
   const {
+    referenceReady,
     cleanBranches,
     currentBranch,
     currentBranchName,
@@ -158,11 +160,10 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
   }, [clearDraft, setForm]);
 
   const handleStepClick = (stepId: AddEmployeeStepId) => {
-    const currentIdx = ADD_EMPLOYEE_STEPS.findIndex((s) => s.id === activeTab);
-    const targetIdx = ADD_EMPLOYEE_STEPS.findIndex((s) => s.id === stepId);
-    setSlideDirection(targetIdx >= currentIdx ? "next" : "prev");
     setActiveTab(stepId);
   };
+
+  const orgLoading = !referenceReady || scheduleLoading;
 
   if (!isOpen) return null;
 
@@ -188,7 +189,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
       />
 
       {/* Main 2-Column Content Body */}
-      <form ref={formScrollRef} onSubmit={onSubmit} className="flex-1 overflow-y-auto bg-white p-6 sm:p-8">
+      <form ref={formScrollRef} onSubmit={onSubmit} className="flex-1 overflow-y-auto [scrollbar-gutter:stable] bg-white p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start w-full">
           {/* Left Column: Persistent Avatar & Image Actions */}
           <div className="w-full lg:w-72 shrink-0 flex flex-col items-center lg:sticky lg:top-4">
@@ -223,15 +224,13 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
 
             <AddEmployeeNavTabs activeTab={activeTab} onSelectTab={handleStepClick} />
 
-            {/* Tab Content with Smooth Slide Wipe */}
             <div
               key={activeTab}
-              className={`w-full ${
-                slideDirection === "next" ? "animate-cover-next" : "animate-cover-prev"
-              }`}
+              className="w-full animate-in fade-in duration-200"
             >
               <AddEmployeeTabRouter
                 activeTab={activeTab}
+                orgLoading={orgLoading}
                 form={form}
                 onChange={handleFieldChange}
                 cleanBranches={cleanBranches}
@@ -258,6 +257,7 @@ export const AddEmployeeModal = memo(function AddEmployeeModal({
             <AddEmployeeExportMenu form={form} />
             <AddEmployeeFormFooter
               submitting={submitting}
+              loading={scheduleLoading || (activeTab === "org" && orgLoading)}
               onClose={onClose}
               lastSavedAt={lastSavedAt}
               onClearDraft={handleClearDraft}

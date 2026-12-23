@@ -4,7 +4,7 @@ import { flowSchema, findPendingApprovalStage, type ApprovalModule, type FlowSna
 import { findMatchingApprovalAssignment } from './approval-assignment-matching.js';
 import { resolveStepReviewers } from './approval-reviewer-resolution.js';
 import { notifyRequestCc } from './request-access.js';
-import { getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
+import { describeApprovalRequest, getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
 import type { ApprovalSummary, Tx } from '../types/approval-flow.types.js';
 
 export type ReviewerRow = {
@@ -26,12 +26,16 @@ async function resolveFlowStep(
   const unassigned: string[] = [];
   let excludedSelfOrCreator = false;
   const seenInStep = new Set<string>();
-  for (const rule of step.reviewers) {
-    if (input.module === 'leave' && input.leaveDays !== undefined && input.leaveDays < (rule.minimumLeaveDays ?? 0)) continue;
+  const rules = step.reviewers.filter(rule =>
+    !(input.module === 'leave' && input.leaveDays !== undefined && input.leaveDays < (rule.minimumLeaveDays ?? 0)));
+  const resolvedRules = await Promise.all(rules.map(rule => {
     const creator = input.module === 'mission' && rule.type === 'supervisor' ? null : excludedCreator;
-    const resolved = await resolveStepReviewers(tx, {
+    return resolveStepReviewers(tx, {
       stageNumber, rule, subject, branchId: input.branchId, creator, isCc: step.mode === 'CC',
     });
+  }));
+  for (const [index, rule] of rules.entries()) {
+    const resolved = resolvedRules[index];
     if (resolved.excludedSelfOrCreator) excludedSelfOrCreator = true;
     if (resolved.unassigned) unassigned.push(resolved.unassigned);
     const people = resolved.people.filter(person => !seenInStep.has(person.employeeId));
@@ -68,9 +72,14 @@ export async function prepareRequestApproval(tx: Tx, input: ApprovalRequestInput
   const reviewerRows: ReviewerRow[] = [];
   const unassigned = new Set<string>();
   let excludedSelfOrCreator = false;
+  const [requesterIds, resolvedSteps] = await Promise.all([
+    loadRequesterUserIds(tx, input.creator, subject),
+    Promise.all(config.steps.map((step, index) =>
+      resolveFlowStep(tx, input, step, step.number ?? index + 1, subject, excludedCreator))),
+  ]);
   for (const [index, step] of config.steps.entries()) {
     const stageNumber = step.number ?? index + 1;
-    const resolved = await resolveFlowStep(tx, input, step, stageNumber, subject, excludedCreator);
+    const resolved = resolvedSteps[index];
     if (resolved.groups.length) stages.push({ number: stageNumber, mode: step.mode, groups: resolved.groups });
     reviewerRows.push(...resolved.rows);
     resolved.unassigned.forEach(label => unassigned.add(label));
@@ -82,7 +91,7 @@ export async function prepareRequestApproval(tx: Tx, input: ApprovalRequestInput
 
   return {
     flowId: assignment.flow_id, snapshot, reviewerRows: reviewerRows.sort((first, second) => first.number - second.number),
-    requesterIds: await loadRequesterUserIds(tx, input.creator, subject),
+    requesterIds,
     employeeId: input.employeeId, branchId: input.branchId, module: input.module,
     employeeName: subject ? employeeDisplayName(subject) : null,
   };
@@ -100,9 +109,10 @@ export async function startRequestApproval(tx: Tx, prepared: PreparedRequestAppr
     flow_snapshot: prepared.snapshot, current_step: stage.number,
     request_summary: { ...summary, ...(prepared.employeeName ? { employeeName: prepared.employeeName } : {}) },
   } });
-  await notifyApprovalUsers(tx, instance, stage.userIds, summary.title, 'Approval required');
+  const message = describeApprovalRequest(instance, summary.title);
+  await notifyApprovalUsers(tx, instance, stage.userIds, message, 'Approval required');
   const initialCc = getCcUserIdsBetweenSteps(prepared.snapshot, 0, prepared.snapshot.orderedCc ? stage.number : Infinity);
-  await notifyApprovalUsers(tx, instance, initialCc.filter(id => !stage.userIds.includes(id)), summary.title, 'Submitted (CC)');
+  await notifyApprovalUsers(tx, instance, initialCc.filter(id => !stage.userIds.includes(id)), message, 'Submitted (CC)');
   await notifyRequestCc(tx, instance.module, requestId, instance.branch_id, 'Submitted', [...stage.userIds, ...initialCc, ...instance.requester_user_ids]);
   return instance;
 }

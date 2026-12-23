@@ -2,6 +2,8 @@ export interface MinimalEmployeeHierarchy {
   id: string;
   reports_to?: string | null;
   line_manager?: string | null;
+  head_of_department_id?: string | null;
+  head_of_department?: string | null;
   [key: string]: any;
 }
 
@@ -45,8 +47,11 @@ export function getSubordinateEmployeeIds<T extends MinimalEmployeeHierarchy>(
     const matchesReportsTo = emp.reports_to === currentEmployee.id;
     const lm = (emp.line_manager || "").toLowerCase().trim();
     const matchesLineManager = Boolean(lm && managerAliases.has(lm));
+    const matchesHeadOfDepartmentId = emp.head_of_department_id === currentEmployee.id;
+    const hod = (emp.head_of_department || "").toLowerCase().trim();
+    const matchesHeadOfDepartmentName = Boolean(hod && managerAliases.has(hod));
 
-    if (matchesReportsTo || matchesLineManager) {
+    if (matchesReportsTo || matchesLineManager || matchesHeadOfDepartmentId || matchesHeadOfDepartmentName) {
       if (!subordinateIds.has(emp.id)) {
         subordinateIds.add(emp.id);
         queue.push(emp.id);

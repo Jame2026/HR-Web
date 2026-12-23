@@ -3,7 +3,7 @@ import { memo } from "react";
 import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { Employee, LeaveFormData } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
-import { calculateDays } from "../../dateUtils";
+import { useAnnualLeavePreview } from "../../../leave/hooks/useAnnualLeavePreview";
 
 interface QuickRequestModalProps {
   isOpen: boolean;
@@ -29,9 +29,8 @@ export const QuickRequestModal = memo(function QuickRequestModal({
   onSubmit,
 }: QuickRequestModalProps) {
   const $ui = useAppUiText();
+  const preview = useAnnualLeavePreview(isOpen ? formData.employee_id || myEmployee?.id || "" : "", { ...formData, remark: "" });
   if (!isOpen) return null;
-
-  const requestedDays = calculateDays(formData.start_date, formData.end_date);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -118,9 +117,10 @@ export const QuickRequestModal = memo(function QuickRequestModal({
           {formData.start_date && formData.end_date && (
             <div className="p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
               <span>{$ui("Working Days:")}</span>
-              <strong className="font-extrabold">{requestedDays}{" "}{$ui("working days")}</strong>
+              <strong className="font-extrabold">{preview.loading ? "…" : preview.days}{" "}{$ui("working days")}</strong>
             </div>
           )}
+          {preview.error && <p className="text-xs text-rose-600">{preview.error}</p>}
 
           {/* Reason */}
           <div>

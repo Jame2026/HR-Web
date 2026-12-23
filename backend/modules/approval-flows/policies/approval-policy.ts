@@ -81,13 +81,18 @@ export const decisionSchema = z.object({
 });
 export type FlowDecision = z.infer<typeof decisionSchema>;
 
-export function findPendingApprovalStage(snapshot: FlowSnapshot, decisions: Pick<FlowDecision, 'action' | 'step' | 'userId'>[]) {
-  for (const stage of snapshot.stages) {
-    if (stage.mode === 'CC') continue;
+export function listOpenApprovalStages(snapshot: FlowSnapshot, decisions: Pick<FlowDecision, 'action' | 'step' | 'userId'>[]) {
+  return snapshot.stages.flatMap(stage => {
+    if (stage.mode === 'CC') return [];
     const approved = new Set(decisions.filter(decision => decision.action === 'approve' && decision.step === stage.number).map(decision => decision.userId));
     const openGroups = stage.groups.filter(group => !group.some(person => person.userIds.some(userId => approved.has(userId))));
-    if (stage.mode === 'AND' ? !openGroups.length : openGroups.length < stage.groups.length) continue;
-    return { number: stage.number, userIds: [...new Set(openGroups.flatMap(group => group.flatMap(person => person.userIds)))] };
-  }
-  return null;
+    if (stage.mode === 'AND' ? !openGroups.length : openGroups.length < stage.groups.length) return [];
+    return [{ number: stage.number, groups: openGroups }];
+  });
+}
+
+export function findPendingApprovalStage(snapshot: FlowSnapshot, decisions: Pick<FlowDecision, 'action' | 'step' | 'userId'>[]) {
+  const stage = listOpenApprovalStages(snapshot, decisions)[0];
+  if (!stage) return null;
+  return { number: stage.number, userIds: [...new Set(stage.groups.flatMap(group => group.flatMap(person => person.userIds)))] };
 }

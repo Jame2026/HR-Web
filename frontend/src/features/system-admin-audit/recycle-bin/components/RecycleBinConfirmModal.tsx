@@ -24,7 +24,7 @@ export const RecycleBinConfirmModal = memo(function RecycleBinConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-[1000] flex items-center justify-center sm:justify-end sm:pr-[clamp(16px,3vw,48px)] bg-slate-900/50 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="permanent-delete-title"

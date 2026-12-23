@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { EmployeeSearchSelect } from "@/features/employees-hr";
 import type { Employee, LeaveFormData } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
-import { calculateDays } from "../../dateUtils";
 import { LeaveRequestDateFields } from "./LeaveRequestDateFields";
 import { AnnualLeavePeriodFields } from "../form/AnnualLeavePeriodFields";
 import { useAnnualLeavePreview } from "../../hooks/useAnnualLeavePreview";
@@ -40,7 +39,7 @@ export const LeaveRequestModal = memo(function LeaveRequestModal({
   const activeEmpId = formData.employee_id || myEmployee?.id || "";
   const annualPreview = useAnnualLeavePreview(activeEmpId, formData);
   if (!isOpen) return null;
-  const requestedDays = formData.leave_type === "annual" ? annualPreview.days : calculateDays(formData.start_date, formData.end_date);
+  const requestedDays = annualPreview.days;
   const remainingDays = activeEmpId ? getRemaining(activeEmpId, formData.leave_type) : null;
   const isOverBalance = remainingDays !== null && requestedDays > remainingDays;
 
@@ -106,7 +105,7 @@ export const LeaveRequestModal = memo(function LeaveRequestModal({
             isOverBalance={isOverBalance}
           />
           <AnnualLeavePeriodFields formData={formData} setFormData={setFormData} />
-          {annualPreview.error && formData.leave_type === "annual" && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
+          {annualPreview.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
 
           <div>
             <div className="flex items-center justify-between mb-1">

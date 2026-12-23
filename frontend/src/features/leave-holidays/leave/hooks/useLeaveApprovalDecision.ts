@@ -193,7 +193,7 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
 
   const cancellation = useLeaveCancellation({ actorName, actorRole, setRequests, loadData, setToast });
   const deletion = useLeaveDeletion({
-    actorName, actorRole, myEmployeeId, isSuperAdmin, isBranchAdmin, requests, loadData, setToast,
+    actorName, actorRole, myEmployeeId, isSuperAdmin, isBranchAdmin, requests, setRequests, loadData, setToast,
   });
 
   return {

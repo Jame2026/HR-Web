@@ -167,8 +167,8 @@ export function LeaveFormDatesSection({
           requestedDays={requestedDays}
           typeCode={activeTypeCfg?.code}
         />
-        {formData.leave_type === "annual" && annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
-        {formData.leave_type === "annual" && annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
+        {annualPreview?.loading && <p className="text-xs text-muted-foreground">{$ui("Calculating scheduled leave…")}</p>}
+        {annualPreview?.error && <p className="text-xs text-rose-600">{annualPreview.error}</p>}
 
         {/* Show deduction period Button & Breakdown */}
         <LeaveDeductionPeriodSection

@@ -22,6 +22,7 @@ interface LeaveInspectModalProps {
   hasBuAdminEndorseAccess?: boolean;
   isHrReviewer?: boolean;
   onOpenApprovalModal: (req: LeaveRequest, action: "approved" | "rejected") => void;
+  onOpenCancelModal: (req: LeaveRequest) => void;
   getLeaveTypeStats?: (empId: string, type: string) => LeaveTypeBalanceStats;
 }
 
@@ -38,6 +39,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   hasBuAdminEndorseAccess,
   isHrReviewer,
   onOpenApprovalModal,
+  onOpenCancelModal,
   getLeaveTypeStats,
 }: LeaveInspectModalProps) {
   const $ui = useAppUiText();
@@ -58,11 +60,8 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
     if (!inspectRequest) return;
 
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const root = document.getElementById("root");
-    if (root) {
-      root.setAttribute("inert", "");
-      root.setAttribute("aria-hidden", "true");
-    }
+    const page = document.getElementById("main-content");
+    page?.setAttribute("inert", "");
 
     const raf = requestAnimationFrame(() => {
       containerRef.current?.focus({ preventScroll: true });
@@ -70,10 +69,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
 
     return () => {
       cancelAnimationFrame(raf);
-      if (root) {
-        root.removeAttribute("inert");
-        root.removeAttribute("aria-hidden");
-      }
+      page?.removeAttribute("inert");
       if (previousFocusRef.current) {
         try {
           previousFocusRef.current.focus({ preventScroll: true });
@@ -88,7 +84,9 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
   useEffect(() => {
     if (!inspectRequest) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      const target = event.target as Node;
+      const fromDetail = target === document.body || containerRef.current?.contains(target);
+      if (event.key === "Escape" && !event.defaultPrevented && fromDetail) {
         event.preventDefault();
         onClose();
       }
@@ -119,12 +117,11 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
       ref={containerRef}
       tabIndex={-1}
       role="dialog"
-      aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#f3f5f7] font-sans outline-none dark:bg-slate-950 md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
+      className="request-form-panel fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-background font-sans outline-none md:left-[var(--sidebar-width,280px)] sidebar-aware-panel"
       style={{ WebkitOverflowScrolling: "touch" }}
     >
-      <div className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f3f5f7]/95 px-3 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:px-6 md:px-8 md:pt-6 dark:border-slate-800/70 dark:bg-slate-950/95">
+      <div className="sticky top-0 z-10 border-b border-slate-200/70 bg-background/95 px-3 pb-3 pt-4 backdrop-blur-sm sm:px-6 md:px-8 md:pt-6 dark:border-slate-800/70">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
           <h1 className="truncate text-base font-medium text-slate-600 dark:text-slate-200 sm:text-lg">
             {title}
@@ -151,7 +148,7 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
           <LeaveDetailEmployeeInfo
             request={inspectRequest}
             actions={canAct ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -173,6 +170,17 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
                 >
                   <i className="ri-close-circle-line text-sm" />
                   <span>{$ui("Reject")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCancelModal(inspectRequest);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-muted"
+                >
+                  <i className="ri-file-forbid-line text-sm" />
+                  <span>{$ui("Void")}</span>
                 </button>
               </div>
             ) : undefined}

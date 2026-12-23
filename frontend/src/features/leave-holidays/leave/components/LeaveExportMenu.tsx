@@ -2,6 +2,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { LeaveRequest } from "../types";
 import { exportLeavePDF, exportLeaveXLSX } from "../exportUtils";
+import { fetchLeaveExportApprovals } from "../services/leaveRequestService";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -47,7 +48,8 @@ export const LeaveExportMenu = memo(function LeaveExportMenu({
         if (fmt === "pdf") {
           success = exportLeavePDF(targets);
         } else if (fmt === "xlsx") {
-          success = await exportLeaveXLSX(targets);
+          const approvals = await fetchLeaveExportApprovals(targets.map((r) => r.id)).catch(() => ({}));
+          success = await exportLeaveXLSX(targets, undefined, approvals);
         }
 
         if (onToast) {

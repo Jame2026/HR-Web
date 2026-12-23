@@ -125,7 +125,7 @@ export function pickEntitlementBand(
   return { ruleId: chosen.rule.id, ruleCode: chosen.rule.code, ruleName: chosen.rule.name, serviceMonths, band };
 }
 
-async function loadActiveRules(db: RuleDb): Promise<EntitlementRuleRow[]> {
+export async function loadActiveRules(db: RuleDb): Promise<EntitlementRuleRow[]> {
   try {
     return await db.leave_entitlement_rules.findMany({
       where: { status: 'Active' },

@@ -225,7 +225,7 @@ export function AssetBusinessUnitSettings({ branches, onCreated, onChanged }: {
             </Dialog>
 
             <Dialog open={mode === 'delete'} onOpenChange={(next) => { if (!next) close(); }}>
-                <DialogContent data-asset-popup="" className="max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+                <DialogContent data-asset-popup="" className="max-w-sm sm:left-auto sm:right-[clamp(16px,3vw,48px)] sm:translate-x-0 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
                     <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                         <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />
                         {tx('Confirm action')}

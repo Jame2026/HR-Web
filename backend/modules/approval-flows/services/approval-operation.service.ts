@@ -6,7 +6,7 @@ import { canFileForEmployee } from '../../../services/request-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../../it-management/assets/services/it-asset-access.js';
 import { canAccessEmployeeInOrg } from '../../it-management/assets/services/asset-org-scope.js';
 import { cacheService } from '../../../services/cache.service.js';
-import { prepareRequestApproval } from './approval-flow.service.js';
+import { prepareRequestApproval, readApprovalState } from './approval-flow.service.js';
 import { canReadRequests } from './request-access.js';
 import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadReviewerProfiles } from './approval-review.service.js';
 import { legacyTimeRequestVoids } from '../../time-requests/services/time-request-voids.js';
@@ -50,7 +50,7 @@ export async function reviewApproval(req: Request, id: string) {
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
   const review = {
     ...buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null }),
-    ...((instance.module === 'mission' || instance.module === 'time_request') && {
+    ...(['leave', 'mission', 'time_request'].includes(instance.module) && {
       reviewerProfiles: await loadReviewerProfiles(prisma, instance),
     }),
   };
@@ -64,6 +64,15 @@ export async function reviewApproval(req: Request, id: string) {
     const voided = request?.status === 'voided' || (instance.module === 'time_request' && request?.status === 'cancelled' &&
       (await legacyTimeRequestVoids([instance.request_id])).has(instance.request_id));
     if (voided) {
+      return {
+        ...review, status: 'voided',
+        decisions: review.decisions.map(item => item.action === 'cancel' ? { ...item, action: 'void' } : item),
+      };
+    }
+  }
+  if (instance.module === 'leave' && instance.status === 'cancelled') {
+    const cancelledBy = readApprovalState(instance).decisions.find(item => item.action === 'cancel')?.userId;
+    if (cancelledBy && !instance.requester_user_ids.includes(cancelledBy)) {
       return {
         ...review, status: 'voided',
         decisions: review.decisions.map(item => item.action === 'cancel' ? { ...item, action: 'void' } : item),

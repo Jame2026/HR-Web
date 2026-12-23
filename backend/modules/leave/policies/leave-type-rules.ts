@@ -60,6 +60,10 @@ export function codesForLeaveType(value: string) {
   return SLUG_CODES[key] ?? [value.trim().toUpperCase()];
 }
 
+export function followsWorkSchedule(value: string) {
+  return !/maternity/i.test(value) && !codesForLeaveType(value).includes('ML');
+}
+
 export async function findConfiguredLeaveType(value: string) {
   const codes = codesForLeaveType(value);
   const types = await prisma.leave_types.findMany({

@@ -17,6 +17,7 @@ import { leaveScope } from '../policies/leave-scope.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { hasLeaveFlowApproval, leaveIdsReviewedBy } from '../services/leave-flow-approval.js';
 import { isLeaveFlowParticipant, loadLeaveFlowTrail } from '../services/leave-flow-trail.js';
+import { loadLeaveExportApprovals } from '../services/leave-export-approval.service.js';
 
 const FLOW_MANAGED_MESSAGE = 'This leave request follows an Administrator approval flow. Open View Approval Flow to approve or reject it.';
 
@@ -100,7 +101,7 @@ export class LeaveController extends BaseController {
           where: { id: leaveId, deleted_at: null },
           select: {
             id: true, employee_id: true, status: true, days: true, reason: true,
-            employees: { select: { branch_id: true, reports_to: true, line_manager: true } },
+            employees: { select: { branch_id: true, reports_to: true, line_manager: true, head_of_department_id: true } },
           },
         }),
         leaveScope(req),
@@ -110,7 +111,8 @@ export class LeaveController extends BaseController {
         || (branchAccess && branchId && leave.employees.branch_id === branchId)
         || leave.employee_id === actorId
         || leave.employees.reports_to === actorId
-        || leave.employees.line_manager === actorId);
+        || leave.employees.line_manager === actorId
+        || leave.employees.head_of_department_id === actorId);
       // Explicit and role-based approvers may not have branch-wide leave visibility.
       // Only grant access if the current server-resolved stage authorizes them.
       if (!visible && leave.status.toLowerCase() === 'pending') {
@@ -157,7 +159,7 @@ export class LeaveController extends BaseController {
           where: { id: leaveId, deleted_at: null },
           select: {
             id: true, employee_id: true, status: true, days: true, reason: true,
-            employees: { select: { branch_id: true, reports_to: true, line_manager: true } },
+            employees: { select: { branch_id: true, reports_to: true, line_manager: true, head_of_department_id: true } },
           },
         }),
         leaveScope(req),
@@ -168,7 +170,8 @@ export class LeaveController extends BaseController {
         || (branchAccess && branchId && leave.employees.branch_id === branchId)
         || leave.employee_id === actorId
         || (actorId && leave.employees.reports_to === actorId)
-        || (actorId && leave.employees.line_manager === actorId));
+        || (actorId && leave.employees.line_manager === actorId)
+        || (actorId && leave.employees.head_of_department_id === actorId));
       if (!visible) visible = await canReadRequests(prisma, 'leave', actorId);
       if (!visible && req.user?.id) visible = await isLeaveFlowParticipant(prisma, leave.id, req.user.id);
       if (!visible && actorId && leave.status.toLowerCase() === 'pending') {
@@ -206,7 +209,10 @@ export class LeaveController extends BaseController {
       }
       const ownId = employee?.id;
       if (!ownId) return this.ok(res, []);
-      const reports = await prisma.employees.findMany({ where: { deleted_at: null, OR: [{ reports_to: ownId }, { line_manager: ownId }] }, select: { id: true } });
+      const reports = await prisma.employees.findMany({
+        where: { deleted_at: null, OR: [{ reports_to: ownId }, { line_manager: ownId }, { head_of_department_id: ownId }] },
+        select: { id: true },
+      });
       const allowed = [ownId, ...reports.map((report) => report.id)];
       const requested = requestedEmployees?.split(',').map((id) => id.trim()).filter(Boolean);
       const ids = requested ? allowed.filter((id) => requested.includes(id)) : allowed;
@@ -215,6 +221,50 @@ export class LeaveController extends BaseController {
       return this.ok(res, await this.service.listLeaves(undefined, ids.join(','), false, viewer, reviewing));
     }
     catch (err) { next(err); }
+  };
+
+  exportTrails = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const body = z.object({ ids: z.array(z.uuid()).min(1).max(500) }).strict().safeParse(req.body);
+      if (!body.success) throw new ValidationError('Provide between 1 and 500 valid leave request IDs');
+      const { employee, global, branchId, branchAccess } = await leaveScope(req);
+      const extended = await canReadRequests(prisma, 'leave', employee?.id);
+      let visibleIds: string[];
+      if (global || extended) {
+        visibleIds = body.data.ids;
+      } else if (branchAccess && branchId) {
+        const rows = await prisma.leave_requests.findMany({
+          where: { id: { in: body.data.ids }, deleted_at: null, employees: { branch_id: branchId } },
+          select: { id: true },
+        });
+        visibleIds = rows.map((row) => row.id);
+      } else if (employee?.id) {
+        const [reports, reviewing] = await Promise.all([
+          prisma.employees.findMany({
+            where: { deleted_at: null, OR: [{ reports_to: employee.id }, { line_manager: employee.id }, { head_of_department_id: employee.id }] },
+            select: { id: true },
+          }),
+          leaveIdsReviewedBy(prisma, req.user.id),
+        ]);
+        const allowedEmployees = [employee.id, ...reports.map((report) => report.id)];
+        const rows = await prisma.leave_requests.findMany({
+          where: {
+            id: { in: body.data.ids },
+            deleted_at: null,
+            OR: [{ employee_id: { in: allowedEmployees } }, ...(reviewing.length ? [{ id: { in: reviewing } }] : [])],
+          },
+          select: { id: true },
+        });
+        visibleIds = rows.map((row) => row.id);
+      } else {
+        visibleIds = [];
+      }
+      res.set('Cache-Control', 'private, no-store');
+      return this.ok(res, await loadLeaveExportApprovals(prisma, visibleIds));
+    } catch (err) {
+      next(err);
+    }
   };
 
   team = async (req: Request, res: Response, next: NextFunction) => {
@@ -228,7 +278,7 @@ export class LeaveController extends BaseController {
       } else if (branchAccess && branchId) {
         scope = { branch_id: branchId };
       } else if (employee) {
-        scope = { OR: [{ id: employee.id }, { reports_to: employee.id }, { line_manager: employee.id }] };
+        scope = { OR: [{ id: employee.id }, { reports_to: employee.id }, { line_manager: employee.id }, { head_of_department_id: employee.id }] };
       } else {
         scope = { id: '00000000-0000-0000-0000-000000000000' };
       }

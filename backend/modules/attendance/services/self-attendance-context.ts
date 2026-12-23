@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { AppError } from '../../../utils/http-error.js';
 import {
-  dayTimes, hhmm, settingsFromRows, siteSchedule, WORK_SCHEDULE_KEYS, zonedParts,
+  dayTimes, hhmm, settingsFromRows, siteSchedule, templatesForDate, WORK_SCHEDULE_KEYS, zonedParts,
   type DayContext, type ShiftRow, type TemplateRow,
 } from './web-attendance-rules.js';
 import { applyCompletedOutsideCheckoutToRow, pickCompletedOutsideWorkForDay } from './outside-checkout-rules.js';
@@ -23,10 +23,15 @@ async function loadTemplates(db: Prisma.TransactionClient): Promise<TemplateRow[
       if (Array.isArray(parsed) && parsed.length) return parsed as TemplateRow[];
     } catch { /* fall back to the table */ }
   }
-  const rows = await db.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true } } } });
+  const rows = await db.schedule_templates.findMany({ where: { deleted_at: null }, include: { schedule_template_assignments: { select: { employee_id: true, is_active: true, deleted_at: true, effective_from: true, effective_to: true } } } });
   return rows.map((row) => ({
     status: row.status === 'Disabled' ? 'Disabled' : 'Active',
     assigned_employee_ids: row.schedule_template_assignments.map((a) => a.employee_id),
+    assignment_periods: row.schedule_template_assignments.filter((a) => a.is_active && !a.deleted_at).map((a) => ({
+      employee_id: a.employee_id,
+      effective_from: a.effective_from.toISOString().slice(0, 10),
+      effective_to: a.effective_to?.toISOString().slice(0, 10) ?? null,
+    })),
     days: (row.days as Record<string, string> | null) || {
       mon: row.monday || 'OFF', tue: row.tuesday || 'OFF', wed: row.wednesday || 'OFF', thu: row.thursday || 'OFF',
       fri: row.friday || 'OFF', sat: row.saturday || 'OFF', sun: row.sunday || 'OFF',
@@ -64,6 +69,43 @@ export async function loadAttendanceDay(employeeId: string, date: string, db: Pr
   const ctx: DayContext = { employeeId, date, settings, site, override, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
   return { ctx, assignmentRules: assignment?.shifts ?? null, defaultWorkLocationId: workLocationId || (hasSite ? emp.default_work_location_id : null), lateExempt: emp.attendance_late_exempt };
 }
+
+const MAX_OVERRIDE_DAYS = 31;
+
+export async function loadAttendanceRange(employeeId: string, dates: string[]) {
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const overrideChunks = Array.from({ length: Math.ceil(dates.length / MAX_OVERRIDE_DAYS) }, (_, index) =>
+    dates.slice(index * MAX_OVERRIDE_DAYS, (index + 1) * MAX_OVERRIDE_DAYS));
+  const [settingRows, emp, overrides, assignments, shifts, templates] = await Promise.all([
+    prisma.system_settings.findMany({ where: { key: { in: WORK_SCHEDULE_KEYS } }, select: { key: true, value: true } }),
+    prisma.employees.findFirst({
+      where: { id: employeeId, deleted_at: null },
+      select: { default_work_location_id: true, branches: { select: placeSelect }, work_locations: { select: placeSelect } },
+    }),
+    Promise.all(overrideChunks.map((chunk) => loadScheduleOverrides(prisma, employeeId, chunk[0], chunk[chunk.length - 1]))).then((chunks) => chunks.flat()),
+    prisma.shift_assignments.findMany({
+      where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: { gte: day0(first), lte: day0(last) }, deleted_at: null } },
+      select: { shifts: { select: { shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true } } },
+    }),
+    prisma.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } }),
+    loadTemplates(prisma),
+  ]);
+  if (!emp) throw new AppError('Employee record not found', 404);
+  const settings = settingsFromRows(settingRows);
+  const site = siteSchedule(emp.branches, emp.default_work_location_id ? emp.work_locations : null);
+  const days = dates.map((date) => {
+    const override = overrides.find((row) => row.date === date);
+    const assigned = assignments.find((row) => row.shifts?.shift_date?.toISOString().slice(0, 10) === date)?.shifts ?? null;
+    const assignedShift = assigned && !override
+      ? { start_time: hhmm(assigned.start_time)!, end_time: hhmm(assigned.end_time)!, late_grace_minutes: assigned.late_grace_minutes, early_leave_grace_minutes: assigned.early_leave_grace_minutes }
+      : null;
+    const ctx: DayContext = { employeeId, date, settings, site, override, assignedShift, shifts: shifts as ShiftRow[], templates: templatesForDate(templates, employeeId, date) };
+    return { ctx, assigned };
+  });
+  return { days };
+}
+
 export interface OutsideWorkRow {
   id: string; work_date: Date | null; work_status: string | null; work_checked_in_at: Date | null; created_at: Date | null;
 }

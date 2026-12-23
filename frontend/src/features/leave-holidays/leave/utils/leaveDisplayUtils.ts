@@ -141,6 +141,47 @@ export function formatLeaveDurationLine(request: LeavePeriodLike & { days?: numb
   return duration ? `${duration} · ${formatLeavePeriod(request)}` : formatLeavePeriod(request);
 }
 
+export function formatLeaveApproverNames(request: {
+  approvers?: Array<{ name?: string | null }> | null;
+  approval_approver_names?: string[] | null;
+  approved_by?: string | null;
+}): string {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  const add = (raw?: string | null) => {
+    const trimmed = raw?.trim();
+    if (!trimmed || trimmed === "—" || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    names.push(trimmed);
+  };
+
+  if (request.approvers && request.approvers.length > 0) {
+    for (const approver of [...request.approvers].reverse()) add(approver.name);
+  }
+  if (names.length === 0 && request.approval_approver_names && request.approval_approver_names.length > 0) {
+    for (const name of request.approval_approver_names) add(name);
+  }
+  if (names.length === 0) add(request.approved_by);
+
+  return names.join(", ");
+}
+
+export function formatLeaveApprovalLine(
+  request: Parameters<typeof formatLeaveApproverNames>[0] & {
+    status?: string | null;
+    approval_waiting_names?: string[] | null;
+  },
+  translate: (text: string, values?: Record<string, unknown>) => string
+): string {
+  const waiting = request.approval_waiting_names ?? [];
+  if (request.status?.toLowerCase() !== "pending" || waiting.length === 0) {
+    return formatLeaveApproverNames(request);
+  }
+  const approved = formatLeaveApproverNames({ approvers: request.approvers });
+  const waitingText = translate("Waiting for {{name}}", { name: waiting.join(", ") });
+  return approved ? `${approved}, ${waitingText}` : waitingText;
+}
+
 export function getLeaveEmployeeName(emp?: {
   first_name?: string | null;
   last_name?: string | null;

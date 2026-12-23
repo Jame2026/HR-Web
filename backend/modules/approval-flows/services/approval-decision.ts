@@ -2,7 +2,7 @@ import type { approval_instances } from '@prisma/client';
 import { ConflictError, ForbiddenError } from '../../../utils/http-error.js';
 import { decisionSchema, findPendingApprovalStage, snapshotSchema, type ApprovalModule, type FlowSnapshot } from '../policies/approval-policy.js';
 import { notifyRequestCc } from './request-access.js';
-import { getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
+import { describeApprovalRequest, getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
 import type { Actor, Tx } from '../types/approval-flow.types.js';
 
 export function findRequestApproval(tx: Tx, module: ApprovalModule, requestId: string) {
@@ -26,7 +26,7 @@ async function authorizeDecision(
   if (action === 'cancel' && !reviewerVoid) {
     if (!instance.requester_user_ids.includes(actor.userId)) throw new ForbiddenError('Only the requester can cancel this approval');
   } else {
-    if (!role || (reviewerVoid && !['time_request', 'overtime', 'mission'].includes(instance.module))) {
+    if (!role || (reviewerVoid && !['time_request', 'overtime', 'mission', 'leave'].includes(instance.module))) {
       throw new ForbiddenError('You cannot decide this approval step');
     }
     const active = await tx.employees.findFirst({ where: { id: actor.employeeId!, deleted_at: null, status: 'active' }, select: { id: true } });
@@ -53,9 +53,9 @@ async function notifyDecision(tx: Tx, instance: approval_instances, notice: Deci
     if (next.number === stage.number) return;
     if (snapshot.orderedCc) {
       const ccReached = getCcUserIdsBetweenSteps(snapshot, stage.number, next.number);
-      await notifyApprovalUsers(tx, instance, ccReached, snapshot.name, 'Step reached (CC)');
+      await notifyApprovalUsers(tx, instance, ccReached, describeApprovalRequest(instance, snapshot.name), 'Step reached (CC)');
     }
-    return notifyApprovalUsers(tx, instance, next.userIds, snapshot.name, 'Approval required');
+    return notifyApprovalUsers(tx, instance, next.userIds, describeApprovalRequest(instance, snapshot.name), 'Approval required');
   }
   const message = remark || snapshot.name;
   const finalCc = getCcUserIdsBetweenSteps(snapshot, 0, snapshot.orderedCc && action !== 'approve' && !byCc ? stage.number : Infinity);
@@ -89,7 +89,7 @@ export async function recordApprovalDecision(
   return { status, step, nextStep: next?.number ?? null, at: now, decisions: nextDecisions, byCc } as const;
 }
 
-const CC_DECIDES_MODULES: ReadonlySet<string> = new Set(['time_request', 'mission']);
+const CC_DECIDES_MODULES: ReadonlySet<string> = new Set(['time_request', 'mission', 'leave']);
 
 export function getApprovalDecisionRole(
   instance: Pick<approval_instances, 'module' | 'employee_id'>, snapshot: FlowSnapshot,

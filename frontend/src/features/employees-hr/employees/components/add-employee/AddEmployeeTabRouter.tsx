@@ -8,6 +8,7 @@ import { AddEmployeeAssetTab } from "./AddEmployeeAssetTab";
 
 interface AddEmployeeTabRouterProps {
   activeTab: AddEmployeeStepId;
+  orgLoading?: boolean;
   form: EmployeeFormState;
   onChange: (field: keyof EmployeeFormState, value: any) => void;
   cleanBranches?: Array<{ id: string; name: string; location?: string | null }>;
@@ -32,6 +33,7 @@ interface AddEmployeeTabRouterProps {
 
 export const AddEmployeeTabRouter = memo(function AddEmployeeTabRouter({
   activeTab,
+  orgLoading = false,
   form,
   onChange,
   cleanBranches,
@@ -58,6 +60,7 @@ export const AddEmployeeTabRouter = memo(function AddEmployeeTabRouter({
     case "org":
       return (
         <AddEmployeeOrgTab
+          loading={orgLoading}
           form={form}
           onChange={onChange}
           cleanBranches={cleanBranches}

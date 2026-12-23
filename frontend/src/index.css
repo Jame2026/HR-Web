@@ -230,6 +230,14 @@ textarea {
   transform: translateY(-50%);
 }
 
+@media (max-width: 639px) {
+  .confirmation-dialog--right {
+    right: 0;
+    left: 0;
+    margin: 0 auto;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .confirmation-dialog--right[open] {
     animation: confirmation-slide-from-right 220ms ease-out both;

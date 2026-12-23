@@ -1,8 +1,12 @@
 import { useState, useCallback, useRef } from "react";
 import {
+  annualLeaveInput,
+  calculateAnnualLeave,
   cancelLeaveRequest,
   createInitialLeaveForm,
   createLeaveRequest,
+  followsWorkSchedule,
+  getLeaveTypeSlug,
   type Employee,
   type LeaveFormData,
   type LeaveRequest,
@@ -52,13 +56,8 @@ export function useSelfServiceLeaveMutations({
       e.preventDefault();
       if (submittingRef.current) return;
 
-      const validation = validateSelfServiceLeaveSubmission({
-        employeeId,
-        formData,
-        requests,
-        getLeaveTypeStats,
-        isSuperAdmin,
-      });
+      const submission = { employeeId, formData, requests, getLeaveTypeStats, isSuperAdmin };
+      let validation = validateSelfServiceLeaveSubmission(submission);
       if (validation.error) {
         showToast("error", validation.error);
         return;
@@ -67,6 +66,16 @@ export function useSelfServiceLeaveMutations({
       submittingRef.current = true;
       setSubmitting(true);
       try {
+        const hasNewFiles = Boolean(formData.attachment_files?.length || formData.attachment_file);
+        if (hasNewFiles && followsWorkSchedule(formData.leave_type)) {
+          const { days } = await calculateAnnualLeave(employeeId, formData);
+          validation = validateSelfServiceLeaveSubmission({ ...submission, scheduledDays: days });
+          if (validation.error) {
+            showToast("error", validation.error);
+            return;
+          }
+        }
+
         const attachments = await resolveSelfServiceLeaveAttachments(formData);
         if (attachments.errorMessage) {
           showToast("error", attachments.errorMessage);
@@ -81,6 +90,7 @@ export function useSelfServiceLeaveMutations({
             start_date: formData.start_date,
             end_date: formData.end_date,
             days: validation.days,
+            ...(getLeaveTypeSlug(formData.leave_type) === "annual" ? annualLeaveInput(employeeId, formData) : {}),
             reason: fullReason,
             status: "pending",
           })
@@ -96,13 +106,13 @@ export function useSelfServiceLeaveMutations({
           entityId: newRow?.id,
           actorName,
           actorRole,
-          description: `Self-requested ${formData.leave_type} leave (${validation.days} days) from ${formData.start_date} to ${formData.end_date}`,
+          description: `Self-requested ${formData.leave_type} leave (${newRow?.days ?? validation.days} days) from ${formData.start_date} to ${formData.end_date}`,
         });
 
-        await notifySubmittedLeave({
+        void notifySubmittedLeave({
           requestId: newRow?.id,
           formData,
-          days: validation.days,
+          days: Number(newRow?.days ?? validation.days),
           fullReason,
           currentEmployee,
           actorName,

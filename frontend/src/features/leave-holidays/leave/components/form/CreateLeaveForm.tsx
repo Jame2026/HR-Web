@@ -11,7 +11,7 @@ import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
-import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import type { LeaveBalance } from "../../utils/leaveBalance";
 
 export interface CreateLeaveFormProps {
@@ -92,12 +92,16 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
   const balanceYear = new Date(formData.start_date || Date.now()).getFullYear();
   const selectedEmpId = state.selectedEmployee?.id || "";
   const annualBalance = selectedEmpId ? getLeaveBalance(selectedEmpId, balanceYear) : null;
-  const annualLeaveLabel = getLeaveTypeDisplay("annual").fullName || "Annual Leave";
+  const selectedType = formData.leave_type;
+  const typeBalance =
+    selectedEmpId && selectedType ? getLeaveBalance(selectedEmpId, balanceYear, selectedType) : null;
+  const typeLabel =
+    stripKhmerParenthetical(state.activeTypeCfg.label || "") || getLeaveTypeDisplay(selectedType).fullName;
   const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
-  const annualStats: LeaveTypeBalanceStats = {
-    balance: annualBalance?.entitlement ?? 0,
-    used: annualBalance?.used ?? 0,
-    available: annualBalance?.available ?? 0,
+  const typeStats: LeaveTypeBalanceStats = {
+    balance: typeBalance?.entitlement ?? 0,
+    used: typeBalance?.used ?? 0,
+    available: typeBalance?.available ?? 0,
     pending: 0,
   };
 
@@ -114,24 +118,25 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
       hideMobileDrawerTab
     >
       <div className="create-leave-page-content space-y-4">
-        <LeaveFormBalanceSummary
-          hasEmployee={Boolean(state.selectedEmployee)}
-          typeLabel={annualLeaveLabel}
-          year={balanceYear}
-          entitlement={toDayCount(annualBalance?.entitlement)}
-          used={toDayCount(annualBalance?.used)}
-          available={toDayCount(annualBalance?.available)}
-          notEligible={annualNotEligible}
-          notEligibleMessage={annualBalance?.reason}
-        />
-
-        {state.selectedEmployee && annualBalance && (
-          <LeaveFormTypeBalances
-            currentStats={annualStats}
-            leaveTypeLabel={annualLeaveLabel}
-            notEligible={annualNotEligible}
-            workStatusKey={annualBalance?.workStatus?.key}
-          />
+        {typeBalance && (
+          <>
+            <LeaveFormBalanceSummary
+              hasEmployee
+              typeLabel={typeLabel}
+              year={balanceYear}
+              entitlement={toDayCount(typeBalance.entitlement)}
+              used={toDayCount(typeBalance.used)}
+              available={toDayCount(typeBalance.available)}
+              notEligible={!typeBalance.eligible}
+              notEligibleMessage={typeBalance.reason}
+            />
+            <LeaveFormTypeBalances
+              currentStats={typeStats}
+              leaveTypeLabel={typeLabel}
+              notEligible={!typeBalance.eligible}
+              workStatusKey={typeBalance.workStatus.key}
+            />
+          </>
         )}
 
         <div className="create-leave-sections space-y-4">
@@ -169,6 +174,11 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             annualNotEligible={annualNotEligible}
           />
 
+          <LeaveFlowApproversSection
+            employeeId={selectedEmpId}
+            leaveDays={state.requestedDays}
+          />
+
           <LeaveFormAttachmentSection
             formData={formData}
             activeTypeCfg={state.activeTypeCfg}
@@ -178,11 +188,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             handleFileChange={state.handleFileChange}
             handleFileDrop={state.handleFileDrop}
             handleRemoveAttachment={state.handleRemoveAttachment}
-          />
-
-          <LeaveFlowApproversSection
-            employeeId={selectedEmpId}
-            leaveDays={state.requestedDays}
           />
 
           <LeaveFormMobileActions submitting={submitting} onBack={onBack} />

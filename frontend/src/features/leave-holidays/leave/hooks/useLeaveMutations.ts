@@ -5,7 +5,7 @@ import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData, LeaveTypePolicy } from "../types";
 import { createInitialLeaveForm } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
-import { getLeaveTypeSlug, isContractTypeExcluded, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
+import { followsWorkSchedule, getLeaveTypeSlug, isContractTypeExcluded, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
 interface UseLeaveMutationsProps {
@@ -105,15 +105,18 @@ async function resolveLeaveDays(
   slug: string,
   isSuperAdmin: boolean,
   isDirect: boolean,
+  serverDecides: boolean,
   getRemaining: (employeeId: string, type: string, asOfDate?: string) => number | null,
   leaveTypePolicies?: LeaveTypePolicy[]
 ): Promise<{ days?: number; error?: string }> {
   let days = calculateDays(formData.start_date, formData.end_date);
-  if (slug === "annual") {
+  const isScheduled = followsWorkSchedule(formData.leave_type);
+  if (isScheduled && serverDecides) return { days };
+  if (isScheduled) {
     try {
       days = (await calculateAnnualLeave(targetEmpId, formData)).days;
     } catch (error) {
-      return { error: (error as Error).message || "Unable to calculate annual leave." };
+      return { error: (error as Error).message || "Unable to calculate leave." };
     }
   }
 
@@ -250,7 +253,8 @@ export function useLeaveMutations({
       submittingRef.current = true;
       setSubmitting(true);
       try {
-        const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, getRemaining, leaveTypePolicies);
+        const hasNewFiles = Boolean(formData.attachment_files?.length || formData.attachment_file);
+        const dayResult = await resolveLeaveDays(targetEmpId, formData, slug, isSuperAdmin, isDirect, !hasNewFiles, getRemaining, leaveTypePolicies);
         if (dayResult.error || dayResult.days === undefined) {
           setToast({ type: "error", message: dayResult.error || "Unable to calculate leave days." });
           return;
@@ -297,7 +301,7 @@ export function useLeaveMutations({
             request: {
               id: data?.id,
               leave_type: leaveType,
-              days,
+              days: Number(data?.days ?? days),
               start_date: startDate,
               end_date: endDate,
               reason: fullReason,

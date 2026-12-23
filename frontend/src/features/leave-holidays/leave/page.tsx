@@ -84,7 +84,7 @@ export default function Leave() {
 
   if (l.isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 space-y-6">
         <LeaveHeader requestCount={0} onRequestLeave={() => {}} />
         <PartnerBranchPrivacyShield moduleName="Leave Management" userBranchName={l.userBranchName} hasNoBranch={!l.userBranchId} />
       </div>
@@ -204,7 +204,7 @@ export default function Leave() {
   }
 
   const hub = (
-    <div className="min-h-screen bg-muted p-3 sm:p-4 lg:p-5 space-y-6">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-5 space-y-6">
       {l.toast && <LeaveToast toast={l.toast} />}
 
       <LeaveHubView

@@ -25,7 +25,7 @@ import {
   type AvailableBalanceResult,
 } from './leave-balance-math.js';
 import { codesForLeaveType } from './leave-type-rules.js';
-import { findEntitlementBand, type MatchedEntitlementBand } from './leave-entitlement-rule-band.js';
+import { loadActiveRules, pickEntitlementBand, type MatchedEntitlementBand } from './leave-entitlement-rule-band.js';
 import { assertMonthlyRequestCap } from './leave-monthly-request-cap.js';
 import { isFullTimeEmploymentType } from './leave-probation-scope.js';
 
@@ -237,7 +237,7 @@ export async function computeLeaveBalanceSnapshot(
   const previousYearStart = new Date(`${year - 1}-01-01T00:00:00.000Z`);
   const asOf = input.asOfOverride ?? balanceAsOf(policy, startIso);
 
-  const [employeeRows, carryRows, policyRows, requestRows] = await Promise.all([
+  const [employeeRows, carryRows, policyRows, requestRows, entitlementRules] = await Promise.all([
     db.$queryRaw<BalanceEmployeeFacts[]>`
       SELECT e.join_date, e.start_date, e.al_confirmed_at, e.contract_type, e.employment_type, e.annual_leave_days, e.nationality, e.department, x.last_working_day
       FROM public.employees e
@@ -267,11 +267,12 @@ export async function computeLeaveBalanceSnapshot(
       },
       select: { leave_type: true, start_date: true, end_date: true, days: true },
     }),
+    loadActiveRules(db),
   ]);
 
   const emp = employeeRows[0];
   if (!emp) return null;
-  const entitlementRule = await findEntitlementBand(db, type.code, emp, startIso);
+  const entitlementRule = pickEntitlementBand(entitlementRules, type.code, emp, startIso);
   const ruleBand = entitlementRule?.band ?? null;
 
   let entitlement: number;

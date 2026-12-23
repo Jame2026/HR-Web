@@ -1,11 +1,12 @@
 import type { Tx } from '../types/approval-flow.types.js';
-import type { ApprovalModule } from '../policies/approval-policy.js';
+import { listOpenApprovalStages, type ApprovalModule } from '../policies/approval-policy.js';
 import { getApprovalDecisionRole, readApprovalState } from './approval-decision.js';
 
 export type ApprovalListFields = {
   approval_instance_id: string | null;
   managed_by_global_approval: boolean;
   approval_approver_names: string[];
+  approval_waiting_names: string[];
   approval_decision_version?: number;
 };
 
@@ -23,6 +24,13 @@ function approverNames(approval: ApprovalRow): string[] {
       .map(decision => people.find(person => person.employeeId === decision.employeeId)?.name)
       .filter((name): name is string => Boolean(name));
   return [...new Set(names)];
+}
+
+export function waitingApproverNames(approval: Parameters<typeof readApprovalState>[0]): string[] {
+  if (approval.status !== 'pending') return [];
+  const { snapshot, decisions } = readApprovalState(approval);
+  const people = listOpenApprovalStages(snapshot, decisions).flatMap(stage => stage.groups.flat());
+  return [...new Set(people.map(person => person.name))];
 }
 
 export async function loadApprovalListFields(
@@ -47,6 +55,7 @@ export async function loadApprovalListFields(
       approval_instance_id: canView ? approval.id : null,
       managed_by_global_approval: true,
       approval_approver_names: approverNames(approval),
+      approval_waiting_names: waitingApproverNames(approval),
       ...(canDecide && { approval_decision_version: approval.version }),
     });
   }

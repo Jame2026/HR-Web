@@ -28,7 +28,7 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
     <>
       {/* Single Item Delete Confirmation Modal */}
       {logToDelete && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center sm:justify-end sm:pr-[clamp(16px,3vw,48px)] bg-slate-900/50 backdrop-blur-[2px] p-4">
           <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
               <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />
@@ -67,7 +67,7 @@ export const AuditDeleteModals: React.FC<AuditDeleteModalsProps> = ({
 
       {/* Bulk Delete Confirmation Modal */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center sm:justify-end sm:pr-[clamp(16px,3vw,48px)] bg-slate-900/50 backdrop-blur-[2px] p-4">
           <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
               <i className="ri-error-warning-line text-lg text-destructive" aria-hidden="true" />

@@ -18,7 +18,7 @@ const db = {
   time_requests: captureList('time'),
   missions: captureList('mission'),
   overtime_records: captureList('overtime'),
-  approval_instances: { findMany: async () => [] },
+  approval_instances: { findMany: async () => [], findUnique: async () => null },
   employees: {
     findFirst: async ({ where }) => where.id === viewer.employeeId ? person : null,
     findMany: async ({ where }) => where.OR?.[0]?.reports_to ? [] : [person],

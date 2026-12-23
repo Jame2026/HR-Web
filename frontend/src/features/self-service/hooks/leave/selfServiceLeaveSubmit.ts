@@ -24,6 +24,7 @@ interface ValidateLeaveSubmissionParams {
   requests: LeaveRequest[];
   getLeaveTypeStats: (empId: string, type: string) => LeaveTypeBalanceStats;
   isSuperAdmin: boolean;
+  scheduledDays?: number;
 }
 
 function getAnnualBalanceError(
@@ -56,6 +57,7 @@ export function validateSelfServiceLeaveSubmission({
   requests,
   getLeaveTypeStats,
   isSuperAdmin,
+  scheduledDays,
 }: ValidateLeaveSubmissionParams): LeaveSubmissionValidationResult {
   if (!formData.start_date || !formData.end_date) {
     return { error: "Please select start and end dates.", cleanReason: "", days: 0 };
@@ -68,8 +70,10 @@ export function validateSelfServiceLeaveSubmission({
     return { error: "Please provide a reason for taking leave.", cleanReason: "", days: 0 };
   }
 
-  const days = calculateDays(formData.start_date, formData.end_date);
-  const balanceError = getAnnualBalanceError(formData, days, employeeId, getLeaveTypeStats, isSuperAdmin);
+  const days = scheduledDays ?? calculateDays(formData.start_date, formData.end_date);
+  const balanceError = scheduledDays === undefined
+    ? null
+    : getAnnualBalanceError(formData, days, employeeId, getLeaveTypeStats, isSuperAdmin);
   if (balanceError) {
     return { error: balanceError, cleanReason: "", days: 0 };
   }

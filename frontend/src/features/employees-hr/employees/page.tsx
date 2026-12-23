@@ -147,7 +147,7 @@ export default function EmployeesPage() {
         showAddModal={emp.showAddModal} editingEmployeeId={emp.editingEmployeeId}
         form={emp.form} setForm={emp.setForm}
         branches={emp.branches} managers={emp.managers}
-        submitting={emp.submitting} isSuperAdmin={emp.isSuperAdmin}
+        submitting={emp.submitting} scheduleLoading={emp.scheduleLoading} isSuperAdmin={emp.isSuperAdmin}
         onCloseAddModal={emp.handleCloseModal} onAddEmployee={emp.handleAddEmployee}
         showChangeStatusModal={pageState.showChangeStatusModal}
         changeStatusEmployeeId={pageState.changeStatusEmployeeId}

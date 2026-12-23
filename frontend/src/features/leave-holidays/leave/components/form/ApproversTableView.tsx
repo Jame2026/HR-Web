@@ -21,14 +21,14 @@ export function ApproversTableView({
   const $ui = useAppUiText();
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-border bg-card shadow-2xs">
-      <table className="w-full text-left text-xs border-collapse">
+      <table className="w-full text-left text-sm border-collapse">
         <thead className="bg-muted border-b border-border text-foreground font-bold">
           <tr>
-            <th className="py-2.5 px-3 w-12 text-center">{$ui("No.", { context: "row_number" })}</th>
-            <th className="py-2.5 px-3 w-36">{$ui("Approval condition")}</th>
-            <th className="py-2.5 px-3 w-32">{$ui("Flow title")}</th>
-            <th className="py-2.5 px-3 w-48">{$ui("Flow Type")}</th>
-            <th className="py-2.5 px-3">{$ui("Description")}</th>
+            <th className="py-3 px-3 w-12 text-center">{$ui("No.", { context: "row_number" })}</th>
+            <th className="py-3 px-3 w-40">{$ui("Approval condition")}</th>
+            <th className="py-3 px-3 w-32">{$ui("Flow title")}</th>
+            <th className="py-3 px-3 w-48">{$ui("Flow Type")}</th>
+            <th className="py-3 px-3">{$ui("Description")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border bg-card">
@@ -47,13 +47,13 @@ export function ApproversTableView({
                   key={st.id || idx}
                   className="hover:bg-accent text-foreground transition-colors"
                 >
-                  <td className="py-2.5 px-3 text-center text-muted-foreground font-medium">
+                  <td className="py-3 px-3 text-center text-muted-foreground font-medium">
                     {idx + 1}
                   </td>
-                  <td className="py-2.5 px-3">
+                  <td className="py-3 px-3">
                     {condition && (
                       <span
-                        className={`font-bold text-xs ${
+                        className={`font-bold text-sm ${
                           isCC
                             ? "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-bold"
                             : condition === "OR"
@@ -65,31 +65,31 @@ export function ApproversTableView({
                       </span>
                     )}
                   </td>
-                  <td className="py-2.5 px-3 text-foreground font-medium">
+                  <td className="py-3 px-3 text-foreground font-medium">
                     {st.flowTitle || $ui("Notified to")}
                   </td>
-                  <td className="py-2.5 px-3 text-foreground font-medium">
+                  <td className="py-3 px-3 text-foreground font-medium">
                     {st.flowType || $ui("Supervisor")}
                   </td>
-                  <td className="py-2.5 px-3">
+                  <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {st.avatarUrl ? (
                         <img
                           src={st.avatarUrl}
                           alt={st.description}
-                          className="w-8 h-8 rounded-full object-cover shrink-0 border border-border shadow-2xs"
+                          className="size-12 rounded-full object-cover shrink-0 border border-border shadow-2xs"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-foreground font-bold text-xs">
+                        <div className="size-12 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-2xs text-foreground font-bold text-base">
                           {$ui(getInitials(st.description))}
                         </div>
                       )}
-                      <div className="flex flex-col min-w-0">
-                        <span className={`font-semibold text-xs text-foreground leading-tight ${showFirstCondition ? "break-words" : "truncate"}`}>
+                      <div className="flex flex-col gap-1 min-w-0">
+                        <span className={`font-semibold text-sm text-foreground leading-tight ${showFirstCondition ? "break-words" : "truncate"}`}>
                           {st.description}
                         </span>
                         {st.position && (
-                          <span className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                          <span className="text-xs font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
                             {st.position}
                           </span>
                         )}

@@ -6,6 +6,7 @@ import { useUiText } from "@/hooks/useUiText";
 import { getUiLocale } from "@/i18n/locale";
 import { ApprovalReviewLink } from "./ApprovalReviewLink";
 import { approvalApi, expandApprovalDisplaySteps, type ApprovalReview } from "./api";
+import { findStepDecision } from "./approvalDisplaySteps";
 import type { ApprovalProgress } from "./types";
 
 type RowStatus = { label: string; tone: string; at?: string; remark?: string };
@@ -19,6 +20,7 @@ const tones = {
 };
 const decisionLabels: Record<string, [string, string]> = {
   approve: ["Approved", tones.approved],
+  endorse: ["Endorsed", tones.approved],
   reject: ["Rejected", tones.rejected],
   cancel: ["Cancelled", tones.cancelled],
   void: ["Voided", tones.cancelled],
@@ -32,15 +34,16 @@ function conditionTextClass(mode: string) {
 
 /** Work out one row's state from the saved decisions and where the flow is now. */
 function stepRowStatus(review: ApprovalProgress, stageNumber: number, mode: string, reviewers: string[]): RowStatus {
-  const decision = [...review.decisions].reverse()
-    .find(item => item.step === stageNumber && reviewers.includes(item.reviewer));
+  const decision = findStepDecision(review.decisions, stageNumber, reviewers);
   if (decision) {
     const [label, tone] = decisionLabels[decision.action] ?? [decision.action, tones.idle];
     return { label, tone, at: decision.at, remark: decision.remark };
   }
   if (review.status === "pending") {
-    if (review.currentStep === stageNumber) return { label: "Waiting", tone: tones.waiting };
-    return { label: mode === "CC" ? "Will be notified" : "Not started", tone: tones.idle };
+    if (mode === "CC") return { label: "Will be notified", tone: tones.idle };
+    const settledByAnother = mode === "OR"
+      && review.decisions.some(item => item.step === stageNumber && item.action === "approve");
+    return settledByAnother ? { label: "Skipped", tone: tones.idle } : { label: "Waiting", tone: tones.waiting };
   }
   if (mode === "CC") return { label: "Notified", tone: tones.idle };
   return { label: "Skipped", tone: tones.idle };
@@ -103,21 +106,23 @@ function ReviewerNames({ profiles, step, names }: {
   </div>;
 }
 
-export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalProgress; reviewId?: string }) {
+export function ApprovalProgressTable({ review, reviewId, showRemark = Boolean(reviewId) }: {
+  review: ApprovalProgress; reviewId?: string; showRemark?: boolean;
+}) {
   const $ui = useUiText();
   const rows = expandApprovalDisplaySteps(review.stages);
-  const profileLayout = Boolean(review.reviewerProfiles && reviewId);
+  const profileLayout = Boolean(review.reviewerProfiles && showRemark);
   const dateFormat = new Intl.DateTimeFormat(review.reviewerProfiles ? getUiLocale("en-GB") : "en-GB", {
     timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: Boolean(review.reviewerProfiles),
   });
 
   return <div className="space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    {(review.name || reviewId) && <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs font-semibold text-muted-foreground">{review.name}</p>
       {reviewId && <ApprovalReviewLink id={reviewId} />}
-    </div>
-    <div className="overflow-x-auto border border-border">
+    </div>}
+    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-2xs">
       <table className={`w-full border-collapse text-left text-xs ${profileLayout ? "min-w-[1380px] table-fixed [overflow-wrap:anywhere]" : ""}`}>
         <thead className="border-b border-border bg-muted font-semibold text-foreground">
           <tr>
@@ -126,7 +131,7 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
             <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[400px]" : ""}`}>{$ui("Approver")}</th>
             <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[200px]" : "w-32"}`}>{$ui("Status")}</th>
             <th scope="col" className={`px-3 py-2.5 ${profileLayout ? "w-[220px]" : "w-40"}`}>{$ui("Date")}</th>
-            {reviewId && <th scope="col" className="px-3 py-2.5">{$ui("Remark")}</th>}
+            {showRemark && <th scope="col" className="px-3 py-2.5">{$ui("Remark")}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -140,7 +145,7 @@ export function ApprovalProgressTable({ review, reviewId }: { review: ApprovalPr
               </td>
               <td className="px-3 py-2.5"><span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${status.tone}`}>{$ui(status.label)}</span></td>
               <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{status.at ? dateFormat.format(new Date(status.at)) : "—"}</td>
-              {reviewId && <td className="px-3 py-2.5 whitespace-pre-wrap break-words text-muted-foreground">{status.remark || "—"}</td>}
+              {showRemark && <td className="px-3 py-2.5 whitespace-pre-wrap break-words text-muted-foreground">{status.remark || "—"}</td>}
             </tr>;
           })}
         </tbody>

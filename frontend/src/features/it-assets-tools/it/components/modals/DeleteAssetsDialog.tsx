@@ -68,7 +68,7 @@ export function DeleteAssetsDialog({ assets, onDelete, onDeleted, onFinish, onCl
         >
             <DialogContent data-asset-popup=""
                 role="alertdialog"
-                className={`w-[calc(100vw-32px)] max-w-md gap-0 overflow-hidden rounded-lg p-0 ${deleting ? "[&>button]:pointer-events-none [&>button]:opacity-40" : ""}`}
+                className={`w-[calc(100vw-32px)] max-w-md gap-0 overflow-hidden rounded-lg p-0 sm:left-auto sm:right-[clamp(16px,3vw,48px)] sm:translate-x-0 ${deleting ? "[&>button]:pointer-events-none [&>button]:opacity-40" : ""}`}
                 aria-busy={deleting}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();

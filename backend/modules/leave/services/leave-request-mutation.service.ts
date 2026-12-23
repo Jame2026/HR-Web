@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
 import { leaveRepository } from '../repositories/leave.repository.js';
@@ -7,7 +8,34 @@ import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 import type { Actor } from '../../approval-flows/services/approval-flow.service.js';
 import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
-import { cancelLeaveFlowApproval, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
+import { cancelLeaveFlowApproval, canDecideLeaveFlow, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
+
+type LeaveDb = Prisma.TransactionClient;
+
+async function readLeaveFingerprint(db: LeaveDb, employeeId: string): Promise<string> {
+  const rows = await db.$queryRaw<Array<{ fingerprint: string }>>`
+    SELECT md5(
+      COALESCE((SELECT string_agg(concat_ws(':', id, status, leave_type, start_date, end_date, days), ',' ORDER BY id)
+        FROM public.leave_requests WHERE employee_id = ${employeeId}::uuid AND deleted_at IS NULL), '')
+      || '|' ||
+      COALESCE((SELECT string_agg(concat_ws(':', from_year, to_year, carried_days), ',' ORDER BY from_year)
+        FROM public.al_carry_forwards WHERE employee_id = ${employeeId}::uuid), '')
+    ) AS fingerprint`;
+  return rows[0].fingerprint;
+}
+
+async function runInOrder(checks: Promise<unknown>[]): Promise<void> {
+  const failed = (await Promise.allSettled(checks)).find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+async function assertNoOverlap(db: LeaveDb, employeeId: string, start: Date, end: Date): Promise<void> {
+  const [conflict] = await leaveRepository.findOverlapping(employeeId, start, end, db);
+  if (!conflict) return;
+  throw new ConflictError(
+    `This employee already has a pending or approved leave from ${conflict.start_date.toISOString().slice(0, 10)} to ${conflict.end_date.toISOString().slice(0, 10)}`,
+  );
+}
 
 export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };
 
@@ -30,34 +58,33 @@ export class LeaveRequestMutationService {
       await prisma.audit_logs.create({ data: { module: 'leave', action, entity_type: 'leave_request', entity_id: entityId, branch_id: branchId, actor_name: actor, actor_role: req.user?.role || 'Staff', description } });
     } catch { /* Audit must never fail the mutation itself. */ }
   }
-  create({ employeeId, leaveType, startDate, endDate, days, reason, status, period, approval }: {
+  fingerprint(employeeId: string) {
+    return readLeaveFingerprint(prisma, employeeId);
+  }
+  async create({ employeeId, leaveType, startDate, endDate, days, reason, status, period, approval, fingerprint }: {
     employeeId: string; leaveType: string; startDate: string; endDate: string; days: number; reason: string; status: string;
     period?: { period: string; start_minute?: number | null; end_minute?: number | null };
     approval: { creatorUserId: string | null; branchId: string | null };
+    fingerprint?: string;
   }) {
     const start = new Date(`${startDate}T00:00:00.000Z`);
     const end = new Date(`${endDate}T00:00:00.000Z`);
+    const effectiveDays = period ? days : Math.max(1, Math.round(days));
+    const assertAllowed = (db: LeaveDb) => runInOrder([
+      assertLeaveYearOpen(db, employeeId, [start, end]),
+      assertNoOverlap(db, employeeId, start, end),
+      assertLeaveBalanceAllowed(db, { employeeId, leaveTypeInput: leaveType, startDate, endDate, days: effectiveDays }),
+    ]);
+    const checkedFingerprint = fingerprint ?? await readLeaveFingerprint(prisma, employeeId);
+    const preparing = status === 'pending'
+      ? prepareLeaveFlowApproval(prisma, { employeeId, branchId: approval.branchId, creatorUserId: approval.creatorUserId, days: effectiveDays })
+      : Promise.resolve(null);
+    await runInOrder([assertAllowed(prisma), preparing]);
+    const prepared = await preparing;
+
     return prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
-      await assertLeaveYearOpen(tx, employeeId, [start, end]);
-      const overlaps = await leaveRepository.findOverlapping(employeeId, start, end, tx);
-      if (overlaps.length > 0) {
-        const conflict = overlaps[0];
-        throw new ConflictError(
-          `This employee already has a pending or approved leave from ${conflict.start_date.toISOString().slice(0, 10)} to ${conflict.end_date.toISOString().slice(0, 10)}`,
-        );
-      }
-      const effectiveDays = period ? days : Math.max(1, Math.round(days));
-      await assertLeaveBalanceAllowed(tx, {
-        employeeId,
-        leaveTypeInput: leaveType,
-        startDate,
-        endDate,
-        days: effectiveDays,
-      });
-      const prepared = status === 'pending'
-        ? await prepareLeaveFlowApproval(tx, { employeeId, branchId: approval.branchId, creatorUserId: approval.creatorUserId, days: effectiveDays })
-        : null;
+      if (await readLeaveFingerprint(tx, employeeId) !== checkedFingerprint) await assertAllowed(tx);
       const created = await tx.leave_requests.create({ data: {
         employee_id: employeeId, leave_type: leaveType,
         start_date: start, end_date: end,
@@ -99,6 +126,9 @@ export class LeaveRequestMutationService {
       await Promise.all(ids.map((id) => this.recordApprovalEvent(id, actorEmployeeId, 'bulk-approve', 'Bulk approved')));
     }
     return result;
+  }
+  canDecideLeave(id: string, actor: Actor) {
+    return canDecideLeaveFlow(prisma, id, actor);
   }
   cancel(id: string, currentStatus: string, reason: string | null, actor: Actor, remark: string) {
     return prisma.$transaction(async (tx) => {

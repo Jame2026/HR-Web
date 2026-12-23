@@ -17,3 +17,10 @@ export function expandApprovalDisplaySteps(stages: ReviewApprovalStep[]): Displa
   }
   return rows.map((row, index) => ({ ...row, step: index + 1 }));
 }
+
+export function findStepDecision<T extends { step: number | null; reviewer: string }>(
+  decisions: T[], stageNumber: number, reviewers: string[],
+): T | undefined {
+  return [...decisions].reverse()
+    .find(item => item.step === stageNumber && reviewers.includes(item.reviewer));
+}

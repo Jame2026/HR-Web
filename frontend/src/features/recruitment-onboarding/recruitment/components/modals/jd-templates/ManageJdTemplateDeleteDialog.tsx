@@ -18,7 +18,7 @@ export const ManageJdTemplateDeleteDialog = memo(function ManageJdTemplateDelete
   if (!deleteConfirmId) return null;
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+    <div className="fixed inset-0 z-60 flex items-center justify-center sm:justify-end sm:pr-[clamp(16px,3vw,48px)] p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
       <div className="bg-white rounded-2xl p-5 max-w-sm w-full shadow-2xl border border-border space-y-3">
         <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
           <i className="ri-delete-bin-line" />

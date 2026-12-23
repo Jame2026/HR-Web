@@ -1,3 +1,17 @@
+export interface LeaveExportApprovalEntry {
+  name: string;
+  status: string;
+  requestedDate: string | null;
+  actionDate: string | null;
+  reason: string;
+}
+
+export interface LeaveExportApprovalTrail {
+  supervisor: LeaveExportApprovalEntry[];
+  departmentHead: LeaveExportApprovalEntry[];
+  cc: LeaveExportApprovalEntry[];
+}
+
 export interface LeaveRequest {
   id: string;
   employee_id: string;
@@ -21,6 +35,7 @@ export interface LeaveRequest {
   managed_by_global_approval?: boolean;
   approval_instance_id?: string | null;
   approval_approver_names?: string[];
+  approval_waiting_names?: string[];
   approval_decision_version?: number;
   created_at: string;
   employees?: {
@@ -29,12 +44,16 @@ export interface LeaveRequest {
     display_name?: string | null;
     full_name?: string | null;
     role: string;
+    position?: string | null;
+    division?: string | null;
     department: string;
     avatar_url?: string | null;
     email?: string;
     employee_code?: string | null;
     biometric_user_id?: string | null;
     branch_id?: string | null;
+    code_bu?: string | null;
+    branches?: { name?: string | null } | null;
     reports_to?: string | null;
     head_of_department?: string | null;
     head_of_department_id?: string | null;

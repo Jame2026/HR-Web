@@ -3,7 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useMemo, memo } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/shared/lib/apiClient";
-import { createLeaveRequest } from "@/features/leave-holidays";
+import { createLeaveRequest, useAnnualLeavePreview } from "@/features/leave-holidays";
 import { toast } from "@/components/Toast";
 import { uploadFileToS3 } from "@/lib/s3-storage";
 import type { ContextMenuTarget } from "./ScheduleMatrixContextMenu";
@@ -74,11 +74,8 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
   const siteName = selectedEmployee?.site || selectedEmployee?.work_locations?.name || selectedEmployee?.branches?.name || "OPS sulotion";
   const joinDateDisplay = selectedEmployee?.join_date ? formatDMY(selectedEmployee.join_date) : "06/04/2020";
 
-  const totalDays = useMemo(() => {
-    if (!fromDate || !toDate) return 1;
-    const diff = Math.round((new Date(toDate).getTime() - new Date(fromDate).getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    return diff > 0 ? diff : 1;
-  }, [fromDate, toDate]);
+  const preview = useAnnualLeavePreview(target ? selectedEmpId : "", { employee_id: selectedEmpId, leave_type: leaveType, start_date: fromDate, end_date: toDate, reason: "", remark: "" });
+  const totalDays = preview.days;
 
   if (!target || typeof document === "undefined") return null;
 
@@ -86,6 +83,14 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
     e.preventDefault();
     if (!reason.trim() || !selectedEmpId) {
       toast(appUiText("Validation"), appUiText("Please select employee and provide a reason"), "error");
+      return;
+    }
+    if (toDate < fromDate) {
+      toast(appUiText("Validation"), appUiText("End date cannot be earlier than start date"), "error");
+      return;
+    }
+    if (preview.error) {
+      toast(appUiText("Validation"), preview.error, "error");
       return;
     }
     setSubmitting(true);
@@ -105,17 +110,17 @@ export const CreateCellLeaveModal = memo(function CreateCellLeaveModal({
       if (uploadedUrl) fullReason += `\n[Attachment: ${uploadedUrl}]`;
       else if (attachmentFile) fullReason += `\n[Attachment: ${attachmentFile.name}]`;
 
-      await createLeaveRequest({
+      const saved = await createLeaveRequest({
         employee_id: selectedEmpId,
         leave_type: leaveType,
         start_date: fromDate,
         end_date: toDate,
-        days: totalDays,
+        days: totalDays || 1,
         status: "pending",
         reason: fullReason,
       });
 
-      toast(appUiText("Success"), appUiText("Leave request created successfully ({{value0}} {{value1}})", { value0: (totalDays), value1: (totalDays === 1 ? "day" : "days") }), "success");
+      toast(appUiText("Success"), appUiText("Leave request created successfully ({{value0}} {{value1}})", { value0: (saved.days), value1: (Number(saved.days) === 1 ? "day" : "days") }), "success");
       onSaved?.(); onClose();
     } catch (err: any) {
       toast(appUiText("Error"), err.message || appUiText("Failed to create leave request"), "error");

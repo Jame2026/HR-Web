@@ -1,7 +1,6 @@
-import { prisma } from '../../../config/database.js';
 import { ValidationError } from '../../../utils/http-error.js';
-import { loadDay } from '../../attendance/services/self-attendance.service.js';
-import { dayTimes, resolveDailySchedule, time12To24, toMin, type DayContext } from '../../attendance/services/web-attendance-rules.js';
+import { loadAttendanceRange } from '../../attendance/services/self-attendance-context.js';
+import { dayTimes, resolveDailySchedule, time12To24, toMin, zonedParts, type DayContext } from '../../attendance/services/web-attendance-rules.js';
 import { calculateAnnualLeaveForShifts, type AnnualLeavePeriod, type ScheduledLeaveShift } from './annual-leave-calculation.js';
 
 export interface AnnualLeaveCalculationInput {
@@ -43,20 +42,16 @@ export function templateBreaks(ctx: DayContext): Array<{ startMinute: number; en
   return breaks;
 }
 
-async function resolveScheduledLeaveShift(employeeId: string, day: Date): Promise<ScheduledLeaveShift | null> {
-  const date = day.toISOString().slice(0, 10);
-  const { ctx } = await loadDay(employeeId, new Date(`${date}T05:00:00Z`));
-  if (ctx.date !== date) throw new ValidationError('The work schedule timezone cannot resolve the selected date');
+type AttendanceDay = Awaited<ReturnType<typeof loadAttendanceRange>>['days'][number];
+
+function resolveScheduledLeaveShift({ ctx, assigned }: AttendanceDay): ScheduledLeaveShift | null {
+  if (zonedParts(new Date(`${ctx.date}T05:00:00Z`), ctx.settings.timezone).ymd !== ctx.date) throw new ValidationError('The work schedule timezone cannot resolve the selected date');
   const schedule = resolveDailySchedule(ctx);
   if (schedule.isOff || !schedule.startTime || !schedule.endTime) return null;
-  const assignment = await prisma.shift_assignments.findFirst({
-    where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: day, deleted_at: null } },
-    select: { shifts: { select: { break_start: true, break_end: true } } },
-  });
   const format = (value: Date | null | undefined) => value ? value.getUTCHours() * 60 + value.getUTCMinutes() : undefined;
   const times = dayTimes(ctx);
-  const breakStart = assignment ? format(assignment.shifts?.break_start) : toMin(times.breakStart);
-  const breakEnd = assignment ? format(assignment.shifts?.break_end) : toMin(times.breakEnd);
+  const breakStart = assigned ? format(assigned.break_start) : toMin(times.breakStart);
+  const breakEnd = assigned ? format(assigned.break_end) : toMin(times.breakEnd);
   const breaks = templateBreaks(ctx) ?? (breakStart !== undefined && breakEnd !== undefined && breakStart !== breakEnd ? [{ startMinute: breakStart, endMinute: breakEnd }] : []);
   return { startMinute: toMin(schedule.startTime), endMinute: toMin(schedule.endTime), breaks };
 }
@@ -70,12 +65,9 @@ export async function calculateScheduledAnnualLeave(input: AnnualLeaveCalculatio
   if (input.period !== 'daily' && length !== 1) throw new ValidationError('Hourly and half leave must be for one shift date');
   if (input.period === 'hourly' && (input.start_minute === undefined || input.end_minute === undefined)) throw new ValidationError('Enter the hourly leave start and end times');
   if (input.period === 'half' && (input.start_minute === undefined) !== (input.end_minute === undefined)) throw new ValidationError('Enter both the half shift start and end times');
-  const shifts: ScheduledLeaveShift[] = [];
-  for (let offset = 0; offset < length; offset++) {
-    const day = new Date(start.getTime() + offset * 86400000);
-    const shift = await resolveScheduledLeaveShift(input.employee_id, day);
-    if (shift) shifts.push(shift);
-  }
+  const dates = Array.from({ length }, (_, offset) => new Date(start.getTime() + offset * 86400000).toISOString().slice(0, 10));
+  const { days } = await loadAttendanceRange(input.employee_id, dates);
+  const shifts = days.map(resolveScheduledLeaveShift).filter((shift): shift is ScheduledLeaveShift => shift !== null);
   if (!shifts.length) throw new ValidationError('The selected dates have no scheduled working time');
   const period: AnnualLeavePeriod = input.period === 'hourly'
     ? { kind: 'hourly', startMinute: input.start_minute!, endMinute: input.end_minute! }

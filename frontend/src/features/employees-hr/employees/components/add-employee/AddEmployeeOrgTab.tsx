@@ -6,9 +6,11 @@ import {
   OrgContractInfoSection,
   OrgAssetInfoSection,
   OrgUserAccountAndAttachmentSection,
+  OrgTabSkeleton,
 } from "./org";
 
 interface AddEmployeeOrgTabProps {
+  loading?: boolean;
   form: EmployeeFormState;
   onChange: (field: keyof EmployeeFormState, value: any) => void;
   cleanBranches?: Array<{ id: string; name: string; location?: string | null }>;
@@ -31,6 +33,7 @@ interface AddEmployeeOrgTabProps {
 }
 
 export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
+  loading = false,
   form,
   onChange,
   cleanBranches = [],
@@ -50,6 +53,16 @@ export const AddEmployeeOrgTab = memo(function AddEmployeeOrgTab({
   orgDepartments = [],
   scheduleTemplates = [],
 }: AddEmployeeOrgTabProps) {
+  if (loading) {
+    return (
+      <div className="w-full">
+        <div className="bg-white rounded-xl p-6 sm:p-8 border border-border shadow-2xs">
+          <OrgTabSkeleton />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full">
       <div className="bg-white rounded-xl p-6 sm:p-8 border border-border shadow-2xs space-y-6">

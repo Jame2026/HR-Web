@@ -9,7 +9,7 @@ import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
-import { getLeaveTypeDisplay } from "../../utils/leaveDisplayUtils";
+import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import type { LeaveBalance } from "../../utils/leaveBalance";
 
 interface DirectCreateLeaveFormProps {
@@ -99,12 +99,16 @@ export function DirectCreateLeaveForm({
 }: Readonly<DirectCreateLeaveFormProps>) {
   const balanceYear = new Date(formData.start_date || Date.now()).getFullYear();
   const annualBalance = selectedEmployee ? getLeaveBalance(selectedEmployee.id, balanceYear) : null;
-  const annualLeaveLabel = getLeaveTypeDisplay("annual").fullName || "Annual Leave";
+  const selectedType = formData.leave_type;
+  const typeBalance =
+    selectedEmployee && selectedType ? getLeaveBalance(selectedEmployee.id, balanceYear, selectedType) : null;
+  const typeLabel =
+    stripKhmerParenthetical(activeTypeCfg.label || "") || getLeaveTypeDisplay(selectedType).fullName;
   const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
-  const annualStats: LeaveTypeBalanceStats = {
-    balance: annualBalance?.entitlement ?? 0,
-    used: annualBalance?.used ?? 0,
-    available: annualBalance?.available ?? 0,
+  const typeStats: LeaveTypeBalanceStats = {
+    balance: typeBalance?.entitlement ?? 0,
+    used: typeBalance?.used ?? 0,
+    available: typeBalance?.available ?? 0,
     pending: 0,
   };
   const toDayCount = (value: number | string | undefined | null) => {
@@ -125,24 +129,25 @@ export function DirectCreateLeaveForm({
       hideMobileDrawerTab
     >
       <div className="create-leave-page-content space-y-4">
-        <LeaveFormBalanceSummary
-          hasEmployee={Boolean(selectedEmployee)}
-          typeLabel={annualLeaveLabel}
-          year={balanceYear}
-          entitlement={toDayCount(annualBalance?.entitlement)}
-          used={toDayCount(annualBalance?.used)}
-          available={toDayCount(annualBalance?.available)}
-          notEligible={annualNotEligible}
-          notEligibleMessage={annualBalance?.reason}
-        />
-
-        {selectedEmployee && annualBalance && (
-          <LeaveFormTypeBalances
-            currentStats={annualStats}
-            leaveTypeLabel={annualLeaveLabel}
-            notEligible={annualNotEligible}
-            workStatusKey={annualBalance?.workStatus?.key}
-          />
+        {typeBalance && (
+          <>
+            <LeaveFormBalanceSummary
+              hasEmployee
+              typeLabel={typeLabel}
+              year={balanceYear}
+              entitlement={toDayCount(typeBalance.entitlement)}
+              used={toDayCount(typeBalance.used)}
+              available={toDayCount(typeBalance.available)}
+              notEligible={!typeBalance.eligible}
+              notEligibleMessage={typeBalance.reason}
+            />
+            <LeaveFormTypeBalances
+              currentStats={typeStats}
+              leaveTypeLabel={typeLabel}
+              notEligible={!typeBalance.eligible}
+              workStatusKey={typeBalance.workStatus.key}
+            />
+          </>
         )}
 
         <div className="create-leave-sections space-y-4">

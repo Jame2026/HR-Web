@@ -12,6 +12,7 @@ interface UseLeaveDeletionProps {
   isSuperAdmin?: boolean;
   isBranchAdmin?: boolean;
   requests?: LeaveRequest[];
+  setRequests?: React.Dispatch<React.SetStateAction<LeaveRequest[]>>;
   loadData: (isSilent?: boolean) => Promise<void>;
   setToast: (toast: { type: "success" | "error" | "info"; message: string } | null) => void;
 }
@@ -21,9 +22,33 @@ export function useLeaveDeletion({
   isSuperAdmin,
   isBranchAdmin,
   requests,
+  setRequests,
   loadData,
   setToast,
 }: UseLeaveDeletionProps) {
+  const deleteWithRollback = useCallback(
+    async (ids: string[], remove: () => Promise<unknown>) => {
+      const targets = new Set(ids);
+      let removed: LeaveRequest[] = [];
+      setRequests?.((current) => {
+        const matching = current.filter((request) => targets.has(request.id));
+        if (matching.length) removed = matching;
+        return current.filter((request) => !targets.has(request.id));
+      });
+      try {
+        await remove();
+      } catch (error) {
+        setRequests?.((current) => {
+          const present = new Set(current.map((request) => request.id));
+          return [...current, ...removed.filter((request) => !present.has(request.id))]
+            .sort((left, right) => (right.created_at || "").localeCompare(left.created_at || ""));
+        });
+        throw error;
+      }
+    },
+    [setRequests]
+  );
+
   const handleDeleteRequest = useCallback(
     async (req: LeaveRequest) => {
       const isOwn = myEmployeeId ? req.employee_id === myEmployeeId : false;
@@ -40,7 +65,7 @@ export function useLeaveDeletion({
       }
       if (!await confirmAction(appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }))) return;
       try {
-        await deleteLeaveRequest(req.id);
+        await deleteWithRollback([req.id], () => deleteLeaveRequest(req.id));
 
         setToast({ type: "success", message: "Leave request deleted successfully." });
         await loadData(true);
@@ -48,7 +73,7 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: err.message || "Failed to delete request" });
       }
     },
-    [myEmployeeId, isSuperAdmin, isBranchAdmin, loadData, setToast]
+    [myEmployeeId, isSuperAdmin, isBranchAdmin, deleteWithRollback, loadData, setToast]
   );
 
   const handleBulkDelete = useCallback(
@@ -73,7 +98,7 @@ export function useLeaveDeletion({
       }
       if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}} selected leave request(s)?", { value0: (ids.length) }))) return;
       try {
-        await bulkDeleteLeaveRequests(ids);
+        await deleteWithRollback(ids, () => bulkDeleteLeaveRequests(ids));
 
         setToast({ type: "success", message: `Deleted ${ids.length} leave request(s) successfully.` });
         await loadData(true);
@@ -81,7 +106,7 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: err.message || "Failed to bulk delete requests" });
       }
     },
-    [isSuperAdmin, isBranchAdmin, requests, loadData, setToast]
+    [isSuperAdmin, isBranchAdmin, requests, deleteWithRollback, loadData, setToast]
   );
 
   const handleBulkApprove = useCallback(

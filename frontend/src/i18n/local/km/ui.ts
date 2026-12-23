@@ -9626,6 +9626,7 @@ export default {
   "ui.Working Outside Request": "ធ្វើការនៅខាងក្រៅសំណើ",
   "ui.Create Task": "បង្កើតកិច្ចការ",
   "ui.No file chosen": "គ្មានឯកសារត្រូវបានជ្រើសរើសទេ។",
+  "ui.Unable to load approval flow.": "មិនអាចផ្ទុកលំហូរអនុម័តបានទេ។",
   "ui.Unable to load employees.": "មិនអាចផ្ទុកបុគ្គលិកបានទេ។",
   "ui.Task title and assignee are required.": "តំរូវអោយមានចំណងជើងការងារ និងអ្នកទទួល។",
   "ui.Request title is required.": "ទាមទារចំណងជើង។",

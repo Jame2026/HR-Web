@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canActForEmployee, isOwnLeave, leaveScope, type LeaveScope, type LeaveTarget } from '../policies/leave-scope.js';
-import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
+import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { leaveRequestMutationService, LeaveRequestMutationService, type LeaveMutationRow } from '../services/leave-request-mutation.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -68,15 +68,24 @@ export class LeaveRequestMutationController {
       const parsed = createSchema.safeParse(req.body);
       if (!parsed.success) throw new ValidationError('Invalid leave request', z.flattenError(parsed.error));
       const input = parsed.data;
-      const target = await this.service.findEmployee(input.employee_id);
+      const isAnnual = ['annual', 'annual leave', 'al'].includes(input.leave_type.trim().toLowerCase());
+      const period = isAnnual ? input.period ?? 'daily' : undefined;
+      const preparing = Promise.all([
+        this.service.fingerprint(input.employee_id),
+        followsWorkSchedule(input.leave_type) ? calculateScheduledAnnualLeave({ employee_id: input.employee_id, start_date: input.start_date, end_date: input.end_date, period: period ?? 'daily', start_minute: input.start_minute, end_minute: input.end_minute }) : null,
+      ]);
+      preparing.catch(() => undefined);
+      const [target, access, scope, leaveType] = await Promise.all([
+        this.service.findEmployee(input.employee_id),
+        getModuleAccess(req, 'leave'),
+        leaveScope(req),
+        findConfiguredLeaveType(input.leave_type),
+      ]);
       if (!target) throw new NotFoundError('Employee not found');
-      const [access, scope, leaveType] = await Promise.all([getModuleAccess(req, 'leave'), leaveScope(req), findConfiguredLeaveType(input.leave_type)]);
       assertCanCreate(access, scope, target, input.status);
       assertLeaveTypeAllowed(leaveType, target);
-      const isAnnual = ['annual', 'annual leave', 'al'].includes(input.leave_type.trim().toLowerCase());
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
-      const period = isAnnual ? input.period ?? 'daily' : undefined;
-      const calculated = period ? await calculateScheduledAnnualLeave({ employee_id: target.id, start_date: input.start_date, end_date: input.end_date, period, start_minute: input.start_minute, end_minute: input.end_minute }) : null;
+      const [fingerprint, calculated] = await preparing;
       const requestDays = calculated?.days ?? inclusiveCalendarDays(input.start_date, input.end_date);
       assertAdvanceNotice(leaveType, { ownRequest: isOwnLeave(scope, target.id), startDate: input.start_date, days: requestDays });
       const row = await this.service.create({
@@ -84,6 +93,7 @@ export class LeaveRequestMutationController {
         days: requestDays, reason: cleanLeaveReason(input.reason), status: input.status,
         period: period ? { period, start_minute: period === 'daily' ? null : input.start_minute ?? null, end_minute: period === 'daily' ? null : input.end_minute ?? null } : undefined,
         approval: { creatorUserId: req.user?.id ?? null, branchId: target.branch_id },
+        fingerprint,
       });
       if (input.status === 'approved' && req.user?.employeeId) {
         // Direct approval must still record who approved it, so the row shows an approver.
@@ -91,7 +101,7 @@ export class LeaveRequestMutationController {
       }
       const auditAction = input.status === 'approved' ? 'approved' : 'created';
       const auditVerbs = { recorded: 'Recorded', approved: 'Created and approved', pending: 'Submitted' } as const;
-      await this.service.audit(req, auditAction, row.id, `${auditVerbs[input.status]} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
+      void this.service.audit(req, auditAction, row.id, `${auditVerbs[input.status]} ${input.leave_type} leave for ${row.days} day(s) (${input.start_date} to ${input.end_date})`, target.branch_id);
       invalidate();
       return res.status(201).json({ success: true, data: { ...row, start_date: input.start_date, end_date: input.end_date } });
     } catch (error) { next(error); }
@@ -102,10 +112,12 @@ export class LeaveRequestMutationController {
       const parsed = idsSchema.safeParse(req.body);
       if (!parsed.success) throw new ValidationError('Invalid leave request IDs', z.flattenError(parsed.error));
       const ids = [...new Set(parsed.data.ids)];
-      const [access, scope, leaves] = await Promise.all([getModuleAccess(req, 'leave'), leaveScope(req), this.service.loadLeaves(ids)]);
+      const [access, scope, leaves, actorName] = await Promise.all([
+        getModuleAccess(req, 'leave'), leaveScope(req), this.service.loadLeaves(ids), this.service.actorName(req),
+      ]);
       for (const leave of leaves) assertCanDelete(access, scope, leave);
-      const { count } = await this.service.bulkDelete(ids, await this.service.actorName(req));
-      await this.service.audit(req, 'deleted', null, `Bulk deleted ${count} leave requests`, access.branchId);
+      const { count } = await this.service.bulkDelete(ids, actorName);
+      void this.service.audit(req, 'deleted', null, `Bulk deleted ${count} leave requests`, access.branchId, actorName);
       invalidate();
       return res.json({ success: true, data: { count } });
     } catch (error) { next(error); }
@@ -141,7 +153,10 @@ export class LeaveRequestMutationController {
         leaveScope(req),
       ]);
       const voidedByOther = !isOwnLeave(scope, leave.employee_id);
-      if (voidedByOther) assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot void leave for this employee');
+      const actor = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null };
+      if (voidedByOther && !(await this.service.canDecideLeave(leave.id, actor))) {
+        assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot void leave for this employee');
+      }
       if (!['pending', 'approved', 'recorded'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
       if (!voidedByOther && leave.status.toLowerCase() !== 'pending') throw new ForbiddenError('Approved or recorded leave can only be voided by your manager or HR');
       const note = body.data.reason;
@@ -150,7 +165,7 @@ export class LeaveRequestMutationController {
       const label = voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee';
       const reason = note ? `${leave.reason || ''}\n\n[${label}: ${note}]`.trim() : leave.reason;
       const remark = note || (voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee');
-      const { count } = await this.service.cancel(leave.id, leave.status, reason, { userId: req.user!.id, employeeId: req.user?.employeeId ?? null }, remark);
+      const { count } = await this.service.cancel(leave.id, leave.status, reason, actor, remark);
       if (!count) throw new ConflictError('Leave request was changed by someone else');
       const auditNote = note ? `: ${note}` : '';
       invalidate();
@@ -162,14 +177,15 @@ export class LeaveRequestMutationController {
   delete = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
-      const [[leave], access, scope] = await Promise.all([
+      const [[leave], access, scope, actorName] = await Promise.all([
         this.service.loadLeaves([(req.params.id as string)]),
         getModuleAccess(req, 'leave'),
         leaveScope(req),
+        this.service.actorName(req),
       ]);
       assertCanDelete(access, scope, leave);
-      await this.service.delete(leave.id, await this.service.actorName(req));
-      await this.service.audit(req, 'deleted', leave.id, 'Deleted leave request', leave.branchId);
+      await this.service.delete(leave.id, actorName);
+      void this.service.audit(req, 'deleted', leave.id, 'Deleted leave request', leave.branchId, actorName);
       invalidate();
       return res.json({ success: true, data: { id: leave.id } });
     } catch (error) { next(error); }

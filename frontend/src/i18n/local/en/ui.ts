@@ -9550,6 +9550,7 @@ export default {
   "ui.Working Outside Request": "Working Outside Request",
   "ui.Create Task": "Create Task",
   "ui.No file chosen": "No file chosen",
+  "ui.Unable to load approval flow.": "Unable to load approval flow.",
   "ui.Unable to load employees.": "Unable to load employees.",
   "ui.Task title and assignee are required.": "Task title and assignee are required.",
   "ui.Request title is required.": "Request title is required.",

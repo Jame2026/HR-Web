@@ -17,13 +17,36 @@ test('reviewer void requires current assignment, eligible module and active empl
   const tx = { employees: { findFirst: async () => null } } as unknown as Tx;
   for (const [instance, user] of [
     [request, { ...actor, userId: 'requester' }],
-    [{ ...request, module: 'mission' }, actor],
+    [{ ...request, module: 'asset_purchase' }, actor],
     [{ ...request, employee_id: actor.employeeId }, actor],
   ] as const) {
     await assert.rejects(recordApprovalDecision(tx, instance, user, 'cancel', 'Void', 'reviewerVoid'), /cannot decide/);
   }
   await assert.rejects(recordApprovalDecision(tx, request, actor, 'cancel', 'Void', 'reviewerVoid'), /active employee/);
   await assert.rejects(recordApprovalDecision(tx, request, actor, 'cancel', 'Cancel'), /Only the requester/);
+});
+
+test('a leave CC can approve, reject or void a pending request, but outsiders and the applicant cannot', async () => {
+  const cc = { userId: 'cc', employeeId: randomUUID() };
+  const [step] = (request.flow_snapshot as { stages: unknown[] }).stages;
+  const leave = {
+    ...request, module: 'leave',
+    flow_snapshot: { name: 'Leave', stages: [step, { number: 2, mode: 'CC', groups: [[{ employeeId: cc.employeeId, userIds: [cc.userId], name: 'HR' }]] }] },
+  } as unknown as approval_instances;
+  const tx = {
+    system_settings: { findMany: async () => [] },
+    employees: { findFirst: async () => ({ id: cc.employeeId }) },
+    approval_instances: { updateMany: async () => ({ count: 1 }) },
+    notifications: { createMany: async () => undefined },
+  } as unknown as Tx;
+  const approved = await recordApprovalDecision(tx, leave, cc, 'approve', 'ok');
+  assert.deepEqual([approved.status, approved.step, approved.byCc], ['approved', 2, true]);
+  assert.equal((await recordApprovalDecision(tx, leave, cc, 'reject', 'no')).status, 'rejected');
+  assert.equal((await recordApprovalDecision(tx, leave, cc, 'cancel', 'void', 'reviewerVoid')).status, 'cancelled');
+  const outsider = { userId: 'other', employeeId: randomUUID() };
+  await assert.rejects(recordApprovalDecision(tx, leave, outsider, 'approve', 'x'), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, leave, outsider, 'cancel', 'x', 'reviewerVoid'), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, { ...leave, employee_id: cc.employeeId }, cc, 'approve', 'x'), /cannot decide/);
 });
 
 test('reviewer void and approval using the same version produce one decision and one notification batch', async () => {

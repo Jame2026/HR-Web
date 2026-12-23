@@ -17,11 +17,11 @@ import { updateEmployee } from "@/features/employees-hr/employees/services/emplo
 
 interface EmployeeFormSubmissionProps {
   form: EmployeeFormState; targetBranch: string | null; actorName: string; roleName: string; loadEmployees: () => void;
-  editingEmployeeId: string | null; setShowAddModal: (open: boolean) => void; setEditingEmployeeId: (id: string | null) => void;
+  scheduleLoadFailed: boolean; editingEmployeeId: string | null; setShowAddModal: (open: boolean) => void; setEditingEmployeeId: (id: string | null) => void;
   setForm: (form: EmployeeFormState) => void;
 }
 
-export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleName, loadEmployees, editingEmployeeId, setShowAddModal, setEditingEmployeeId, setForm }: EmployeeFormSubmissionProps) {
+export function useEmployeeFormSubmission({ scheduleLoadFailed, form, targetBranch, actorName, roleName, loadEmployees, editingEmployeeId, setShowAddModal, setEditingEmployeeId, setForm }: EmployeeFormSubmissionProps) {
   const [submitting, setSubmitting] = useState(false);
   const handleAddEmployee = useCallback(
     async (e: FormEvent) => {
@@ -281,12 +281,14 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
           const { error: updateErr } = await updateEmployee(editingEmployeeId, payload);
 
           if (updateErr) throw updateErr;
-          await api.put(`/attendance/employees/${encodeURIComponent(editingEmployeeId)}/schedule-template`, {
-            templateId: form.schedule_template_id?.trim() || null,
-            ...(form.schedule_effective_from ? { effectiveFrom: form.schedule_effective_from } : {}),
-            ...(form.schedule_effective_to ? { effectiveTo: form.schedule_effective_to } : { effectiveTo: null }),
-          });
-          invalidateScheduleTemplatesCache();
+          if (!scheduleLoadFailed || form.schedule_template_id?.trim()) {
+            await api.put(`/attendance/employees/${encodeURIComponent(editingEmployeeId)}/schedule-template`, {
+              templateId: form.schedule_template_id?.trim() || null,
+              ...(form.schedule_effective_from ? { effectiveFrom: form.schedule_effective_from } : {}),
+              ...(form.schedule_effective_to ? { effectiveTo: form.schedule_effective_to } : { effectiveTo: null }),
+            });
+            invalidateScheduleTemplatesCache();
+          }
 
           toast(appUiText("Updated"), appUiText("{{value0}} has been updated.", { value0: (resolvedFullName) }), "success");
           await logActivity({
@@ -418,7 +420,7 @@ export function useEmployeeFormSubmission({ form, targetBranch, actorName, roleN
         setSubmitting(false);
       }
     },
-    [form, targetBranch, actorName, roleName, loadEmployees, editingEmployeeId, setEditingEmployeeId, setForm, setShowAddModal]
+    [scheduleLoadFailed, form, targetBranch, actorName, roleName, loadEmployees, editingEmployeeId, setEditingEmployeeId, setForm, setShowAddModal]
   );
 
   return { submitting, handleAddEmployee };

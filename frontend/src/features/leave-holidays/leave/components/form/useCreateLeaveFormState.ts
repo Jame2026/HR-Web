@@ -1,7 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
-import { calculateDays } from "../../dateUtils";
 import { exportLeaveApplicationSlip } from "../../exports/exportLeaveApplicationSlip";
 import { matchLeaveEmployee } from "./leaveEmployeeMatch";
 import { findLineManager } from "./leaveFormHelpers";
@@ -126,7 +125,7 @@ export function useCreateLeaveFormState({
   }, [employees, employeeSearch]);
 
   const annualPreview = useAnnualLeavePreview(activeEmpId, formData);
-  const requestedDays = formData.leave_type === "annual" ? annualPreview.days : calculateDays(formData.start_date, formData.end_date);
+  const requestedDays = annualPreview.days;
 
   const activeTypeCfg = useMemo(() => {
     const fallback = LEAVE_TYPE_CONFIG[formData.leave_type] || LEAVE_TYPE_CONFIG.annual;

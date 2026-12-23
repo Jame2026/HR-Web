@@ -6,6 +6,8 @@ import { getBranchCode, deriveBuHandle, DEPARTMENTS } from "../../constants";
 
 const asData = (path: string) => api.get<any[]>(path).then((data) => ({ data })).catch(() => ({ data: null as any[] | null }));
 
+const REFERENCE_WAIT_MS = 10000;
+
 const SEED_POSITIONS = [
   "ACM Grocery II",
   "ACM-SF & Butchery",
@@ -51,8 +53,11 @@ export function useAddEmployeeModalData(
   const [dbContractTypes, setDbContractTypes] = useState<Array<{ id: string; name: string; term?: string; period_months?: number | null; branch_id?: string | null; status?: string | null }>>([]);
   const [scheduleTemplates, setScheduleTemplates] = useState<Array<{ id: string; title: string }>>([]);
 
+  const [referenceReady, setReferenceReady] = useState(false);
+
   useEffect(() => {
     if (!isOpen) return;
+    const fallback = setTimeout(() => setReferenceReady(true), REFERENCE_WAIT_MS);
 
     Promise.all([
       asData("/reference/branches"),
@@ -92,7 +97,12 @@ export function useAddEmployeeModalData(
       });
 
       setDbEmployees(enriched);
+    }).finally(() => {
+      clearTimeout(fallback);
+      setReferenceReady(true);
     });
+
+    return () => clearTimeout(fallback);
   }, [isOpen]);
 
   const cleanBranches = useMemo(() => {
@@ -180,6 +190,7 @@ export function useAddEmployeeModalData(
   }, [dbEmployees]);
 
   return {
+    referenceReady,
     cleanBranches,
     currentBranch,
     currentBranchName,

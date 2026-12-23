@@ -6,6 +6,7 @@ import {
   extractReasonAndRemark,
   formatDateTime,
   formatDMY,
+  formatLeaveApprovalLine,
   formatLeaveDurationLine,
   getLeaveEmployeeName,
   leaveStatusStyle,
@@ -57,7 +58,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   const empName = getLeaveEmployeeName(r.employees);
   const bioId = formatBiometricId(r.employees?.biometric_user_id || r.employees?.employee_code);
   const isRecorded = r.status === "recorded";
-  const approverName = isRecorded ? "" : (r.approvers?.[0]?.name || r.approved_by || "");
+  const approverName = isRecorded ? "" : formatLeaveApprovalLine(r, $ui);
   const dateRange = r.start_date === r.end_date
     ? formatDMY(r.start_date)
     : `${formatDMY(r.start_date)} – ${formatDMY(r.end_date)}`;
@@ -106,7 +107,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
         <p className={`max-w-[220px] truncate text-[13px] ${cleanRemark === "—" ? "text-[#64748B]" : "text-[#0F172A]"}`}>
           {cleanRemark}
         </p>
-        <div className="mt-0.5 truncate text-[11px] text-[#64748B]">
+        <div className="mt-0.5 max-w-[220px] whitespace-normal break-words text-[11px] text-[#64748B]" title={isRecorded ? (r.recorded_by || "") : approverName}>
           {isRecorded ? (r.recorded_by || "—") : (approverName || "—")}
         </div>
       </td>

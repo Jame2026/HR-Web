@@ -1,5 +1,6 @@
 import { api } from "@/shared/lib/apiClient";
-import type { LeaveFormData, LeaveRequest } from "../types";
+import { getLeaveTypeSlug } from "./leaveSettingsService";
+import type { LeaveExportApprovalTrail, LeaveFormData, LeaveRequest } from "../types";
 
 export interface CreateLeaveInput {
   employee_id: string;
@@ -25,7 +26,7 @@ const clockMinutes = (value: string | undefined) => {
 };
 
 export const annualLeaveInput = (employeeId: string, form: LeaveFormData) => {
-  const period = form.annual_period || "daily";
+  const period = getLeaveTypeSlug(form.leave_type) === "annual" ? form.annual_period || "daily" : "daily";
   const startMinute = clockMinutes(form.annual_start_time);
   const endMinute = clockMinutes(form.annual_end_time);
   return {
@@ -124,4 +125,25 @@ export async function fetchLeaveDecisionTrail(id: string, status?: string): Prom
   }
   decisionTrailCache.set(key, data);
   return data;
+}
+
+const EXPORT_TRAILS_CHUNK_SIZE = 500;
+
+export async function fetchLeaveExportApprovals(
+  ids: string[]
+): Promise<Record<string, LeaveExportApprovalTrail>> {
+  const uniqueIds = [...new Set(ids.filter(Boolean))];
+  if (uniqueIds.length === 0) return {};
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < uniqueIds.length; i += EXPORT_TRAILS_CHUNK_SIZE) {
+    chunks.push(uniqueIds.slice(i, i + EXPORT_TRAILS_CHUNK_SIZE));
+  }
+
+  const results = await Promise.all(
+    chunks.map((chunk) =>
+      postWithTimeout<Record<string, LeaveExportApprovalTrail>>("/leaves/export-trails", { ids: chunk })
+    )
+  );
+  return Object.assign({}, ...results);
 }

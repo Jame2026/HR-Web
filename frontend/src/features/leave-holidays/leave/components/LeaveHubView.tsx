@@ -104,6 +104,7 @@ export const LeaveHubView = memo(function LeaveHubView({
       <LeaveModalsContainer
         {...l}
         onOpenApprovalModal={onOpenApprovalModal}
+        onOpenCancelModal={onOpenCancelModal}
       />
 
       <HolidaysModal

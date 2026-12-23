@@ -21,6 +21,8 @@ export { isConfirmedLeaveStatus, leaveStatusStyle } from "./leave/utils/leaveDis
 export { calculateAnnualLeaveFromJoinDate } from "./leave/utils/annualLeaveProrateUtils";
 export { resolveEmployeeEntitlement } from "./leave/hooks/leaveEntitlementResolver";
 export {
+  annualLeaveInput,
+  calculateAnnualLeave,
   createLeaveRequest,
   cancelLeaveRequest,
   deleteLeaveRequest,
@@ -34,7 +36,8 @@ export {
 } from "./leave/services/leaveNotificationService";
 export { resolveLeaveApproverRecipients } from "./leave/services/leaveApproverNotificationHelper";
 export { resolveAuthUserIds } from "./leave/services/leaveApproverNotificationHelper";
-export { getLeaveTypeSlug } from "./leave/services/leaveSettingsService";
+export { useAnnualLeavePreview } from "./leave/hooks/useAnnualLeavePreview";
+export { followsWorkSchedule, getLeaveTypeSlug } from "./leave/services/leaveSettingsService";
 export type { LeaveTypeSetting } from "./leave/services/leaveSettingsService";
 export * from "./leave/services/leaveApprovalGroupService";
 

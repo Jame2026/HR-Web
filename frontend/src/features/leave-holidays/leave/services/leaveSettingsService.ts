@@ -402,6 +402,10 @@ export function getLeaveTypeSlug(item: { code?: string; name?: string } | string
   return SLUG_BY_CODE.get(code) ?? (item.code || "annual").toLowerCase();
 }
 
+export function followsWorkSchedule(leaveType: string): boolean {
+  return getLeaveTypeSlug(leaveType) !== "maternity";
+}
+
 const SLUG_BY_CODE = new Map<string, string>([
   ["AL", "annual"],
   ["SL", "sick"],

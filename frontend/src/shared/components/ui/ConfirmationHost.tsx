@@ -19,6 +19,10 @@ function inferTone(message: string): keyof typeof toneClasses {
   return 'standard';
 }
 
+function isDeleteRequest(options?: ConfirmationOptions) {
+  return /delet|remove|recycle bin|លុប/i.test(`${options?.title ?? ''} ${options?.message ?? ''} ${options?.confirmLabel ?? ''}`);
+}
+
 export function ConfirmationHost() {
   const $ui = useUiText();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,6 +41,7 @@ export function ConfirmationHost() {
   const options = request?.options;
   const tone = options?.tone ?? inferTone(options?.message ?? '');
   const style = options?.style ?? 'minimal';
+  const placement = options?.placement ?? (style !== 'popover' && isDeleteRequest(options) ? 'right' : 'center');
   const title = options?.title ?? (tone === 'danger' ? $ui('Confirm action') : $ui('Please confirm'));
   const actionLabel = options?.confirmLabel ?? (/\b(remove|restore|approve|reject|cancel|withdraw|activate|deactivate|reset|revoke|archive|discard|rebuild|clear|void)\b/i.exec(options?.message ?? '')?.[1] ?? (/\bdelete\b/i.test(options?.message ?? '') ? 'Delete' : 'Confirm'));
   const finish = (confirmed: boolean) => {
@@ -71,7 +76,7 @@ export function ConfirmationHost() {
   return <dialog ref={dialog} aria-labelledby="global-confirm-title" aria-describedby="global-confirm-message"
     onCancel={(event) => { event.preventDefault(); finish(false); }}
     style={position}
-    className={`confirmation-dialog ${options?.placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
+    className={`confirmation-dialog ${placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
     <div className={style === 'popover' ? 'p-4' : 'p-6'}>
       <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
         <i className={`${icons[tone]} text-lg ${tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-warning' : 'text-primary'}`} aria-hidden="true" />

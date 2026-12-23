@@ -123,7 +123,19 @@ function fromCode(code: string): Resolved | null {
   return { startTime: time12To24(as12(sH)) || '08:00', endTime: time12To24(as12(eH)) || '17:00', isOff: false, lateGraceMinutes: 15, earlyLeaveGraceMinutes: 0, lateCountMode: 'from_start', source: 'template' };
 }
 
-export interface TemplateRow { status?: string; assigned_employee_ids?: string[]; days?: Record<string, string | undefined> }
+export interface TemplatePeriod { employee_id: string; effective_from: string; effective_to?: string | null }
+export interface TemplateRow { status?: string; assigned_employee_ids?: string[]; assignment_periods?: TemplatePeriod[]; days?: Record<string, string | undefined> }
+
+export function templatesForDate(templates: TemplateRow[], employeeId: string, date: string): TemplateRow[] {
+  const active = templates.filter((template) => template.status !== 'Disabled');
+  const ownPeriods = (template: TemplateRow) => (template.assignment_periods ?? []).filter((period) => period.employee_id === employeeId && period.effective_from);
+  const [current] = active
+    .flatMap((template) => ownPeriods(template).map((period) => ({ template, from: period.effective_from.slice(0, 10), to: period.effective_to?.slice(0, 10) })))
+    .filter(({ from, to }) => from <= date && (!to || date <= to))
+    .sort((a, b) => b.from.localeCompare(a.from));
+  if (current) return [{ ...current.template, assigned_employee_ids: [employeeId] }];
+  return active.filter((template) => template.assigned_employee_ids?.includes(employeeId) && !ownPeriods(template).length);
+}
 const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinutes: 0, earlyLeaveGraceMinutes: 0, source: 'default' };
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 

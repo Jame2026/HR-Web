@@ -219,7 +219,7 @@ export class MissionsService {
     const leads = await findMissionApprovalLeads(prisma, rows.filter(row => !approvals.get(row.id)?.managed_by_global_approval));
     const leadApprovals = await loadApprovalListFields(prisma, 'mission', [...new Set(leads.values())], user);
     const exportApprovals = query.include_export_approvals ? await loadMissionExportApprovals(prisma, rows, leads, user) : undefined;
-    const none = { approval_instance_id: null, managed_by_global_approval: false, approval_approver_names: [] };
+    const none = { approval_instance_id: null, managed_by_global_approval: false, approval_approver_names: [], approval_waiting_names: [] };
     return redactEmployeePay(req, rows.map(row => {
       const own = approvals.get(row.id);
       const lead = leads.get(row.id);

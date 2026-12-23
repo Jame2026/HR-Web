@@ -10,6 +10,8 @@ export type AnnualLeavePeriod =
   | { kind: 'half'; startMinute?: number; endMinute?: number }
   | { kind: 'hourly'; startMinute: number; endMinute: number };
 
+const HALF_DAY_SHIFT_MAX_MINUTES = 300;
+
 function normalizeEnd(start: number, end: number) {
   return end <= start ? end + 1440 : end;
 }
@@ -51,8 +53,9 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
   const working = subtractScheduledBreaks(shift, start, end);
   const total = working.reduce((sum, [a, b]) => sum + b - a, 0);
   if (!total) throw new Error('Shift has no working time');
+  const shiftDays = total <= HALF_DAY_SHIFT_MAX_MINUTES ? 0.5 : 1;
   let minutes = total;
-  let days = 1;
+  let days = shiftDays;
   if (period.kind === 'half') {
     // A half shift always deducts half the shift. Its optional times only record which half
     // was taken, so they are validated against the shift but do not change the deduction.
@@ -64,7 +67,7 @@ export function calculateAnnualLeave(shift: ScheduledLeaveShift, period: AnnualL
   }
   if (period.kind === 'hourly') {
     minutes = calculateHourlyLeaveMinutes(working, start, end, period);
-    days = minutes / total;
+    days = (minutes / total) * shiftDays;
   }
   return { workingMinutes: minutes, days };
 }

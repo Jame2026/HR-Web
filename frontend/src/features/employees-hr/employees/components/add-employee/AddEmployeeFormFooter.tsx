@@ -3,6 +3,7 @@ import { memo } from "react";
 
 interface AddEmployeeFormFooterProps {
   submitting: boolean;
+  loading?: boolean;
   onClose: () => void;
   lastSavedAt?: Date | null;
   onClearDraft?: () => void;
@@ -11,6 +12,7 @@ interface AddEmployeeFormFooterProps {
 
 export const AddEmployeeFormFooter = memo(function AddEmployeeFormFooter({
   submitting,
+  loading = false,
   onClose,
   lastSavedAt,
   onClearDraft,
@@ -22,7 +24,7 @@ export const AddEmployeeFormFooter = memo(function AddEmployeeFormFooter({
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || loading}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary hover:bg-primary text-primary-foreground text-xs font-medium shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
         >
           {submitting ? (

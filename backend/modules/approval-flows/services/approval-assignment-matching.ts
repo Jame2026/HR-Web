@@ -9,11 +9,13 @@ function matchesScopeFilter(filters?: string[] | null, value?: string | null) {
 export async function findMatchingApprovalAssignment(tx: Tx, input: {
   module: ApprovalModule; employeeId: string | null; businessUnit?: string | null;
 }) {
-  const assignments = await loadActiveAssignments(tx, input.module);
+  const [assignments, subject] = await Promise.all([
+    loadActiveAssignments(tx, input.module),
+    input.employeeId ? tx.employees.findFirst({
+      where: { id: input.employeeId, deleted_at: null }, select: reviewerSubjectSelect,
+    }) : null,
+  ]);
   if (!assignments.length) return null;
-  const subject = input.employeeId ? await tx.employees.findFirst({
-    where: { id: input.employeeId, deleted_at: null }, select: reviewerSubjectSelect,
-  }) : null;
   const assignment = selectApprovalAssignment(assignments, subject, input.businessUnit);
   return assignment ? { assignment, subject } : null;
 }

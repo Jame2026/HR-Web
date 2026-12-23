@@ -6,6 +6,7 @@ import {
   extractReasonAndRemark,
   formatDateTime,
   formatDMY,
+  formatLeaveApprovalLine,
   formatLeaveDays,
   getLeaveEmployeeName,
   isConfirmedLeaveStatus,
@@ -71,7 +72,7 @@ export const LeaveCardView = memo(function LeaveCardView({
         const empName = getLeaveEmployeeName(r.employees);
         const bioId = r.employees?.biometric_user_id || r.employees?.employee_code || "";
         const isRecorded = r.status === "recorded";
-        const approverName = isRecorded ? "" : (r.approvers?.[0]?.name || r.approved_by || "");
+        const approverName = isRecorded ? "" : formatLeaveApprovalLine(r, $ui);
         const recorderName = isRecorded ? (r.recorded_by || "—") : "";
         const isOwn = r.employee_id === myEmployeeId;
         const canCancel = canUserCancelLeaveRequest({
@@ -147,7 +148,7 @@ export const LeaveCardView = memo(function LeaveCardView({
               <p className="truncate text-[12px] text-foreground" title={cleanReason}>{cleanReason}</p>
               <p className="text-[11px] tabular-nums text-muted-foreground">{$ui("Requested")} {formatDateTime(r.created_at)}</p>
               {(cleanRemark !== "—" || approverName || isRecorded) && (
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="break-words text-[11px] text-muted-foreground">
                   {$ui("Remark")}: {cleanRemark}
                   {approverName ? ` · ${approverName}` : ""}
                   {isRecorded ? ` · ${recorderName}` : ""}

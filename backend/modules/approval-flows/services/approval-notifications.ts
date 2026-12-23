@@ -8,6 +8,12 @@ export function getCcUserIdsBetweenSteps(snapshot: FlowSnapshot, after = 0, befo
     .flatMap(stage => stage.groups.flatMap(group => group.flatMap(person => person.userIds)));
 }
 
+export function describeApprovalRequest(instance: Pick<approval_instances, 'request_summary'>, fallback: string) {
+  const summary = instance.request_summary as { title?: unknown; employeeName?: unknown } | null;
+  const title = typeof summary?.title === 'string' && summary.title ? summary.title : fallback;
+  return typeof summary?.employeeName === 'string' && summary.employeeName ? `${summary.employeeName} · ${title}` : title;
+}
+
 export async function notifyApprovalUsers(tx: Tx, instance: approval_instances, userIds: string[], message: string, title: string) {
   const recipients = [...new Set(userIds)];
   if (!recipients.length) return;

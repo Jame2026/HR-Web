@@ -9,6 +9,7 @@ import {
   type Actor,
   type PreparedRequestApproval,
 } from '../../approval-flows/services/approval-flow.service.js';
+import { getApprovalDecisionRole } from '../../approval-flows/services/approval-decision.js';
 import { notifyApprovalUsers } from '../../approval-flows/services/approval-notifications.js';
 import { decodeLeaveText } from './leave-text.js';
 
@@ -50,10 +51,19 @@ export async function prepareLeaveFlowApproval(tx: Tx, requester: LeaveFlowReque
   throw new ConflictError(`No approval flow is assigned for leave requests of ${name}. Ask an administrator to assign one in Approval Flows.`);
 }
 
+export function leaveRequestTitle(leave: Pick<LeaveFlowSummarySource, 'leave_type' | 'start_date' | 'end_date'>) {
+  const words = (leave.leave_type || 'Leave').replaceAll('_', ' ').trim();
+  const label = words.charAt(0).toUpperCase() + words.slice(1);
+  const day = (value: Date) => value.toISOString().slice(0, 10).split('-').reverse().join('/');
+  const start = day(leave.start_date);
+  const end = day(leave.end_date);
+  return `${/leave/i.test(label) ? label : `${label} leave`} · ${start === end ? start : `${start} – ${end}`}`;
+}
+
 export function startLeaveFlowApproval(tx: Tx, prepared: PreparedRequestApproval, leave: LeaveFlowSummarySource) {
   const leaveType = leave.leave_type || 'Leave';
   return startRequestApproval(tx, prepared, leave.id, {
-    title: `${leaveType} request`,
+    title: leaveRequestTitle(leave),
     fields: [
       { label: 'Leave Type', value: leaveType },
       { label: 'From Date', value: leave.start_date.toISOString().slice(0, 10) },
@@ -67,7 +77,15 @@ export function startLeaveFlowApproval(tx: Tx, prepared: PreparedRequestApproval
 export async function cancelLeaveFlowApproval(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {
   const instance = await findRequestApproval(tx, 'leave', leaveId);
   if (!instance || instance.status !== 'pending') return;
-  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, 'requester');
+  const mode = instance.requester_user_ids.includes(actor.userId) ? 'requester' : 'reviewerVoid';
+  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, mode);
+}
+
+export async function canDecideLeaveFlow(tx: Tx, leaveId: string, actor: Actor): Promise<boolean> {
+  const instance = await findRequestApproval(tx, 'leave', leaveId);
+  if (!instance || instance.status !== 'pending') return false;
+  const { snapshot, stage } = readApprovalState(instance);
+  return getApprovalDecisionRole(instance, snapshot, stage, actor) !== null;
 }
 
 export async function completeLeaveFlowApprovalByAdministrator(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {

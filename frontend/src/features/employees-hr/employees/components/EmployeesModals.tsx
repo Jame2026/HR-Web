@@ -14,6 +14,7 @@ interface EmployeesModalsProps {
   branches: any[];
   managers: any[];
   submitting: boolean;
+  scheduleLoading?: boolean;
   isSuperAdmin: boolean;
   onCloseAddModal: () => void;
   onAddEmployee: (e: React.FormEvent) => void;
@@ -58,6 +59,7 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
   branches,
   managers,
   submitting,
+  scheduleLoading,
   isSuperAdmin,
   onCloseAddModal,
   onAddEmployee,
@@ -94,6 +96,7 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
         branches={branches}
         managers={managers}
         submitting={submitting}
+        scheduleLoading={scheduleLoading}
         isSuperAdmin={isSuperAdmin}
         onClose={onCloseAddModal}
         onSubmit={onAddEmployee}

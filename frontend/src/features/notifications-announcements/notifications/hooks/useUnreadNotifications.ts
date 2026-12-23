@@ -5,9 +5,13 @@ import { usePermissions } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { canSeeNotification } from "../notificationRoutes";
 
-/** Only what the badge needs — the full row is fetched by whoever renders a list. */
-interface UnreadRow {
+export interface UnreadRow {
   id: string;
+  title: string;
+  message: string | null;
+  type: string;
+  entity_id: string | null;
+  created_at: string;
   source: string;
   recipient_user_id: string | null;
   branch_id: string | null;
@@ -38,6 +42,10 @@ export function refreshUnreadNotifications() {
   if (sharedUserId) {
     loadUnread(sharedUserId);
   }
+}
+
+export function canShowSystemNotification() {
+  return "Notification" in window && Notification.permission === "granted";
 }
 
 let inFlightUnreadPromise: Promise<void> | null = null;
@@ -106,7 +114,7 @@ function connect(userId: string, branchId: string | null) {
   document.addEventListener("visibilitychange", handleVisibility);
   loadUnread(userId);
   pollTimer = setInterval(() => {
-    if (document.visibilityState === "visible") loadUnread(userId);
+    if (document.visibilityState === "visible" || canShowSystemNotification()) loadUnread(userId);
   }, 20000);
 }
 
@@ -165,5 +173,5 @@ export function useUnreadNotifications() {
     publish(sharedRows.filter((n) => n.id !== id));
   }, []);
 
-  return { unreadCount, dismissUnread };
+  return { rows, unreadCount, dismissUnread };
 }

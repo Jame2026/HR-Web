@@ -48,7 +48,7 @@ export const LeaveTableView = memo(function LeaveTableView({
   onDeleteRequest,
 }: LeaveTableViewProps) {
   return (
-    <div className="hidden min-h-[220px] overflow-x-auto md:block">
+    <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[1040px] border-collapse text-left">
         <LeaveTableHeader />
         <tbody className="bg-white">

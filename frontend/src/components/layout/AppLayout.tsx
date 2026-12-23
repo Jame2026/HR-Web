@@ -9,7 +9,7 @@ import { SidebarProvider } from "./SidebarContext";
 import { useFCM } from "@/hooks/useFCM";
 import { useAuth, usePermissions, isBootstrapAdminEmail } from "@/features/auth";
 import GeofenceCheckInAlert from "@/components/GeofenceCheckInAlert";
-import { UrgentAnnouncementAlert } from "@/features/notifications-announcements";
+import { NotificationPopups, UrgentAnnouncementAlert } from "@/features/notifications-announcements";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { bindSessionSnapshotsTo } from "@/shared/lib/sessionSnapshot";
 
@@ -99,6 +99,7 @@ function LayoutContent() {
       </div>
       <GeofenceCheckInAlert />
       <UrgentAnnouncementAlert />
+      <NotificationPopups />
       {showScrollToTop && <ScrollToTopButton />}
     </div>
   );
