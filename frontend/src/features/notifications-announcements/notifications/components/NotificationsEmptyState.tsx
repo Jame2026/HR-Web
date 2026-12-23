@@ -16,10 +16,10 @@ export const NotificationsEmptyState = memo(function NotificationsEmptyState({
       <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
         <i className="ri-notification-off-line text-2xl text-gray-300" />
       </div>
-      <p className="text-sm font-bold text-foreground">
+      <p className="text-base font-bold text-foreground">
         {filtersActive ? $ui("No notifications match your filters") : $ui("You're all caught up")}
       </p>
-      <p className="text-xs text-muted-foreground mt-1">
+      <p className="text-sm text-muted-foreground mt-1">
         {filtersActive
           ? $ui("Try adjusting or clearing your filters.")
           : $ui("New activity across the workspace will show up here.")}
@@ -27,7 +27,7 @@ export const NotificationsEmptyState = memo(function NotificationsEmptyState({
       {filtersActive && (
         <button
           onClick={onResetFilters}
-          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-muted hover:bg-accent border border-border text-foreground text-xs font-bold rounded-xl transition-colors cursor-pointer"
+          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-muted hover:bg-accent border border-border text-foreground text-sm font-bold rounded-xl transition-colors cursor-pointer"
         >
           <i className="ri-filter-off-line text-sm" />{$ui("Clear filters")}</button>
       )}

@@ -38,14 +38,14 @@ export const NotificationsBulkActionBar = memo(function NotificationsBulkActionB
   return (
     <div className="flex items-center justify-between gap-2.5 bg-white px-3 sm:px-3.5 py-2 rounded-xl border border-border shadow-2xs mb-3">
       {/* Select All Checkbox & Label */}
-      <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none">
+      <label className="flex items-center gap-2 text-sm font-semibold text-foreground cursor-pointer select-none">
         <input
           ref={checkboxRef}
           type="checkbox"
           checked={allSelected}
           onChange={onToggleSelectAll}
           disabled={working}
-          className="w-3.5 h-3.5 rounded text-primary border-input focus:ring-primary cursor-pointer"
+          className="w-4 h-4 rounded text-primary border-input focus:ring-primary cursor-pointer"
         />
         <span>
           {allSelected
@@ -63,9 +63,9 @@ export const NotificationsBulkActionBar = memo(function NotificationsBulkActionB
             type="button"
             onClick={onMarkSelectedRead}
             disabled={working}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-blue-50/80 border border-blue-200 rounded-lg hover:bg-blue-100 cursor-pointer whitespace-nowrap disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-primary bg-blue-50/80 border border-blue-200 rounded-lg hover:bg-blue-100 cursor-pointer whitespace-nowrap disabled:opacity-50 transition-colors"
           >
-            <i className="ri-mail-open-line text-xs" />
+            <i className="ri-mail-open-line text-sm" />
             <span>{$ui("Mark Read (")}{selectedCount})</span>
           </button>
 
@@ -73,9 +73,9 @@ export const NotificationsBulkActionBar = memo(function NotificationsBulkActionB
             type="button"
             onClick={onDeleteSelected}
             disabled={working}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50/80 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer whitespace-nowrap disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-rose-600 bg-rose-50/80 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer whitespace-nowrap disabled:opacity-50 transition-colors"
           >
-            <i className="ri-delete-bin-line text-xs" />
+            <i className="ri-delete-bin-line text-sm" />
             <span>{$ui("Delete")}</span>
           </button>
 
@@ -83,7 +83,7 @@ export const NotificationsBulkActionBar = memo(function NotificationsBulkActionB
             type="button"
             onClick={onClearSelection}
             disabled={working}
-            className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg cursor-pointer transition-colors"
+            className="px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg cursor-pointer transition-colors"
           >{$ui("Clear")}</button>
         </div>
       )}

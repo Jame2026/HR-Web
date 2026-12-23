@@ -33,11 +33,11 @@ export const NotificationsGroupList = memo(function NotificationsGroupList({
           className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden"
         >
           {/* Section Group Header */}
-          <div className="bg-muted px-3.5 py-2 border-b border-border flex items-center justify-between">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <div className="bg-muted px-4 py-2.5 border-b border-border flex items-center justify-between">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {$ui(group.label)}
             </p>
-            <span className="text-[10px] font-semibold text-muted-foreground bg-slate-200/60 px-1.5 py-0.2 rounded-full">
+            <span className="text-xs font-semibold text-muted-foreground bg-slate-200/60 px-2 py-0.5 rounded-full">
               {group.items.length}
             </span>
           </div>

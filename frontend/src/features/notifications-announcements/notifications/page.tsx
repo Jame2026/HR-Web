@@ -1,7 +1,6 @@
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { NotificationsHeader } from "./components/NotificationsHeader";
 import { NotificationsFilterBar } from "./components/NotificationsFilterBar";
-import { NotificationsBulkActionBar } from "./components/NotificationsBulkActionBar";
 import { NotificationsGroupList } from "./components/NotificationsGroupList";
 import { NotificationsEmptyState } from "./components/NotificationsEmptyState";
 import { MobileNotificationsView } from "./components/MobileNotificationsView";
@@ -14,34 +13,20 @@ export default function Notifications() {
     permLoading,
     realtimeEnabled,
     unreadCount,
-    filter,
-    setFilter,
-    sourceFilter,
-    setSourceFilter,
     search,
     setSearchQuery,
     groups,
-    sources,
     filtersActive,
     resetFilters,
     loadNotifications,
     markRead,
     markAllRead,
-    markSelectedRead,
     deleteNotification,
-    deleteSelected,
     openNotification,
     isNavigable,
     isPartnerBranchBlocked,
     userBranchName,
     userBranchId,
-    selectedIds,
-    allSelected,
-    isIndeterminate,
-    selectedCount,
-    toggleSelect,
-    toggleSelectAll,
-    clearSelection,
     filtered,
   } = useNotifications();
 
@@ -101,38 +86,12 @@ export default function Notifications() {
         <NotificationsFilterBar
           search={search}
           setSearch={setSearchQuery}
-          filter={filter}
-          setFilter={setFilter}
-          sourceFilter={sourceFilter}
-          setSourceFilter={setSourceFilter}
-          sources={sources}
-          unreadCount={unreadCount}
-        />
-
-        {/* Bulk Selection & Action Toolbar (like Recycle Bin) */}
-        <NotificationsBulkActionBar
-          totalCount={filtered.length}
-          selectedCount={selectedCount}
-          allSelected={allSelected}
-          isIndeterminate={isIndeterminate}
-          onToggleSelectAll={toggleSelectAll}
-          onClearSelection={clearSelection}
-          onMarkSelectedRead={() => {
-            markSelectedRead(Array.from(selectedIds));
-            clearSelection();
-          }}
-          onDeleteSelected={() => {
-            deleteSelected(Array.from(selectedIds));
-            clearSelection();
-          }}
         />
 
         {/* Chronological Notifications List */}
         <NotificationsGroupList
           groups={groups}
           isNavigable={isNavigable}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
           onOpenNotification={openNotification}
           onMarkRead={markRead}
           onDeleteNotification={deleteNotification}

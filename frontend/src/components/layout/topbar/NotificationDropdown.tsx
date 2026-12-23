@@ -42,13 +42,8 @@ const NotificationDropdown = memo(function NotificationDropdown({
   useClickOutside([containerRef], () => onOpenChange(false));
 
   const handleButtonClick = () => {
-    // On mobile screens (< 768px), navigate directly to the full notification screen
-    if (window.innerWidth < 768) {
-      navigate("/notifications");
-      onOpenChange(false);
-    } else {
-      onOpenChange(!open);
-    }
+    navigate("/notifications");
+    onOpenChange(false);
   };
 
   return (
@@ -59,7 +54,6 @@ const NotificationDropdown = memo(function NotificationDropdown({
         onClick={handleButtonClick}
         className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-[background-color,transform] duration-200 hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
         aria-label={tx("Notifications")}
-        aria-expanded={open}
       >
         <AppIcon aria-hidden="true" className="ri-notification-3-line text-[22px]" />
         {unreadCount > 0 && (
