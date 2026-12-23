@@ -1,12 +1,13 @@
 import { escapeHtml, openPrintWindow } from "@/lib/printWindow";
 import type { ReportView } from "./report";
+import type { Company } from "./useCompany";
 
 // Exports use exactly the visible rows. Only aggregate values leave the page.
 // Include missing-date exclusions so a saved report retains its data-quality context.
-export async function exportExcel(view: ReportView, t: (key: string) => string) {
+export async function exportExcel(view: ReportView, company: Company, t: (key: string) => string) {
     const { reportXlsx } = await import("./reportXlsx");
     const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    const url = URL.createObjectURL(new Blob([reportXlsx(view, t) as Uint8Array<ArrayBuffer>], { type }));
+    const url = URL.createObjectURL(new Blob([reportXlsx(view, company, t) as Uint8Array<ArrayBuffer>], { type }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "Turnover-" + view.month + ".xlsx";
@@ -22,8 +23,11 @@ const printStyles = `
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact }
     body { margin: 0; color: #1e1b2e; font: 10px/1.35 "Open Sans", "Noto Sans Khmer", "Khmer OS", sans-serif }
     header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px }
-    h1 { margin: 0; font-size: 20px; font-weight: 600 }
-    header p { margin: 0; font-size: 12px; color: #64748b }
+    .company { display: flex; align-items: center; gap: 14px }
+    .company img { max-width: 150px; height: 48px; object-fit: contain }
+    .company p { margin: 0; font-size: 15px; font-weight: 700 }
+    h1 { margin: 2px 0 0; font-size: 13px; font-weight: 600 }
+    .period { margin: 0; font-size: 12px; color: #64748b }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
     th, td { border: 1px solid #dfe3ea; padding: 8px 4px; text-align: center; overflow-wrap: break-word }
     thead th { background: #f1f3f7; color: #5b6475; font-size: 8.5px; font-weight: 600 }
@@ -38,7 +42,7 @@ const printStyles = `
 `;
 
 /** Branch names come from the database. Escape every value before inserting HTML. */
-export function reportHtml(view: ReportView, t: (key: string) => string) {
+export function reportHtml(view: ReportView, company: Company, t: (key: string) => string) {
     const { month, period, missing, groups, rows } = view;
     const totalClass = (index: number) => (groups[index].id === "total" ? ' class="total"' : "");
     const head = groups.map((group, i) => `<th${totalClass(i)}>${escapeHtml(group.name)}</th>`).join("");
@@ -52,6 +56,8 @@ export function reportHtml(view: ReportView, t: (key: string) => string) {
         ? `<footer>${escapeHtml(t("Excluded inactive employees without a dated exit"))}: ${missing}</footer>`
         : "";
 
+    const logo = company.logo ? `<img src="${escapeHtml(company.logo.png)}" alt="">` : "";
+
     // Browsers suggest the document title as the PDF file name.
     return `<!doctype html>
         <html>
@@ -61,7 +67,13 @@ export function reportHtml(view: ReportView, t: (key: string) => string) {
             <style>${printStyles}</style>
         </head>
         <body>
-            <header><h1>${escapeHtml(t("Turnover Rate"))}</h1><p>${escapeHtml(period)}</p></header>
+            <header>
+                <div class="company">
+                    ${logo}
+                    <div><p>${escapeHtml(company.name)}</p><h1>${escapeHtml(t("Turnover Rate"))}</h1></div>
+                </div>
+                <p class="period">${escapeHtml(period)}</p>
+            </header>
             <table>
                 <thead><tr><th>${escapeHtml(t("Description"))}</th>${head}</tr></thead>
                 <tbody>${body}</tbody>
@@ -71,6 +83,6 @@ export function reportHtml(view: ReportView, t: (key: string) => string) {
         </html>`;
 }
 
-export function printReport(view: ReportView, t: (key: string) => string) {
-    return openPrintWindow(reportHtml(view, t));
+export function printReport(view: ReportView, company: Company, t: (key: string) => string) {
+    return openPrintWindow(reportHtml(view, company, t));
 }

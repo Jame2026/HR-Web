@@ -7,11 +7,13 @@ import { EmployeeDetails } from "./EmployeeDetails";
 import { ReportTable } from "./ReportTable";
 import { exportExcel, printReport } from "./exports";
 import { buildReport, getDetails, type DetailSelection } from "./report";
+import { useCompany } from "./useCompany";
 import { useTurnoverReport } from "./useTurnoverReport";
 
 export default function TurnoverRatePage() {
     const t = useUiText();
     const { current, month, branch, setMonth, setBranch, report, error, retry } = useTurnoverReport();
+    const company = useCompany();
     const [selection, setSelection] = useState<DetailSelection>();
     const [exportError, setExportError] = useState("");
 
@@ -25,8 +27,8 @@ export default function TurnoverRatePage() {
         if (!view) return;
         setExportError("");
         try {
-            if (format === "excel") await exportExcel(view, t);
-            else if (!printReport(view, t)) setExportError(t("Allow pop-ups to print"));
+            if (format === "excel") await exportExcel(view, company, t);
+            else if (!printReport(view, company, t)) setExportError(t("Allow pop-ups to print"));
         } catch (error) {
             setExportError(error instanceof Error ? error.message : t("Export failed"));
         }
