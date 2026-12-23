@@ -17,28 +17,46 @@ const previewModuleAccess = {
   overtime: 'attendance', leave: 'leave', time_request: 'attendance', mission: 'missions', asset_purchase: 'it-management', asset_repair: 'it-management',
 } as const;
 
-export async function previewApproval(req: Request, input: PreviewQuery) {
-  const employee = await prisma.employees.findFirst({
-    where: { id: input.employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true, department: true, division: true },
+function loadPreviewEmployee(id: string) {
+  return prisma.employees.findFirst({
+    where: { id, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, head_of_department_id: true, department: true, division: true },
   });
-  if (!employee) throw new NotFoundError('Employee not found');
-  const user = req.user!;
-  if (input.module === 'mission' || input.module === 'time_request') {
-    const access = await getRequestAccess(req, previewModuleAccess[input.module]);
-    if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Approval preview access denied');
-  } else if (input.module === 'asset_purchase' || input.module === 'asset_repair') {
-    const access = await requireAssetManagement(req);
-    assertRecordAccess(access, { branchId: employee.branch_id }, { allowOwn: false });
-    if (access.employeeId !== employee.id && !canAccessEmployeeInOrg(access.orgScope, employee)) {
-      throw new ForbiddenError('Approval preview access denied');
-    }
-  } else {
-    const access = await getModuleAccess(req, previewModuleAccess[input.module]);
-    assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+}
+
+type PreviewEmployee = NonNullable<Awaited<ReturnType<typeof loadPreviewEmployee>>>;
+
+async function loadPreviewGuard(req: Request, module: PreviewQuery['module']): Promise<(employee: PreviewEmployee) => void> {
+  if (module === 'mission' || module === 'time_request') {
+    const access = await getRequestAccess(req, previewModuleAccess[module]);
+    return (employee) => {
+      if (!canFileForEmployee(access, employee)) throw new ForbiddenError('Approval preview access denied');
+    };
   }
-  const prepared = await prepareRequestApproval(prisma, {
-    module: input.module, employeeId: employee.id, branchId: employee.branch_id, creator: user.id, leaveDays: input.leaveDays,
+  if (module === 'asset_purchase' || module === 'asset_repair') {
+    const access = await requireAssetManagement(req);
+    return (employee) => {
+      assertRecordAccess(access, { branchId: employee.branch_id }, { allowOwn: false });
+      if (access.employeeId !== employee.id && !canAccessEmployeeInOrg(access.orgScope, employee)) {
+        throw new ForbiddenError('Approval preview access denied');
+      }
+    };
+  }
+  const access = await getModuleAccess(req, previewModuleAccess[module]);
+  return (employee) => assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id });
+}
+
+export async function previewApproval(req: Request, input: PreviewQuery) {
+  const loadingGuard = loadPreviewGuard(req, input.module);
+  const preparing = prepareRequestApproval(prisma, {
+    module: input.module, employeeId: input.employeeId, creator: req.user!.id, leaveDays: input.leaveDays,
   });
+  loadingGuard.catch(() => undefined);
+  preparing.catch(() => undefined);
+  const employee = await loadPreviewEmployee(input.employeeId);
+  if (!employee) throw new NotFoundError('Employee not found');
+  const assertAllowed = await loadingGuard;
+  assertAllowed(employee);
+  const prepared = await preparing;
   return prepared ? buildApprovalPreview(prepared) : null;
 }
 
@@ -86,6 +104,10 @@ export async function reviewApproval(req: Request, id: string) {
   return review;
 }
 
+function opensAllSteps(flowSnapshot: unknown) {
+  return (flowSnapshot as { parallel?: unknown } | null)?.parallel === true;
+}
+
 export async function decideApproval(req: Request, id: string, input: DecisionInput) {
   const user = req.user!;
   const result = await prisma.$transaction(async tx => {
@@ -95,7 +117,7 @@ export async function decideApproval(req: Request, id: string, input: DecisionIn
         !(await getAssetAccess(req, tx)).canActOnAssetRequest) {
       throw new ForbiddenError('Asset requests are read-only for this account');
     }
-    if (instance.version !== input.version) throw new ConflictError('The approval changed. Refresh and try again.');
+    if (instance.version !== input.version && !opensAllSteps(instance.flow_snapshot)) throw new ConflictError('The approval changed. Refresh and try again.');
     const actor = { userId: user.id, employeeId: user.employeeId ?? null };
     return applyApprovalDecisionToModule(tx, instance, actor, input.action, input.remark, user.email || 'Employee');
   });

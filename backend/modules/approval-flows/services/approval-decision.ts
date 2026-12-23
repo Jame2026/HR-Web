@@ -1,6 +1,6 @@
 import type { approval_instances } from '@prisma/client';
 import { ConflictError, ForbiddenError } from '../../../utils/http-error.js';
-import { decisionSchema, findPendingApprovalStage, snapshotSchema, type ApprovalModule, type FlowSnapshot } from '../policies/approval-policy.js';
+import { decisionSchema, findPendingApprovalStage, listOpenApprovalStages, snapshotSchema, type ApprovalModule, type FlowDecision, type FlowSnapshot } from '../policies/approval-policy.js';
 import { notifyRequestCc } from './request-access.js';
 import { describeApprovalRequest, getCcUserIdsBetweenSteps, notifyApprovalUsers } from './approval-notifications.js';
 import type { Actor, Tx } from '../types/approval-flow.types.js';
@@ -50,7 +50,7 @@ interface DecisionNotice {
 async function notifyDecision(tx: Tx, instance: approval_instances, notice: DecisionNotice) {
   const { snapshot, stage, next, status, action, actor, remark, byCc, reviewerVoid } = notice;
   if (next) {
-    if (next.number === stage.number) return;
+    if (snapshot.parallel || next.number === stage.number) return;
     if (snapshot.orderedCc) {
       const ccReached = getCcUserIdsBetweenSteps(snapshot, stage.number, next.number);
       await notifyApprovalUsers(tx, instance, ccReached, describeApprovalRequest(instance, snapshot.name), 'Step reached (CC)');
@@ -58,8 +58,8 @@ async function notifyDecision(tx: Tx, instance: approval_instances, notice: Deci
     return notifyApprovalUsers(tx, instance, next.userIds, describeApprovalRequest(instance, snapshot.name), 'Approval required');
   }
   const message = remark || snapshot.name;
-  const finalCc = getCcUserIdsBetweenSteps(snapshot, 0, snapshot.orderedCc && action !== 'approve' && !byCc ? stage.number : Infinity);
-  const closedByOther = byCc || (action === 'cancel' && !instance.requester_user_ids.includes(actor.userId));
+  const finalCc = getCcUserIdsBetweenSteps(snapshot, 0, snapshot.orderedCc && !snapshot.parallel && action !== 'approve' && !byCc ? stage.number : Infinity);
+  const closedByOther = byCc || (snapshot.parallel && action !== 'approve') || (action === 'cancel' && !instance.requester_user_ids.includes(actor.userId));
   const waitingApprovers = closedByOther ? stage.userIds.filter(id => id !== actor.userId) : [];
   const recipients = [...instance.requester_user_ids, ...finalCc, ...waitingApprovers];
   await notifyRequestCc(tx, instance.module, instance.request_id, instance.branch_id, reviewerVoid ? 'voided' : status, [...recipients, actor.userId]);
@@ -74,9 +74,13 @@ export async function recordApprovalDecision(
   const reviewerVoid = action === 'cancel' && cancelMode === 'reviewerVoid';
   const role = await authorizeDecision(tx, instance, actor, snapshot, stage, action, reviewerVoid);
   const byCc = action !== 'cancel' && role === 'cc';
-  const step = byCc ? findActorCcStepNumber(snapshot, actor)! : stage.number;
+  const ownSteps = role === 'step' ? findActorOpenSteps(snapshot, stage, decisions, actor) : [];
+  const step = byCc ? findActorCcStepNumber(snapshot, actor)! : ownSteps[0] ?? stage.number;
   const now = new Date();
-  const nextDecisions = [...decisions, { step, userId: actor.userId, employeeId: actor.employeeId, action, remark, at: now.toISOString() }];
+  const decidedSteps = action === 'approve' && ownSteps.length ? ownSteps : [step];
+  const nextDecisions = [...decisions, ...decidedSteps.map(number => ({
+    step: number, userId: actor.userId, employeeId: actor.employeeId, action, remark, at: now.toISOString(),
+  }))];
   const next = action === 'approve' && !byCc ? findPendingApprovalStage(snapshot, nextDecisions) : null;
   const finalStatuses = { approve: 'approved', reject: 'rejected', cancel: 'cancelled' } as const;
   const status = next ? 'pending' : finalStatuses[action];
@@ -93,12 +97,19 @@ const CC_DECIDES_MODULES: ReadonlySet<string> = new Set(['time_request', 'missio
 
 export function getApprovalDecisionRole(
   instance: Pick<approval_instances, 'module' | 'employee_id'>, snapshot: FlowSnapshot,
-  stage: { number: number; userIds: string[] } | null, actor: Actor,
+  stage: { steps: number[]; userIds: string[] } | null, actor: Actor,
 ): 'step' | 'cc' | null {
   if (!stage || !actor.employeeId || actor.employeeId === instance.employee_id) return null;
-  if (stage.userIds.includes(actor.userId) && isActorReviewerOnStep(snapshot, stage.number, actor)) return 'step';
+  if (stage.userIds.includes(actor.userId) && stage.steps.some(number => isActorReviewerOnStep(snapshot, number, actor))) return 'step';
   if (CC_DECIDES_MODULES.has(instance.module) && findActorCcStepNumber(snapshot, actor) !== null) return 'cc';
   return null;
+}
+
+function findActorOpenSteps(snapshot: FlowSnapshot, stage: PendingStage, decisions: FlowDecision[], actor: Actor) {
+  return listOpenApprovalStages(snapshot, decisions)
+    .filter(open => stage.steps.includes(open.number) && open.groups.some(group =>
+      group.some(person => person.employeeId === actor.employeeId && person.userIds.includes(actor.userId))))
+    .map(open => open.number);
 }
 
 function findActorCcStepNumber(snapshot: FlowSnapshot, actor: Actor) {

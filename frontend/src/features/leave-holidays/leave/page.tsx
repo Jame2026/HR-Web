@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { prefetchPreview } from "@/features/system-admin-audit/approval-flows/approvalPreviewCache";
 import { useSearchParams } from "react-router-dom";
 import { LeaveHeader } from "./components/LeaveHeader";
 import { LeaveHubView } from "./components/LeaveHubView";
@@ -58,6 +59,11 @@ export default function Leave() {
   const [viewMode, setViewMode] = useState<"hub" | "settings" | "create_type">("hub");
   const [formMode, setFormMode] = useState<"self" | "for_employee" | "direct_create">("self");
   const [showHolidaysModal, setShowHolidaysModal] = useState(false);
+
+  const myEmployeeId = l.myEmployee?.id;
+  useEffect(() => {
+    if (myEmployeeId) prefetchPreview("leave", myEmployeeId);
+  }, [myEmployeeId]);
 
   const handleOpenApprovalModal = useCallback((req: any, action: "approved" | "rejected") => {
     l.setSelectedRequest(req);

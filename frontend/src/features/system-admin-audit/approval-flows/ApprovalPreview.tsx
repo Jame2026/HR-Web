@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { Button } from "@/shared/components/ui/button";
 import { ApproversCardsView } from "@/features/leave-holidays/leave/components/form/ApproversCardsView";
 import { ApproversTableView } from "@/features/leave-holidays/leave/components/form/ApproversTableView";
 import type { ComponentProps } from "react";
-import { approvalApi, expandApprovalDisplaySteps, reviewerTypeLabels, type ApprovalModule, type ApprovalPreviewData } from "./api";
+import { loadPreview, pendingPreview, readCachedPreview } from "./approvalPreviewCache";
+import { expandApprovalDisplaySteps, reviewerTypeLabels, type ApprovalModule, type ApprovalPreviewData } from "./api";
 
 /** "Approvers Info" section that shows approval steps as a table or as cards. */
 export function ApprovalPreviewViews({ steps, name }: Readonly<{
@@ -40,45 +41,59 @@ export function ApprovalPreview({ module, employeeId, leaveDays, initialFlow, al
   allowRetry?: boolean;
 }>) {
   const $ui = useUiText();
-  const key = `${module}:${employeeId}:${leaveDays ?? ""}`;
+  const subject = `${module}:${employeeId}`;
+  const key = `${subject}:${leaveDays ?? ""}`;
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; flow?: ApprovalPreviewData | null; error?: string }>(
-    initialFlow === undefined ? undefined : { key, flow: initialFlow }
+  const [loaded, setLoaded] = useState<{ subject: string; key: string; flow?: ApprovalPreviewData | null; error?: string }>(
+    initialFlow === undefined ? undefined : { subject, key, flow: initialFlow }
   );
+  const cached = useMemo(
+    () => initialFlow === undefined && employeeId ? readCachedPreview(module, employeeId) : undefined,
+    [initialFlow, module, employeeId],
+  );
+  const result = loaded?.subject === subject ? loaded : cached === undefined ? undefined : { subject, key, flow: cached, error: undefined };
+  const liveSubject = useRef("");
+  const lastRequest = useRef(0);
+  const lastApplied = useRef(0);
+  useEffect(() => {
+    liveSubject.current = subject;
+    return () => { liveSubject.current = ""; };
+  }, [subject]);
   useEffect(() => {
     if (!employeeId) return;
     if (initialFlow !== undefined) {
       onReady?.(initialFlow ? employeeId : "");
       return;
     }
-    let active = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    pendingPreview(module, employeeId)?.then(flow => {
+      if (liveSubject.current === subject) setLoaded(current => current?.subject === subject ? current : { subject, key, flow });
+    }).catch(() => undefined);
     const start = setTimeout(() => {
-      approvalApi.getPreview(module, employeeId, leaveDays, controller.signal)
+      const request = ++lastRequest.current;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      loadPreview(module, employeeId, leaveDays, controller.signal)
         .then(flow => {
-          if (!active) return;
-          setResult({ key, flow });
+          if (liveSubject.current !== subject || request < lastApplied.current) return;
+          lastApplied.current = request;
+          setLoaded({ subject, key, flow });
           onReady?.(flow ? employeeId : "");
         })
-        .catch((cause: Error) => { if (active) setResult({ key, error: cause.message }); })
+        .catch((cause: Error) => {
+          if (liveSubject.current === subject && request === lastRequest.current) setLoaded({ subject, key, error: cause.message });
+        })
         .finally(() => clearTimeout(timer));
     }, 0);
-    return () => {
-      active = false;
-      clearTimeout(start);
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [key, module, employeeId, leaveDays, initialFlow, onReady, attempt]);
+    return () => clearTimeout(start);
+  }, [subject, key, module, employeeId, leaveDays, initialFlow, onReady, attempt]);
 
   if (!employeeId) return children;
-  if (result?.key !== key) return <p role="status" className="text-sm text-muted-foreground">{$ui("Loading approver...")}</p>;
+  if (!result || (result.error && result.key !== key)) return <p role="status" className="text-sm text-muted-foreground">{$ui("Loading approver...")}</p>;
   if (result.error) return (
     <p role="alert" className="text-sm text-destructive">
       {result.error}
       {allowRetry && <Button type="button" className="ml-3" variant="outline" onClick={() => {
-        setResult(undefined);
+        setLoaded(undefined);
         setAttempt(value => value + 1);
       }}>{$ui("Retry")}</Button>}
     </p>

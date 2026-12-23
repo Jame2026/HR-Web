@@ -14,7 +14,7 @@ function reviewerRole(person: Person, subject: ReportingLine) {
 }
 
 function pendingStatus(person: Person, step: number, stage: PendingStage) {
-  if (stage?.number === step && person.userIds.some(id => stage.userIds.includes(id))) return 'Pending';
+  if (stage?.steps.includes(step) && person.userIds.some(id => stage.userIds.includes(id))) return 'Pending';
   return stage && stage.number < step ? 'Not started' : 'Skipped';
 }
 
@@ -34,7 +34,7 @@ type ExportReviewer = {
 type ExportApprovals = { supervisor: ExportReviewer[]; department_head: ExportReviewer[]; cc?: ExportReviewer[] };
 
 function ccCutoff(snapshot: FlowSnapshot, lastStep: number | null | undefined, status: string, stage: PendingStage) {
-  if (!snapshot.orderedCc || status === 'approved') return Infinity;
+  if (!snapshot.orderedCc || snapshot.parallel || status === 'approved') return Infinity;
   if (snapshot.stages.some(step => step.mode === 'CC' && step.number === lastStep)) return Infinity;
   return stage?.number ?? lastStep ?? 0;
 }

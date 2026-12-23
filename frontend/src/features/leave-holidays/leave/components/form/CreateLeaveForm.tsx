@@ -175,8 +175,9 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
           />
 
           <LeaveFlowApproversSection
-            employeeId={selectedEmpId}
+            employeeId={state.activeEmpId}
             leaveDays={state.requestedDays}
+            calculatingDays={state.annualPreview.loading}
           />
 
           <LeaveFormAttachmentSection

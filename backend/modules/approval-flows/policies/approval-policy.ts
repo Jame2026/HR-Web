@@ -64,6 +64,7 @@ const reviewerSnapshot = z.object({
 export const snapshotSchema = z.object({
   name: z.string(),
   orderedCc: z.literal(true).optional(),
+  parallel: z.literal(true).optional(),
   stages: z.array(z.object({
     number: z.number().int(),
     mode: z.enum(['AND', 'OR', 'CC']),
@@ -92,7 +93,12 @@ export function listOpenApprovalStages(snapshot: FlowSnapshot, decisions: Pick<F
 }
 
 export function findPendingApprovalStage(snapshot: FlowSnapshot, decisions: Pick<FlowDecision, 'action' | 'step' | 'userId'>[]) {
-  const stage = listOpenApprovalStages(snapshot, decisions)[0];
-  if (!stage) return null;
-  return { number: stage.number, userIds: [...new Set(stage.groups.flatMap(group => group.flatMap(person => person.userIds)))] };
+  const open = listOpenApprovalStages(snapshot, decisions);
+  if (!open.length) return null;
+  const active = snapshot.parallel ? open : open.slice(0, 1);
+  return {
+    number: active[0].number,
+    steps: active.map(stage => stage.number),
+    userIds: [...new Set(active.flatMap(stage => stage.groups).flatMap(group => group.flatMap(person => person.userIds)))],
+  };
 }

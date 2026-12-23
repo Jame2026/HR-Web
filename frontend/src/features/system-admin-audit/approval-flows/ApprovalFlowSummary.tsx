@@ -137,7 +137,7 @@ export function ApprovalProgressTable({ review, reviewId, showRemark = Boolean(r
         <tbody className="divide-y divide-border">
           {rows.map(row => {
             const status = stepRowStatus(review, row.stageNumber, row.mode, row.reviewers);
-            return <tr key={`${row.stageNumber}-${row.step}`} className={review.status === "pending" && review.currentStep === row.stageNumber ? "bg-amber-50/40 dark:bg-amber-950/20" : undefined}>
+            return <tr key={`${row.stageNumber}-${row.step}`} className={review.status === "pending" && (review.openSteps?.includes(row.stageNumber) ?? review.currentStep === row.stageNumber) ? "bg-amber-50/40 dark:bg-amber-950/20" : undefined}>
               <td className="px-3 py-2.5 text-center text-muted-foreground">{row.step}</td>
               <td className="px-3 py-2.5 font-bold"><span className={conditionTextClass(row.mode)}>{row.mode}</span></td>
               <td className="px-3 py-2.5 font-medium text-foreground">

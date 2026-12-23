@@ -243,7 +243,7 @@ export function ApprovalReviewContent({ id, embedded = false }: Readonly<{ id?: 
 
         <div className="space-y-3">
           {expandApprovalDisplaySteps(review.stages).map((stage) => {
-            const isCurrent = review.currentStep === stage.stageNumber;
+            const isCurrent = review.openSteps?.includes(stage.stageNumber) ?? review.currentStep === stage.stageNumber;
             const initials = (stage.reviewers[0] || "?").trim().charAt(0).toUpperCase();
             return (
               <div key={`${stage.stageNumber}-${stage.step}`} className="overflow-hidden rounded-xl border border-border bg-card">

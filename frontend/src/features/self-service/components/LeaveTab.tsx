@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { prefetchPreview } from "@/features/system-admin-audit/approval-flows/approvalPreviewCache";
 import { useBranchScope } from "@/context/BranchContext";
 import { CreateLeaveForm, createInitialLeaveForm } from "@/features/leave-holidays";
 import { useSelfServiceLeave } from "../hooks/useSelfServiceLeave";
@@ -26,6 +27,10 @@ function leaveToastIconClass(type: string): string {
 export default function LeaveTab({ employeeId, employee }: Readonly<Props>) {
   const [showForm, setShowForm] = useState(false);
   const { isSuperAdmin, isBranchAdmin } = useBranchScope();
+
+  useEffect(() => {
+    if (employeeId) prefetchPreview("leave", employeeId);
+  }, [employeeId]);
 
   const {
     requests,

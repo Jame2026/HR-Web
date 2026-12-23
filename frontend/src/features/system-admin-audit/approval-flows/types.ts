@@ -30,10 +30,11 @@ export type ApprovalReview = {
   id: string; module: ApprovalModule; requestId: string; status: ApprovalStatus; name: string;
   summary: { title: string; employeeName?: string; fields: { label: string; value: string }[]; attachments?: { name: string; url: string }[] };
   currentStep: number | null;
+  openSteps?: number[];
   stages: ReviewApprovalStep[];
   decisions: { step: number | null; action: string; remark: string; at: string; reviewer: string }[];
   canDecide: boolean; canCancel: boolean; version: number;
 };
-export type ApprovalProgress = Pick<ApprovalReview, "reviewerProfiles" | "name" | "status" | "currentStep" | "stages"> & {
+export type ApprovalProgress = Pick<ApprovalReview, "reviewerProfiles" | "name" | "status" | "currentStep" | "openSteps" | "stages"> & {
   decisions: (Omit<ApprovalReview["decisions"][number], "remark"> & { remark?: string })[];
 };

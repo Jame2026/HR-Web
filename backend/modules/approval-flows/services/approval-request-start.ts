@@ -61,10 +61,11 @@ async function loadRequesterUserIds(tx: Tx, creator: string | null, subject: Rev
   return [...new Set([...(creator ? [creator] : []), ...subjectUserIds])];
 }
 
-export async function prepareRequestApproval(tx: Tx, input: ApprovalRequestInput) {
-  const match = await findMatchingApprovalAssignment(tx, input);
+export async function prepareRequestApproval(tx: Tx, request: Omit<ApprovalRequestInput, 'branchId'> & { branchId?: string | null }) {
+  const match = await findMatchingApprovalAssignment(tx, request);
   if (!match) return null;
   const { assignment, subject } = match;
+  const input: ApprovalRequestInput = { ...request, branchId: request.branchId === undefined ? subject?.branch_id ?? null : request.branchId };
   const config = flowSchema.parse({ name: assignment.flow.name, steps: assignment.flow.steps, is_active: true });
   const excludedCreator = input.module === 'time_request' ? null : input.creator;
 
@@ -86,7 +87,7 @@ export async function prepareRequestApproval(tx: Tx, input: ApprovalRequestInput
     excludedSelfOrCreator ||= resolved.excludedSelfOrCreator;
   }
   stages.sort((first, second) => first.number - second.number);
-  const snapshot: FlowSnapshot = { name: config.name, stages, orderedCc: true };
+  const snapshot: FlowSnapshot = { name: config.name, stages, orderedCc: true, ...(input.module === 'leave' && { parallel: true }) };
   if (!findPendingApprovalStage(snapshot, [])) throw noApproverError(excludedSelfOrCreator, unassigned);
 
   return {
@@ -111,7 +112,7 @@ export async function startRequestApproval(tx: Tx, prepared: PreparedRequestAppr
   } });
   const message = describeApprovalRequest(instance, summary.title);
   await notifyApprovalUsers(tx, instance, stage.userIds, message, 'Approval required');
-  const initialCc = getCcUserIdsBetweenSteps(prepared.snapshot, 0, prepared.snapshot.orderedCc ? stage.number : Infinity);
+  const initialCc = getCcUserIdsBetweenSteps(prepared.snapshot, 0, prepared.snapshot.orderedCc && !prepared.snapshot.parallel ? stage.number : Infinity);
   await notifyApprovalUsers(tx, instance, initialCc.filter(id => !stage.userIds.includes(id)), message, 'Submitted (CC)');
   await notifyRequestCc(tx, instance.module, requestId, instance.branch_id, 'Submitted', [...stage.userIds, ...initialCc, ...instance.requester_user_ids]);
   return instance;

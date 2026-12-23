@@ -68,7 +68,7 @@ export function buildApprovalReview(instance: approval_instances, actor: Actor) 
   const { snapshot, decisions, stage } = readApprovalState(instance);
   return {
     id: instance.id, module: instance.module, requestId: instance.request_id, status: instance.status,
-    summary: instance.request_summary, name: snapshot.name, currentStep: stage?.number ?? null,
+    summary: instance.request_summary, name: snapshot.name, currentStep: stage?.number ?? null, openSteps: stage?.steps ?? [],
     stages: serializeSnapshotStages(snapshot.stages),
     decisions: decisions.map(decision => ({
       step: decision.step, action: decision.action, remark: decision.remark, at: decision.at,

@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { prefetchPreview } from "@/features/system-admin-audit/approval-flows/approvalPreviewCache";
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName, getLeaveEmployeeInitials } from "../../utils/leaveDisplayUtils";
 import { formatEmployeePosition } from "@/shared/lib/employeeName";
@@ -31,6 +32,8 @@ export function LeaveEmployeeAutocomplete({
   onSelectEmployee,
 }: Props) {
   const $ui = useAppUiText();
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const [isFocused, setIsFocused] = useState(false);
   const [isChanging, setIsChanging] = useState(false);
   const empName = selectedEmployee ? getLeaveEmployeeName(selectedEmployee) : "Select Employee";
@@ -145,6 +148,11 @@ export function LeaveEmployeeAutocomplete({
                   return (
                     <div
                       key={emp.id}
+                      onMouseEnter={() => {
+                        clearTimeout(hoverTimer.current);
+                        hoverTimer.current = setTimeout(() => prefetchPreview("leave", emp.id), 150);
+                      }}
+                      onMouseLeave={() => clearTimeout(hoverTimer.current)}
                       onMouseDown={(e) => {
                         e.preventDefault();
                         onSelectEmployee(emp.id);
