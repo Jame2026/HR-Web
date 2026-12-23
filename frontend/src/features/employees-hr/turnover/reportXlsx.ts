@@ -13,10 +13,11 @@ const styles = {
     value: { align: "center" },
     joins: { color: "047857", align: "center" },
     exits: { color: "DC2626", align: "center" },
-    rateLabel: { color: "5200D6", bold: true, fill: "EEE6FD", align: "left" },
-    rate: { color: "5200D6", bold: true, fill: "EEE6FD", align: "center", percent: true },
-    total: { color: "234A95", bold: true, fill: "EBF2FF", align: "center" },
-    totalRate: { color: "234A95", bold: true, fill: "EBF2FF", align: "center", percent: true },
+    rateLabel: { color: "5200D6", bold: true, align: "left" },
+    rate: { color: "5200D6", bold: true, align: "center", percent: true },
+    totalHeading: { color: "234A95", bold: true, fill: "F1F3F7", align: "center" },
+    total: { color: "234A95", bold: true, align: "center" },
+    totalRate: { color: "234A95", bold: true, align: "center", percent: true },
 } satisfies Record<string, Style>;
 type StyleName = keyof typeof styles;
 type Cell = { value: string | number; style: StyleName };
@@ -78,7 +79,7 @@ function reportRows(view: ReportView, t: (key: string) => string): Row[] {
             height: 36,
             cells: [
                 { value: t("Description"), style: "heading" },
-                ...groups.map((group, i): Cell => ({ value: group.name, style: isTotal(i) ? "total" : "heading" })),
+                ...groups.map((group, i): Cell => ({ value: group.name, style: isTotal(i) ? "totalHeading" : "heading" })),
             ],
         },
         ...rows.map(({ key, label, cells }): Row => ({

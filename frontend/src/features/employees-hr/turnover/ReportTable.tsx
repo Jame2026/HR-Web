@@ -4,12 +4,12 @@ import type { Cell, Metric, ReportView, ShowDetails } from "./report";
 // On small screens let the description scroll so the fixed total leaves room for a branch.
 // Its cells repeat the row background so scrolled branches stay hidden behind them.
 const descriptionColumn = "sm:sticky sm:left-0 px-3 ";
-const totalColumn = "sticky right-0 z-10 border-l font-semibold sidebar-selection-colors";
+const totalColumn = "sticky right-0 z-10 border-l font-semibold sidebar-selection-colors ";
 
 const rowColors: Partial<Record<Metric, string>> = {
     joins: "text-emerald-700 dark:text-emerald-400",
     exits: "text-destructive",
-    rate: "bg-primary/10 font-bold text-primary",
+    rate: "font-bold text-primary",
 };
 
 export function ReportTable({ view, onDetails }: { view: ReportView; onDetails: ShowDetails }) {
@@ -32,7 +32,7 @@ export function ReportTable({ view, onDetails }: { view: ReportView; onDetails: 
                                 scope="col"
                                 className={
                                     "min-w-20 whitespace-normal px-2 py-3 leading-tight [overflow-wrap:anywhere] " +
-                                    (group.id === "total" ? totalColumn : "")
+                                    (group.id === "total" ? totalColumn + "!bg-muted" : "")
                                 }
                             >
                                 {group.name}
@@ -51,7 +51,7 @@ export function ReportTable({ view, onDetails }: { view: ReportView; onDetails: 
                                         descriptionColumn +
                                         "bg-card py-2.5 text-left whitespace-normal leading-tight " +
                                         (rate
-                                            ? "bg-gradient-to-r from-primary/10 to-primary/10 font-bold"
+                                            ? "font-bold"
                                             : "font-medium text-foreground")
                                     }
                                 >
@@ -89,7 +89,7 @@ function ReportCell({ group, metric, label, cell, onDetails }: CellProps) {
     const { value, entries } = cell;
     const title = label + " · " + group.name;
     return (
-        <td className={"whitespace-nowrap px-2 " + (group.id === "total" ? totalColumn : "")}>
+        <td className={"whitespace-nowrap px-2 " + (group.id === "total" ? totalColumn + "!bg-card" : "")}>
             {entries.length ? (
                 <button
                     aria-label={title + " · " + value}
