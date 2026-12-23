@@ -1,3 +1,4 @@
+import { turnoverReport } from '../controllers/turnover.controller.js';
 import { Router } from 'express';
 import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { employeeRelationsController } from '../controllers/employee-relations.controller.js';
@@ -22,6 +23,7 @@ router.get('/movements/:id', movementMutationController.get);
 router.post('/movements', movementMutationController.create);
 router.put('/movements/:id', movementMutationController.update);
 router.delete('/movements/:id', movementMutationController.remove);
+router.get('/turnover-rate', turnoverReport);
 router.use('/exits', recordRouter({
   model: 'employee_exits', module: 'exit', ...employeeOwned,
   selfHiddenFields: ['is_blacklisted', 'remark'], storageUrlFields: ['document_url'],

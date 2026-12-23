@@ -21,6 +21,7 @@ export interface SearchableSelectProps {
   readonly required?: boolean;
   readonly className?: string;
   readonly buttonClassName?: string;
+  readonly searchClassName?: string;
   readonly showClear?: boolean;
   readonly portalled?: boolean;
   readonly id?: string;
@@ -49,6 +50,7 @@ export function SearchableSelect({
   required = false,
   className = "w-full",
   buttonClassName,
+  searchClassName,
   showClear = false,
   portalled = false,
   id,
@@ -212,7 +214,7 @@ export function SearchableSelect({
               updateSearch(e.target.value);
             }}
             placeholder={$ui(searchPlaceholder)}
-            className="w-full !pl-9 pr-7 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            className={`w-full !pl-9 pr-7 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary ${searchClassName ?? ""}`}
           />
           {searchQuery && (
             <button

@@ -55,6 +55,7 @@ const Hire = lazy(() => import("@/features/recruitment-onboarding/recruitment/pa
 const CandidateDetail = lazy(() => import("@/features/recruitment-onboarding/recruitment/CandidateDetail"));
 const Offboard = lazy(() => import("@/features/recruitment-onboarding/offboarding/workflows/page"));
 const ExitPage = lazy(() => import("@/features/recruitment-onboarding/offboarding/exits/page"));
+const TurnoverRatePage = lazy(() => import("@/features/employees-hr/turnover/page"));
 const ExitSettingsPage = lazy(() => import("@/features/recruitment-onboarding/offboarding/exits/settings/ExitSettingsPage"));
 const ComplaintsPage = lazy(() => import("@/features/employees-hr/complaints/page"));
 const OrgChart = lazy(() => import("@/features/organization/orgchart/page"));
@@ -141,6 +142,7 @@ const routes: RouteObject[] = [
       { path: "hire/candidates/:id", element: mod("hire", <CandidateDetail />) },
       { path: "offboard", element: mod("offboard", <Offboard />) },
       { path: "exit", element: mod("exit", <ExitPage />) },
+      { path: "turnover-rate", element: mod("exit", <TurnoverRatePage />) },
       { path: "exit/settings", element: mod("exit", <ExitSettingsPage />) },
       { path: "complaints", element: mod("complaints", <ComplaintsPage />) },
       { path: "org-chart", element: mod("org-chart", <OrgChart />) },
