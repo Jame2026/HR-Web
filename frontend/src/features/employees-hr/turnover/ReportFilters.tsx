@@ -15,7 +15,7 @@ type Props = {
 };
 
 const trigger =
-    "h-10 w-full min-w-0 justify-start gap-2 rounded-lg border-input bg-card px-3 text-sm font-normal shadow-sm hover:border-primary/60 hover:bg-primary/5 focus-visible:ring-primary/30 data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/15";
+    "h-10 w-full min-w-0 justify-start gap-2 rounded-lg border-input bg-card px-3 text-sm font-normal shadow-sm hover:border-input hover:bg-primary/5 focus-visible:ring-primary/30 data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/15";
 const field = "relative min-w-0";
 
 // Keep the displayed year local until a month is chosen. Browsing years should not fetch reports.
@@ -122,7 +122,7 @@ function BranchPicker({ branch, branches, onBranch }: Pick<Props, "branch" | "br
                     onSearchChange={setQuery}
                     placeholder={t("All Branches")}
                     searchClassName="!ring-0"
-                    buttonClassName="h-10 !ring-0 !rounded-lg !pl-9 !text-sm shadow-sm hover:!border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:!border-primary [&>span]:font-normal"
+                    buttonClassName="h-10 !ring-0 !rounded-lg !pl-9 !text-sm shadow-sm hover:!border-input hover:bg-primary/5 focus-visible:outline-none focus-visible:!border-primary [&>span]:font-normal"
                 />
                 <i
                     aria-hidden="true"
