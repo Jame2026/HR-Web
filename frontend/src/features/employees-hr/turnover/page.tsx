@@ -48,7 +48,7 @@ export default function TurnoverRatePage() {
                 </div>
             </header>
             <div className="overflow-hidden rounded-xl border bg-card">
-                <div className="flex flex-wrap items-end gap-3 p-4">
+                <div className="flex flex-wrap items-center gap-3 p-4">
                     <ReportFilters
                         month={month}
                         current={current}

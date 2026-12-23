@@ -16,7 +16,7 @@ type Props = {
 
 const trigger =
     "h-10 w-full min-w-0 justify-start gap-2 rounded-lg border-input bg-card px-3 text-sm font-normal shadow-sm hover:border-primary/60 hover:bg-primary/5 focus-visible:ring-primary/30 data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/15";
-const label = "grid min-w-0 gap-1.5 text-sm font-medium";
+const field = "relative min-w-0";
 
 // Keep the displayed year local until a month is chosen. Browsing years should not fetch reports.
 function MonthPicker({ month, current, onMonth }: Pick<Props, "month" | "current" | "onMonth">) {
@@ -31,8 +31,8 @@ function MonthPicker({ month, current, onMonth }: Pick<Props, "month" | "current
     });
 
     return (
-        <div className={label + " w-full sm:w-52"}>
-            <label htmlFor="turnover-month">{t("Month")}</label>
+        <div className={field + " w-full sm:w-52"}>
+            <label htmlFor="turnover-month" className="sr-only">{t("Month")}</label>
             <Popover
                 open={open}
                 onOpenChange={(next) => {
@@ -109,8 +109,8 @@ function BranchPicker({ branch, branches, onBranch }: Pick<Props, "branch" | "br
     const search = query.trim().toLowerCase();
 
     return (
-        <div className={label + " w-full sm:w-80"}>
-            <label htmlFor="turnover-branch">{t("Branch")}</label>
+        <div className={field + " w-full sm:w-80"}>
+            <label htmlFor="turnover-branch" className="sr-only">{t("Branch")}</label>
             <div className="relative">
                 <SearchableSelect
                     id="turnover-branch"
