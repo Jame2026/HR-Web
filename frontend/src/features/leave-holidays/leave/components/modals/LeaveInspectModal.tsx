@@ -139,8 +139,8 @@ export const LeaveInspectModal = memo(function LeaveInspectModal({
         </div>
       </div>
 
-      <div className="px-3 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 md:px-8 md:pb-8">
-        <div className="mx-auto max-w-[1600px] space-y-5">
+      <div className="px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 md:px-8 md:pb-8">
+        <div className="mx-auto max-w-[1600px] space-y-3">
           <LeaveDetailStatCards
             request={inspectRequest}
             getLeaveTypeStats={getLeaveTypeStats}

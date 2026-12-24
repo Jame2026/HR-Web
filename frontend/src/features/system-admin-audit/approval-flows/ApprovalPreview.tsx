@@ -12,25 +12,39 @@ export function ApprovalPreviewViews({ steps, name }: Readonly<{
   steps: ComponentProps<typeof ApproversTableView>["steps"]; name?: string;
 }>) {
   const $ui = useUiText();
-  const [view, setView] = useState<"table" | "cards">("table");
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  const [view, setView] = useState<"table" | "cards">(isMobile ? "cards" : "table");
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      setIsMobile(event.matches);
+      setView(event.matches ? "cards" : "table");
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   return <section aria-label={$ui("Approvers Info")} className="space-y-4">
     <h2 className="text-sm font-bold uppercase tracking-wider text-[#0077b6] dark:text-sky-400">{$ui("Approvers Info")}</h2>
     <div className="flex flex-wrap items-center gap-2">
       {name && <p className="text-xs font-semibold text-muted-foreground">{name}</p>}
-      <div className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-0.5">
-        {([
-          ["table", "Table", "ri-table-line"],
-          ["cards", "Cards", "ri-layout-grid-line"],
-        ] as const).map(([value, label, icon]) => (
-          <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}
-            className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-semibold ${view === value ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-            <i className={`${icon} text-xs`} aria-hidden="true" />{$ui(label)}
-          </button>
-        ))}
-      </div>
+      {!isMobile && (
+        <div className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-0.5">
+          {([
+            ["table", "Table", "ri-table-line"],
+            ["cards", "Cards", "ri-layout-grid-line"],
+          ] as const).map(([value, label, icon]) => (
+            <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}
+              className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-semibold ${view === value ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              <i className={`${icon} text-xs`} aria-hidden="true" />{$ui(label)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
-    {view === "table" ? <ApproversTableView steps={steps} showFirstCondition /> : <ApproversCardsView steps={steps} notificationPreview />}
+    {isMobile || view === "cards" ? <ApproversCardsView steps={steps} notificationPreview /> : <ApproversTableView steps={steps} showFirstCondition />}
   </section>;
 }
 

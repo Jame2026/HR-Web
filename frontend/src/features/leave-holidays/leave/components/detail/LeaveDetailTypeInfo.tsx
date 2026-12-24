@@ -9,6 +9,7 @@ import { LeaveSectionCard } from "./LeaveSectionCard";
 import {
   getLeaveTypeDisplay,
   formatDateTime,
+  formatLeaveTimeRange,
   getLeaveEmployeeName,
   extractReasonAndRemark,
 } from "../../utils/leaveDisplayUtils";
@@ -35,6 +36,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   const $ui = useAppUiText();
   const typeInfo = getLeaveTypeDisplay(r.leave_type);
   const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
+  const timeRange = formatLeaveTimeRange(r);
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
 
   const requestedBy = getLeaveEmployeeName(r.employees);
@@ -57,7 +59,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
 
   return (
     <LeaveSectionCard title={$ui("Leave Type Info")}>
-      <dl className="mt-3 text-xs leading-relaxed">
+      <dl className="mt-2 text-xs leading-relaxed">
         <LeaveInfoRow label={$ui("Leave Type")}>{typeInfo.fullName}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Period Type")}>{$ui(periodLabel)}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested Date")}>{$ui(formatDateTime(r.created_at))}</LeaveInfoRow>
@@ -65,6 +67,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
         <LeaveInfoRow label={$ui("To Date")}>{$ui(formatDateWithDay(r.end_date))}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Leave Period")}>
           {r.days} {r.days === 1 ? $ui("Day") : $ui("Days")}
+          {timeRange && <span className="text-[11px] text-muted-foreground"> ({timeRange})</span>}
         </LeaveInfoRow>
         <LeaveInfoRow label={$ui("Deduction Period")}>
           <span className="inline-flex items-center gap-2">

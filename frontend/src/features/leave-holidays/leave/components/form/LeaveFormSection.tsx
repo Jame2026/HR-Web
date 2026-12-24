@@ -12,8 +12,8 @@ interface LeaveFormSectionProps {
 export function LeaveFormSection({ title, children, className = "", headerExtra }: LeaveFormSectionProps) {
   const $ui = useAppUiText();
   return (
-    <section className={`leave-form-section rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6 ${className}`}>
-      <div className="leave-form-section-head mb-5 flex flex-wrap items-center justify-between gap-2">
+    <section className={`leave-form-section rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4 ${className}`}>
+      <div className="leave-form-section-head mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-[#4a91b8] dark:text-white">{$ui(title)}</h3>
         {headerExtra}
       </div>

@@ -3,7 +3,7 @@ import React from "react";
 import type { LeaveApprovalFlowStep } from "../../services/leaveApprovalGroupService";
 
 interface Props {
-  steps: Pick<LeaveApprovalFlowStep, "id" | "conditionPrefix" | "approvalCondition" | "flowType" | "description" | "avatarUrl" | "position">[];
+  steps: Pick<LeaveApprovalFlowStep, "id" | "conditionPrefix" | "approvalCondition" | "flowTitle" | "flowType" | "description" | "avatarUrl" | "position">[];
   hasBoth?: boolean;
   activeCondition?: "OR" | "AND";
   notificationPreview?: boolean;
@@ -70,9 +70,21 @@ export function ApproversCardsView({
                   <div className={`font-bold text-xs text-foreground ${notificationPreview ? "break-words" : "truncate"}`}>
                     {st.description}
                   </div>
-                  <div className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
-                    {st.position || st.flowType || $ui("Approver")}
-                  </div>
+                  {st.position && (
+                    <div className="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] truncate leading-tight">
+                      {st.position}
+                    </div>
+                  )}
+                  {st.flowTitle && (
+                    <div className="text-[11px] truncate leading-tight text-muted-foreground">
+                      {$ui("Flow title")}: <span className="font-medium text-foreground">{st.flowTitle}</span>
+                    </div>
+                  )}
+                  {st.flowType && (
+                    <div className="text-[11px] truncate leading-tight text-muted-foreground">
+                      {$ui("Flow Type")}: <span className="font-medium text-foreground">{st.flowType}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

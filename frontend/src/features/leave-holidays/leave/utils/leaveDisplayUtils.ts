@@ -124,14 +124,28 @@ export interface LeavePeriodLike {
   end_minute?: number | null;
 }
 
+export function formatClockTime(minutes?: number | null): string {
+  if (minutes == null || !Number.isFinite(minutes)) return "";
+  const clamped = Math.max(0, Math.min(24 * 60, Math.round(minutes)));
+  const hour24 = Math.floor(clamped / 60) % 24;
+  const mins = String(clamped % 60).padStart(2, "0");
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${mins} ${hour24 >= 12 ? "PM" : "AM"}`;
+}
+
+export function formatLeaveTimeRange(request: LeavePeriodLike): string {
+  const start = formatClockTime(request.start_minute);
+  const end = formatClockTime(request.end_minute);
+  return start && end ? `${start} - ${end}` : "";
+}
+
 export function formatLeavePeriod(request: LeavePeriodLike): string {
+  const range = formatLeaveTimeRange(request);
   if (request.period === "hourly") {
-    const start = formatMinutesOfDay(request.start_minute);
-    const end = formatMinutesOfDay(request.end_minute);
-    return start && end ? `Hourly ${start}–${end}` : "Hourly";
+    return range ? `Hourly ${range}` : "Hourly";
   }
   if (request.period === "half") {
-    return "Half day";
+    return range ? `Half day ${range}` : "Half day";
   }
   return "Full day";
 }

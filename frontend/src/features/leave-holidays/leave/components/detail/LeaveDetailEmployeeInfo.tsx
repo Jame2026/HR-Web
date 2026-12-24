@@ -97,7 +97,7 @@ export const LeaveDetailEmployeeInfo = memo(function LeaveDetailEmployeeInfo({
 
   return (
     <LeaveSectionCard title={$ui("Employee Info")} headerExtra={actions}>
-      <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:p-5 md:mt-5 md:gap-6 md:p-5">
+      <div className="mt-2 flex items-center gap-3 rounded-xl bg-slate-50/70 p-3 dark:bg-slate-800/40 sm:p-4 md:mt-3 md:gap-6 md:p-4">
         <div className="flex shrink-0 flex-col items-center justify-center gap-2 md:w-60 md:self-stretch md:gap-3 md:border-r md:border-slate-200 md:pr-7 dark:md:border-slate-800">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm sm:h-40 sm:w-40 sm:text-4xl sm:ring-4 sm:ring-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:sm:ring-slate-900 lg:h-48 lg:w-48">
             {showAvatar ? (

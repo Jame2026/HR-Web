@@ -116,6 +116,47 @@ export function ApprovalProgressTable({ review, reviewId, showRemark = Boolean(r
     timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: Boolean(review.reviewerProfiles),
   });
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  if (isMobile) {
+    return (
+      <div className="space-y-3">
+        {rows.map(row => {
+          const status = stepRowStatus(review, row.stageNumber, row.mode, row.reviewers);
+          return (
+            <div key={`${row.stageNumber}-${row.step}`} className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="bg-[#5b9bd5] px-3 py-1.5 text-center text-xs font-semibold text-white">
+                {$ui("Step")} {row.step} · {row.mode}
+              </div>
+              <div className="space-y-2 px-3 py-2.5">
+                <ReviewerNames profiles={review.reviewerProfiles} step={row.stageNumber} names={row.reviewers} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`inline-flex px-2 py-0.5 text-[11px] font-medium ${status.tone}`}>{$ui(status.label)}</span>
+                  {status.at && (
+                    <span className="text-[11px] tabular-nums text-muted-foreground">{dateFormat.format(new Date(status.at))}</span>
+                  )}
+                </div>
+                {showRemark && status.remark && (
+                  <p className="whitespace-pre-wrap break-words text-[11px] text-muted-foreground">{status.remark}</p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {rows.length === 0 && (
+          <p className="py-2 text-xs text-muted-foreground">{$ui("No approval steps")}</p>
+        )}
+      </div>
+    );
+  }
 
   return <div className="space-y-3">
     {(review.name || reviewId) && <div className="flex flex-wrap items-center justify-between gap-2">

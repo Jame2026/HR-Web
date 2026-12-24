@@ -92,7 +92,7 @@ export function LeaveFormShell({
       <div className="w-full p-3 pb-6 font-sans sm:p-4 lg:p-5">
         <div className="mx-auto w-full overflow-hidden border border-border bg-white dark:bg-card shadow-xs sm:rounded-2xl">
           <LeaveFormHeader title={title} mobileTitle={mobileTitle} detailHeader={detailHeader} titleId={titleId} onBack={onBack} isSuperAdmin={isSuperAdmin} formMode={formMode} headerRight={headerRight} />
-          <form id={formId} aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-3 py-4 sm:px-4 sm:py-4 lg:px-5">
+          <form id={formId} aria-labelledby={titleId} onSubmit={onSubmit} className="w-full space-y-4 px-3 py-3 sm:px-4 sm:py-3 lg:px-5">
             {children}
           </form>
         </div>
@@ -115,7 +115,7 @@ export function LeaveFormShell({
         ref={scrollRef}
         aria-labelledby={titleId}
         onSubmit={onSubmit}
-        className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-3 py-4 pb-20 sm:px-4 sm:py-4 lg:px-5 md:pb-5"
+        className="leave-form-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain bg-transparent px-3 py-3 pb-20 sm:px-4 sm:py-3 lg:px-5 md:pb-5"
       >
         <div className="w-full space-y-5">{children}</div>
       </form>

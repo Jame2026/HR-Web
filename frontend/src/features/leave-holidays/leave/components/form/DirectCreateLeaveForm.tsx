@@ -128,7 +128,7 @@ export function DirectCreateLeaveForm({
       pageClassName="create-leave-page"
       hideMobileDrawerTab
     >
-      <div className="create-leave-page-content space-y-4">
+      <div className="create-leave-page-content space-y-3">
         {typeBalance && (
           <>
             <LeaveFormBalanceSummary
@@ -150,7 +150,7 @@ export function DirectCreateLeaveForm({
           </>
         )}
 
-        <div className="create-leave-sections space-y-4">
+        <div className="create-leave-sections space-y-3">
       <LeaveFormEmployeeSection
         selectedEmployee={selectedEmployee}
         workStatus={annualBalance?.workStatus}

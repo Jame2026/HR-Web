@@ -117,7 +117,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
       pageClassName="create-leave-page"
       hideMobileDrawerTab
     >
-      <div className="create-leave-page-content space-y-4">
+      <div className="create-leave-page-content space-y-3">
         {typeBalance && (
           <>
             <LeaveFormBalanceSummary
@@ -139,7 +139,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
           </>
         )}
 
-        <div className="create-leave-sections space-y-4">
+        <div className="create-leave-sections space-y-3">
           <LeaveFormEmployeeSection
             selectedEmployee={state.selectedEmployee}
             workStatus={annualBalance?.workStatus}

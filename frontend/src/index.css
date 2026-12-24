@@ -400,18 +400,18 @@ textarea {
   }
 
   /* Match the detail page's 20px rhythm between blocks. */
-  .create-leave-page .create-leave-page-content.space-y-4 > * + *,
-  .create-leave-page .create-leave-sections.space-y-4 > * + * {
-    margin-top: 20px;
+  .create-leave-page .create-leave-page-content.space-y-3 > * + *,
+  .create-leave-page .create-leave-sections.space-y-3 > * + * {
+    margin-top: 12px;
   }
 
   .create-leave-page .leave-form-section {
-    padding: 16px;
+    padding: 12px;
     border-radius: 16px;
   }
   .create-leave-page .leave-form-section-head {
-    margin-bottom: 14px;
-    padding-bottom: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
     border-bottom: 1px solid #e2e8f0;
   }
 
