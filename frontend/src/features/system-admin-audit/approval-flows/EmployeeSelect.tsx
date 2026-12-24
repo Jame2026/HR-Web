@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { approvalApi } from "./api";
+import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
+import { approvalApi, type ApprovalEmployee } from "./api";
 
 /** Searchable employee picker for a reviewer; keeps the chosen employee's name shown while searching. */
 export function EmployeeSelect({ target, onChange }: Readonly<{ target?: string; onChange: (value: string, employee?: { id: string; name: string; code: string | null }) => void }>) {
   const $ui = useUiText();
   const [query, setQuery] = useState("");
-  const [employees, setEmployees] = useState<Awaited<ReturnType<typeof approvalApi.searchEmployees>>>([]);
-  const [selected, setSelected] = useState<{ id: string; name: string; code: string | null }>();
+  const [employees, setEmployees] = useState<ApprovalEmployee[]>([]);
+  const [selected, setSelected] = useState<ApprovalEmployee>();
   useEffect(() => {
     if (!target) return;
     let active = true;
@@ -26,13 +27,18 @@ export function EmployeeSelect({ target, onChange }: Readonly<{ target?: string;
   }, [query]);
   const options = employees.map(employee => ({
     value: employee.id,
-    label: employee.code ? `${employee.name} · ${employee.code}` : employee.name,
+    label: employee.name,
+    sublabel: formatEmployeeDesignation({
+      position: employee.position,
+      role: employee.role,
+      employee_level: employee.employeeLevel,
+    }) || employee.department || $ui("Staff"),
+    avatarUrl: employee.avatarUrl ?? null,
   }));
-  const selectedLabel = selected && selected.id === target
-    ? [selected.name, selected.code].filter(Boolean).join(" · ")
-    : target;
+  const selectedLabel = selected && selected.id === target ? selected.name : target;
   return <SearchableSelect
     portalled
+    showCount
     options={options}
     value={target || ""}
     selectedLabel={selectedLabel}

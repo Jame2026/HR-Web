@@ -170,15 +170,6 @@ export const LeaveFilterBar = memo(function LeaveFilterBar({
           filterEmployeeLevel={employeeMenu.filters.employeeLevel}
         />
         {actionSlot && <div className="shrink-0">{actionSlot}</div>}
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:rounded-lg"
-          >
-            {$ui("Clear filters")}
-          </button>
-        )}
       </div>
     </div>
   );

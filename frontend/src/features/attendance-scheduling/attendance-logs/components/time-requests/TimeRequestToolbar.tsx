@@ -166,7 +166,6 @@ export const TimeRequestToolbar = memo(function TimeRequestToolbar({
               {isActioningBulkDelete ? $ui("Deleting...") : $ui("Delete ({{value0}})", { value0: selectedCount })}
             </Button>
           )}
-          {isFiltered && <Button type="button" variant="ghost" size="sm" onClick={clearFilters} className="h-10 text-muted-foreground">{$ui("Clear filters")}</Button>}
         </div>
       </div>
     </section>

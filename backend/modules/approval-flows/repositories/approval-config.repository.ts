@@ -50,11 +50,16 @@ export async function searchEmployees(search: string) {
       { last_name: { contains: search, mode: 'insensitive' } }, { employee_code: { contains: search, mode: 'insensitive' } },
       ...(z.uuid().safeParse(search).success ? [{ id: search }] : []),
     ] } : {}) },
-    select: { id: true, first_name: true, last_name: true, display_name: true, employee_code: true },
+    select: {
+      id: true, first_name: true, last_name: true, display_name: true, employee_code: true,
+      avatar_url: true, position: true, role: true, department: true, employee_level: true,
+    },
     take: 50, orderBy: [{ first_name: 'asc' }, { id: 'asc' }],
   });
   return employees.map(employee => ({
     id: employee.id, name: employee.display_name || [employee.last_name, employee.first_name].filter(Boolean).join(' '), code: employee.employee_code,
+    avatarUrl: employee.avatar_url, position: employee.position, role: employee.role,
+    department: employee.department, employeeLevel: employee.employee_level,
   }));
 }
 

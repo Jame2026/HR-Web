@@ -15,6 +15,17 @@ export * from "./approvalDisplaySteps";
 
 type NamedReference = { name: string };
 
+export interface ApprovalEmployee {
+  id: string;
+  name: string;
+  code: string | null;
+  avatarUrl?: string | null;
+  position?: string | null;
+  role?: string | null;
+  department?: string | null;
+  employeeLevel?: string | null;
+}
+
 /** Loads the choices for each assignment scope filter from the reference endpoints. */
 async function loadScopeOptions(): Promise<Record<AssignmentScope, string[]>> {
   const [branches, sites, departments, positions, employeeTypes] = await Promise.all([
@@ -46,7 +57,7 @@ export const approvalApi = {
   updateModule: (code: string, name: string) => api.put(`${APPROVAL_FLOWS_API_PATH}/modules/${encodeURIComponent(code)}`, { name }),
   deleteModule: (code: string) => api.delete(`${APPROVAL_FLOWS_API_PATH}/modules/${encodeURIComponent(code)}`),
   loadScopeOptions: loadScopeOptions,
-  searchEmployees: (search: string) => api.get<{ id: string; name: string; code: string | null }[]>(`${APPROVAL_FLOWS_API_PATH}/employees?search=${encodeURIComponent(search)}`),
+  searchEmployees: (search: string) => api.get<ApprovalEmployee[]>(`${APPROVAL_FLOWS_API_PATH}/employees?search=${encodeURIComponent(search)}`),
   saveFlow: ({ id, name, steps, is_active }: ApprovalFlow) => {
     const data = { name, steps, is_active };
     return id ? api.put(`${APPROVAL_FLOWS_API_PATH}/flows/${encodeURIComponent(id)}`, data) : api.post(`${APPROVAL_FLOWS_API_PATH}/flows`, data);

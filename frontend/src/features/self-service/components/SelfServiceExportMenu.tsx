@@ -11,8 +11,6 @@ import {
   exportSelfWorkOutsideXLSX,
   exportSelfDailyReportsPDF,
   exportSelfDailyReportsXLSX,
-  exportSelfBenefitsPDF,
-  exportSelfBenefitsXLSX,
 } from "../exportUtils";
 import { recordTable } from "@/shared/api/recordTable";
 import { asResult } from "@/shared/api/recordLookups";
@@ -48,8 +46,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
         return "Outside Work Tasks";
       case "daily-report":
         return "Daily Work Reports";
-      case "benefits":
-        return "Benefits Coverage";
       default:
         return "Self-Service Records";
     }
@@ -96,14 +92,6 @@ export const SelfServiceExportMenu = memo(function SelfServiceExportMenu({
           const list = (data as any[]) || [];
           if (fmt === "pdf") exportSelfDailyReportsPDF(list, employee);
           else if (fmt === "xlsx") await exportSelfDailyReportsXLSX(list, employee);
-        } else if (activeTab === "benefits") {
-          const { data } = await recordTable("benefit_enrollments")
-            .select("id, status, created_at, plan_id, benefit_plans(name, type, provider, description, coverage_amount, employee_contribution)")
-            .eq("employee_id", employee.id)
-            .order("created_at", { ascending: false });
-          const list = (data as any[]) || [];
-          if (fmt === "pdf") exportSelfBenefitsPDF(list, employee);
-          else if (fmt === "xlsx") await exportSelfBenefitsXLSX(list, employee);
         }
       } catch (error) {
         console.error("Failed to export self-service records", error);

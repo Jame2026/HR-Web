@@ -152,7 +152,6 @@ export const FilterBar = memo(function FilterBar({
               <option value="normal">{$ui("Normal")}</option>
             </select>
             <AnnouncementExportMenu announcements={announcements} />
-            {activeFilterCount > 0 && <Button type="button" variant="ghost" onClick={clearFilters}>{$ui("Clear Filters")}</Button>}
 
             <div className="ml-auto flex items-center rounded-md border border-border bg-card p-1" role="group" aria-label={$ui("Announcement layout")}>
               <button type="button" onClick={() => setViewMode("table")} aria-pressed={viewMode === "table"} title={$ui("Table View")} className={`flex size-8 items-center justify-center rounded ${viewMode === "table" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}>

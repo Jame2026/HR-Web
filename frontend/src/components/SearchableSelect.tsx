@@ -7,6 +7,7 @@ export interface SearchableSelectOption {
   readonly label: string;
   readonly sublabel?: string;
   readonly badge?: string;
+  readonly avatarUrl?: string | null;
 }
 
 export interface SearchableSelectProps {
@@ -24,8 +25,15 @@ export interface SearchableSelectProps {
   readonly searchClassName?: string;
   readonly showClear?: boolean;
   readonly portalled?: boolean;
+  readonly showCount?: boolean;
   readonly id?: string;
   readonly name?: string;
+}
+
+function getOptionInitials(label: string): string {
+  const parts = label.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (label[0] || "E").toUpperCase();
 }
 
 function getButtonStateClass(disabled: boolean, isOpen: boolean): string {
@@ -53,6 +61,7 @@ export function SearchableSelect({
   searchClassName,
   showClear = false,
   portalled = false,
+  showCount = false,
   id,
   name,
 }: SearchableSelectProps) {
@@ -232,25 +241,57 @@ export function SearchableSelect({
         </div>
       </div>
 
+      {showCount && (
+        <div className="px-2 pb-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+          {filteredOptions.length} {$ui("employee")}{filteredOptions.length === 1 ? "" : "s"}
+        </div>
+      )}
       {filteredOptions.length === 0 ? (
         <p className="px-3 py-4 text-center text-muted-foreground">{$ui("No matching options found")}</p>
       ) : (
         <div role="listbox" aria-label={$ui(placeholder)} className="min-h-0 max-h-56 overflow-y-auto py-1">
-          {filteredOptions.map((option, index) => (
-            <button
-              key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`}
-              ref={(element) => { optionRefs.current[index] = element; }}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              data-option-index={index}
-              onClick={() => handleSelect(option.value)}
-              onKeyDown={handleKeyDown}
-              className="flex w-full cursor-pointer items-center px-3 py-2 text-left text-xs text-foreground hover:bg-accent focus:bg-accent focus:outline-none"
-            >
-              {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}
-            </button>
-          ))}
+          {filteredOptions.map((option, index) => {
+            const hasAvatar = "avatarUrl" in option;
+            const isSelected = option.value === value;
+            return (
+              <button
+                key={`${option.value}:${option.label}:${option.sublabel ?? ""}:${option.badge ?? ""}`}
+                ref={(element) => { optionRefs.current[index] = element; }}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                data-option-index={index}
+                onClick={() => handleSelect(option.value)}
+                onKeyDown={handleKeyDown}
+                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent focus:bg-accent focus:outline-none ${
+                  isSelected ? "bg-blue-50 dark:bg-blue-950/60 text-[#0284c7] font-bold" : "text-foreground"
+                }`}
+              >
+                {hasAvatar && (
+                  option.avatarUrl ? (
+                    <img src={option.avatarUrl} alt="" className="h-6 w-6 shrink-0 rounded-full border border-border object-cover" />
+                  ) : (
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[9px] font-bold text-foreground">
+                      {getOptionInitials(option.label)}
+                    </span>
+                  )
+                )}
+                {hasAvatar ? (
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-foreground">{option.label}</span>
+                    {option.sublabel && (
+                      <span className="block truncate text-[10px] text-muted-foreground">{option.sublabel}</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1">
+                    {[option.label, option.badge, option.sublabel].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {hasAvatar && isSelected && <i aria-hidden="true" className="ri-check-line shrink-0 font-bold text-[#0284c7]" />}
+              </button>
+            );
+          })}
         </div>
       )}
     </>

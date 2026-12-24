@@ -56,15 +56,6 @@ export const AssetFilterDropdown = memo(function AssetFilterDropdown({
                         <span className="font-medium text-foreground uppercase tracking-wider text-[11px]">
                             {$ui('Filter Assets')}
                         </span>
-                        {hasActiveFilters && (
-                            <button
-                                type="button"
-                                onClick={clearAllFilters}
-                                className="text-[11px] font-medium text-primary hover:underline"
-                            >
-                                {$ui('Reset')}
-                            </button>
-                        )}
                     </div>
 
                     {/* Category Filter */}

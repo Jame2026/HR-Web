@@ -200,9 +200,6 @@ function OvertimeList({ branchId }: Readonly<{ branchId: string | null }>) {
             <Button type="button" variant="outline" size="sm" className="h-9 rounded-full shadow-none md:h-10 md:rounded-lg" disabled={!data} onClick={refresh}>
               <i aria-hidden="true" className="ri-refresh-line" />{ui("Refresh")}
             </Button>
-            {Boolean(search || status !== "all" || dateRange) && (
-              <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>{ui("Clear filters")}</Button>
-            )}
           </div>
         </section>
         {data ? <>

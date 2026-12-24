@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { Employee } from "../types";
 import type { CheckInDataReturn } from "../hooks/useCheckInData";
-import { SelfServiceBenefitsTab } from "@/features/payroll-finance";
 import { ModuleComingSoon } from "@/shared/components/ui/ModuleComingSoon";
 import CheckInTab from "./CheckInTab";
 import DailyReportTab from "./DailyReportTab";
@@ -50,9 +49,6 @@ export function TabContent({ activeTab, employee, employeeName, quickCheckIn, qu
       )}
       {activeTab === "daily-report" && (
         <DailyReportTab employeeId={employee.id} />
-      )}
-      {activeTab === "benefits" && (
-        <SelfServiceBenefitsTab employeeId={employee.id} />
       )}
     </>
   );

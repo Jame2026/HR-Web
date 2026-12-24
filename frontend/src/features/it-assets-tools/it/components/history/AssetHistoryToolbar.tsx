@@ -175,9 +175,6 @@ export function AssetHistoryToolbar({
                                 </AssetSelect>
                             </div>
                         ))}
-                        <button type="button" onClick={onClearFilters} className="text-xs text-primary">
-                            {$ui('Clear Filters')}
-                        </button>
                     </PopoverContent>
                 </Popover>
             </div>

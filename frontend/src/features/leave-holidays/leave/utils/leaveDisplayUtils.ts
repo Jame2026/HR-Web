@@ -131,7 +131,7 @@ export function formatLeavePeriod(request: LeavePeriodLike): string {
     return start && end ? `Hourly ${start}–${end}` : "Hourly";
   }
   if (request.period === "half") {
-    return request.start_minute != null && request.start_minute >= 12 * 60 ? "Afternoon" : "Morning";
+    return "Half day";
   }
   return "Full day";
 }

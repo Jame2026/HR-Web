@@ -106,28 +106,6 @@ export function TimeRequestBrowseModal({ loading, loadError, browseModalOpen, se
                   employeeTypes={employeeTypes} employeeLevels={employeeLevels}
                 />
 
-                {hasActiveBrowseFilters && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBrowseFilters({
-                        status: "all",
-                        branch: "",
-                        workLocation: "all",
-                        division: "all",
-                        department: "all",
-                        role: "all",
-                        employmentType: "all",
-                        employeeLevel: "",
-                      })
-                    }
-                    className="px-2.5 py-1 rounded-full border border-input bg-white hover:bg-accent text-muted-foreground hover:text-foreground dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                    title={$ui("Reset filters")}
-                  >
-                    <i className="ri-refresh-line text-xs" />
-                    <span>{$ui("Reset")}</span>
-                  </button>
-                )}
               </div>
             </div>
 

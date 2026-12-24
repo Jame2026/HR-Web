@@ -183,15 +183,6 @@ export const MissionsFilterBar: React.FC<MissionsFilterBarProps> = ({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="h-10 shrink-0 rounded-lg border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {$ui("Clear filters")}
-          </button>
-        )}
       </div>
     </div>
   );

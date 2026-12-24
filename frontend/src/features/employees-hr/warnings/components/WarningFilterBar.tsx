@@ -236,15 +236,6 @@ export const WarningFilterBar = memo(function WarningFilterBar({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="h-9 shrink-0 rounded-full border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:bg-secondary dark:hover:text-white md:h-10 md:rounded-lg"
-            >
-              {$ui("Clear Filters")}
-            </button>
-          )}
         </div>
       </div>
     </div>

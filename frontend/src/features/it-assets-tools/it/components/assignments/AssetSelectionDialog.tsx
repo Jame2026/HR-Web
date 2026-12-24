@@ -149,17 +149,6 @@ export function AssetSelectionDialog({
                                         </AssetSelect>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setCategory('');
-                                        setBusinessUnit('');
-                                        setCondition('');
-                                    }}
-                                    className="text-sm text-primary hover:underline"
-                                >
-                                    {$ui('Clear Filters')}
-                                </button>
                             </PopoverContent>
                         </Popover>
                     </div>

@@ -125,17 +125,6 @@ export const AuditFilters = memo(function AuditFilters({
         className="h-[38px] px-3 bg-muted border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer text-foreground"
       />
 
-      {/* Clear All */}
-      {isFiltered && (
-        <button
-          type="button"
-          onClick={onClearAll}
-          className="h-[38px] px-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <i className="ri-filter-off-line text-base" />
-          <span>{$ui("Clear all")}</span>
-        </button>
-      )}
     </div>
   );
 });

@@ -134,10 +134,6 @@ export const ShiftToolbar = memo(function ShiftToolbar(props: ShiftToolbarProps)
             <i className="ri-check-line text-xs" /><span>{$ui("Fully Staffed (")}{totalFilledShiftsCount})</span>
           </button>
         </div>
-        {(searchQuery || filterBranch !== "all" || filterDept !== "all" || quickFilter !== "all") && (
-          <button onClick={clearFilters} className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer flex items-center gap-1">
-            <i className="ri-filter-off-line" />{$ui("Clear Filters")}</button>
-        )}
       </div>
     </div>
   );

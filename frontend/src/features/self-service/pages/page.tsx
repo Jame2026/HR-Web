@@ -82,7 +82,7 @@ export default function SelfServicePage() {
           {/* The presence home opens with the blue hero banner, so the page title shows only on tabs. */}
           {!(selectedEmployee && mobileViewMode === "presence") && (
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">{$ui("Employee Self-Service")}</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">{$ui("My Attendance")}</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{employeeName}</p>
             </div>
           )}

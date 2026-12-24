@@ -117,6 +117,7 @@ button:where([aria-haspopup="listbox"]):not([class*="h-"]):not([class*="py-"]) {
 
 label {
   font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.25;
 }
 
@@ -262,9 +263,10 @@ textarea {
     font-size: var(--fs-floor);
   }
 
-  /* Mobile body default is 15px; elements without a size utility inherit it. */
+  /* Mobile body default is 16px; elements without a size utility inherit it. */
   body {
     font-size: var(--fs-body);
+    font-weight: var(--fs-body-weight);
     line-height: var(--lh-body);
   }
 
@@ -279,10 +281,23 @@ textarea {
     line-height: var(--lh-heading);
   }
 
-  .ui-text-body,
-  .ui-text-secondary {
+  .ui-text-body {
     font-size: var(--fs-body);
+    font-weight: var(--fs-body-weight);
     line-height: var(--lh-body);
+  }
+
+  .ui-text-secondary {
+    font-size: var(--fs-small);
+    font-weight: var(--fs-body-weight);
+    line-height: var(--lh-body);
+  }
+
+  /* Shared button text is 16px medium on mobile. */
+  :is(button, a).text-sm,
+  button:not(.text-xs) {
+    font-size: var(--fs-button);
+    font-weight: var(--fs-button-weight);
   }
 
   .ui-text-emphasis {

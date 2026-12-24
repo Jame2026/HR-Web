@@ -190,22 +190,6 @@ export const MeetingRoomsFilterBar = memo(function MeetingRoomsFilterBar({
             </div>
           )}
 
-          {/* Reset Filters Quick Button */}
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setFilterFloor("all");
-                setFilterRoomId("all");
-                setSearchQuery("");
-              }}
-              className="h-9 px-2.5 rounded-xl bg-muted hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-foreground text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer active:scale-95 shrink-0"
-              title={$ui("Reset Filters")}
-            >
-              <i className="ri-refresh-line text-xs" />
-              <span className="hidden lg:inline">{$ui("Reset")}</span>
-            </button>
-          )}
         </div>
       </div>
     </div>

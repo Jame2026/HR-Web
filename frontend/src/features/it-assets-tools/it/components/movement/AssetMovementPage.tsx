@@ -216,7 +216,6 @@ export function AssetMovementPage({
                             <option value="unassigned">{$ui('Unassigned')}</option>
                             {filterEmployees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                         </AssetSelect></div>
-                    <button type="button" className="text-xs text-primary" onClick={clearFilters}>{$ui('Clear Filters')}</button>
                 </PopoverContent>
             </Popover>
             <p className="text-sm text-muted-foreground" aria-live="polite">{$ui(filtered.length === 1 ? '1 asset' : '{{value0}} assets', { value0: filtered.length })}</p>

@@ -152,18 +152,6 @@ export default function MissionSettingsPage() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setStatusFilter("all");
-              }}
-              className="h-10 shrink-0 cursor-pointer rounded-lg px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {$ui("Clear filters")}
-            </button>
-          )}
         </div>
       </div>
 

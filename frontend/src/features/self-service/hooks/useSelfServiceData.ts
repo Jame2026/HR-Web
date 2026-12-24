@@ -20,7 +20,7 @@ type SummarySnapshot = { pendingLeaveCount: number; latestPayslip: any | null };
 const summarySnapshotKey = (employeeId: string) => `summary:${employeeId}`;
 
 function resolveSelfServiceTab(tab: string | null) {
-  return !tab || tab === "checkin" ? "attendance" : tab;
+  return !tab || tab === "checkin" || tab === "benefits" ? "attendance" : tab;
 }
 
 export function useSelfServiceData() {

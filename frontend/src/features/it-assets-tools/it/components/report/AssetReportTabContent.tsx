@@ -164,10 +164,6 @@ export function AssetReportTabContent({ assets, employees, history, categoryName
                 </div>
             </div>
             <div className="core-filter-row"><div className="core-search"><i className="ri-search-line" aria-hidden="true" /><input aria-label={t('Search assets')} placeholder={t('Search by Asset Tag (IT-LAP-001), Brand/Model, Serial/Phone #')} value={search} onChange={e => setSearch(e.target.value)} /></div>
-                {hasFilters && <button className="core-button shrink-0" type="button" aria-label={t('Clear filters')} title={t('Clear filters')} onClick={event => {
-                    clearFilters();
-                    event.currentTarget.parentElement?.querySelector('input')?.focus();
-                }}><i className="ri-close-line" aria-hidden="true" />{t('Clear')}</button>}
             </div>
         </div>
         <div className="core-register">

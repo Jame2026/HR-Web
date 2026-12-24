@@ -9,7 +9,6 @@ export const STATUS_STYLES: Record<string, { label: string; className: string; i
 export const SELF_SERVICE_TABS = [
   { id: "attendance", label: "My Attendance", icon: "ri-calendar-check-line" },
   { id: "daily-report", label: "Daily Report", icon: "ri-file-chart-line" },
-  { id: "benefits", label: "My Benefits", icon: "ri-shield-star-line" },
 ];
 
 
