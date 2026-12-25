@@ -62,6 +62,7 @@ export class LeaveService {
         startDate: dto.startDate,
         endDate: dto.endDate,
         days: effectiveDays,
+        reason: dto.reason,
       });
       const prepared = await prepareLeaveFlowApproval(tx, { employeeId, branchId: employee.branch_id, creatorUserId, days: effectiveDays });
       const created = await this.leaveRepo.create({

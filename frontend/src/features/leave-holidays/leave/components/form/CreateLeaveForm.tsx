@@ -11,7 +11,7 @@ import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
-import { getLeaveBlockReason } from "./leaveFormHelpers";
+import { findExceededLeaveOption, getLeaveBlockReason, isAttachmentMissing } from "./leaveFormHelpers";
 import { toast } from "@/components/Toast";
 import { useUiText } from "@/hooks/useUiText";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
@@ -106,6 +106,21 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     if (blockReason) {
       event.preventDefault();
       toast.error($ui(blockReason, { value0: $ui(typeLabel) }));
+      return;
+    }
+    const exceededOption = findExceededLeaveOption(state.activeTypeCfg.leaveOptions, formData.category_law, state.requestedDays);
+    if (exceededOption) {
+      event.preventDefault();
+      toast.error($ui("{{value0}} allows up to {{value1}} day(s). You requested {{value2}} day(s).", {
+        value0: formData.category_law || exceededOption.name,
+        value1: exceededOption.days,
+        value2: state.requestedDays,
+      }));
+      return;
+    }
+    if (isAttachmentMissing(formData, state.activeTypeCfg.requiresUpload)) {
+      event.preventDefault();
+      toast.error($ui("Please attach a supporting file"));
       return;
     }
     await onSubmit(event);

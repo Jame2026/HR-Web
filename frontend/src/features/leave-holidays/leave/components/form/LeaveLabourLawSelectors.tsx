@@ -59,6 +59,7 @@ export function LeaveLabourLawSelectors({
         <FieldRow label={$ui(optionField.label)} required>
           <div className="relative max-w-md">
             <select
+              required
               aria-label={$ui(optionField.label)}
               value={findLeaveOption(leaveOptions, formData.category_law)?.id ?? ""}
               onChange={(e) => handleOptionChange(e.target.value)}

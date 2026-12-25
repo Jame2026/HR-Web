@@ -1,7 +1,18 @@
-import type { Employee } from "../../types";
+import type { Employee, LeaveFormData } from "../../types";
 import { getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
 import type { LeaveBalance } from "../../utils/leaveBalance";
+import { findLeaveOption, type LeaveOption } from "../../utils/leaveOptions";
 import { getLeaveTypeSlug, isContractTypeExcluded } from "../../services/leaveSettingsService";
+
+export function findExceededLeaveOption(options: readonly LeaveOption[], category: string | null | undefined, days: number): LeaveOption | null {
+  const option = findLeaveOption(options, category);
+  return option && option.days > 0 && days > option.days ? option : null;
+}
+
+export function isAttachmentMissing(formData: LeaveFormData, requiresUpload?: boolean): boolean {
+  if (!requiresUpload || !formData.start_date || !formData.end_date || !formData.reason?.trim()) return false;
+  return !(formData.attachment_files?.length || formData.attachment_file || formData.attachment_url || formData.attachment_urls?.length);
+}
 
 export function getLeaveBlockReason(
   leaveType: string,

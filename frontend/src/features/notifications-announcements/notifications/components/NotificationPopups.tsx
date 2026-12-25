@@ -99,7 +99,7 @@ export function NotificationPopups() {
     <div
       inert={isLeaving}
       data-leaving={isLeaving}
-      className={cn(alertStackClasses("top"), "notification-popups z-[9998] md:top-[calc(var(--app-topbar-height,0px)+12px)]")}
+      className={cn(alertStackClasses("top"), "notification-popups z-[9998]")}
     >
       <section
         data-motion="none"

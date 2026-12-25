@@ -8,7 +8,7 @@ import { LeaveFormActions } from "./LeaveFormActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
-import { getLeaveBlockReason } from "./leaveFormHelpers";
+import { findExceededLeaveOption, getLeaveBlockReason, isAttachmentMissing } from "./leaveFormHelpers";
 import { toast } from "@/components/Toast";
 import { useUiText } from "@/hooks/useUiText";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
@@ -107,6 +107,21 @@ export function DirectCreateLeaveForm({
     if (blockReason) {
       event.preventDefault();
       toast.error($ui(blockReason, { value0: $ui(typeLabel) }));
+      return;
+    }
+    const exceededOption = findExceededLeaveOption(activeTypeCfg.leaveOptions, formData.category_law, requestedDays);
+    if (exceededOption) {
+      event.preventDefault();
+      toast.error($ui("{{value0}} allows up to {{value1}} day(s). You requested {{value2}} day(s).", {
+        value0: formData.category_law || exceededOption.name,
+        value1: exceededOption.days,
+        value2: requestedDays,
+      }));
+      return;
+    }
+    if (isAttachmentMissing(formData, activeTypeCfg.requiresUpload)) {
+      event.preventDefault();
+      toast.error($ui("Please attach a supporting file"));
       return;
     }
     await onSubmit(event);

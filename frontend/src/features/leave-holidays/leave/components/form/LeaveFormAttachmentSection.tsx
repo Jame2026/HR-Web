@@ -39,7 +39,7 @@ export function LeaveFormAttachmentSection({
 
   return (
     <LeaveFormSection title="ATTACHMENT INFO">
-      <FieldRow label={$ui("Attachment")} className="sm:items-start">
+      <FieldRow label={$ui("Attachment")} required={activeTypeCfg?.requiresUpload} className="sm:items-start">
         <div className="w-full">
           <input
             ref={fileInputRef}

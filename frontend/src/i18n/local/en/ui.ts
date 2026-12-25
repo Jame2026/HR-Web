@@ -8113,6 +8113,7 @@ export default {
   "ui.WORKING OUTSIDE INFORMATION": "WORKING OUTSIDE INFORMATION",
   "ui.Please enter Mission Detail": "Please enter Mission Detail",
   "ui.Capture the current work site GPS location": "Capture the current work site GPS location",
+  "ui.{{value0}} allows up to {{value1}} day(s). You requested {{value2}} day(s).": "{{value0}} allows up to {{value1}} day(s). You requested {{value2}} day(s).",
   "ui.Please attach a supporting file": "Please attach a supporting file",
   "ui.Could not save mission types.": "Could not save mission types.",
   "ui.Please enter Mission Type Name": "Please enter Mission Type Name",

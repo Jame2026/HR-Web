@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import type { Employee, LeaveFormData, LeaveTypeBalanceStats } from "../../types";
+import { calculateDays } from "../../dateUtils";
 import { LEAVE_TYPE_CONFIG } from "../../constants";
 import { exportLeaveApplicationSlip } from "../../exports/exportLeaveApplicationSlip";
 import { matchLeaveEmployee } from "./leaveEmployeeMatch";
@@ -127,9 +128,14 @@ export function useCreateLeaveFormState({
   const annualPreview = useAnnualLeavePreview(activeEmpId, formData);
   const requestedDays = annualPreview.days;
 
+  const attachmentDays = annualPreview.loading ? calculateDays(formData.start_date, formData.end_date) : requestedDays;
+
   const activeTypeCfg = useMemo(() => {
     const fallback = LEAVE_TYPE_CONFIG[formData.leave_type] || LEAVE_TYPE_CONFIG.annual;
     const theme = getLeaveTypeTheme(currentLeaveTypeSetting?.code || formData.leave_type);
+    const policyConfig = resolveLeaveTypePolicyConfig(
+      currentLeaveTypeSetting || { code: formData.leave_type, name: formData.leave_type }
+    );
     return {
       code: currentLeaveTypeSetting?.short_code || currentLeaveTypeSetting?.code || fallback.code,
       label: currentLeaveTypeSetting?.name || fallback.label,
@@ -139,7 +145,7 @@ export function useCreateLeaveFormState({
       border: theme.border,
       badgeBg: theme.badgeBg,
       requiresUpload: currentLeaveTypeSetting
-        ? isAttachmentRequired(currentLeaveTypeSetting, requestedDays)
+        ? isAttachmentRequired(currentLeaveTypeSetting, attachmentDays)
         : fallback.requiresUpload,
       defaultDays: fallback.defaultDays,
       isUnpaid: currentLeaveTypeSetting?.is_unpaid ?? false,
@@ -147,11 +153,10 @@ export function useCreateLeaveFormState({
       eligibleFor: currentLeaveTypeSetting?.eligible_for || "both",
       excludedContractTypes: currentLeaveTypeSetting?.excluded_contract_types || [],
       rate: currentLeaveTypeSetting?.rate ?? 1.0,
-      allowNegativeBalance: resolveLeaveTypePolicyConfig(
-        currentLeaveTypeSetting || { code: formData.leave_type, name: formData.leave_type }
-      ).allow_negative_balance,
+      allowNegativeBalance: policyConfig.allow_negative_balance,
+      leaveOptions: policyConfig.leave_options,
     };
-  }, [currentLeaveTypeSetting, formData.leave_type, requestedDays]);
+  }, [currentLeaveTypeSetting, formData.leave_type, attachmentDays]);
 
   const stats = useLeaveEntitlementStats({
     activeEmpId,

@@ -25,7 +25,10 @@ import {
 import { codesForLeaveType } from './leave-type-rules.js';
 import { loadActiveRules, pickEntitlementBand, type MatchedEntitlementBand } from './leave-entitlement-rule-band.js';
 import { assertMonthlyRequestCap } from './leave-monthly-request-cap.js';
+import { assertLeaveOptionDays } from './leave-option-limit.js';
 import { isFullTimeEmploymentType } from './leave-probation-scope.js';
+
+const FALLBACK_ANNUAL_DAYS: Readonly<Record<string, number>> = { special: 7 };
 
 type BalanceDb = Prisma.TransactionClient | typeof prisma;
 
@@ -307,7 +310,7 @@ export async function computeLeaveBalanceSnapshot(
   } else if (ruleBand) {
     entitlement = policy.balance_type === 'monthly' ? roundDays(bandMonthlyDays(ruleBand) * month) : ruleBand.annual_days;
   } else {
-    const baseDefault = policyRows[0]?.default_days ?? null;
+    const baseDefault = policyRows[0]?.default_days ?? (slug ? FALLBACK_ANNUAL_DAYS[slug] : undefined) ?? null;
     if (baseDefault === null || baseDefault <= 0) return null;
     entitlement = policy.balance_type === 'monthly' ? roundDays((baseDefault / 12) * month) : baseDefault;
   }
@@ -368,6 +371,7 @@ export interface AssertLeaveBalanceInput {
   startDate: string;
   endDate: string;
   days: number;
+  reason?: string | null;
   excludeLeaveId?: string;
 }
 
@@ -379,6 +383,7 @@ export async function assertLeaveBalanceAllowed(
   if (!resolved) return;
 
   const { type, policy } = resolved;
+  assertLeaveOptionDays(slugFromCodeOrName(type.code) ?? slugFromCodeOrName(type.name), policy.leave_options, input.reason, input.days);
   const rate = Math.max(0, Number(type.rate ?? 1));
   const requestedDays = roundDays(input.days * rate);
   if (requestedDays <= 0) return;

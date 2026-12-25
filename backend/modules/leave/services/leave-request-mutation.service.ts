@@ -72,7 +72,7 @@ export class LeaveRequestMutationService {
     const assertAllowed = (db: LeaveDb) => runInOrder([
       assertLeaveYearOpen(db, employeeId, [start, end]),
       assertNoOverlap(db, employeeId, start, end),
-      assertLeaveBalanceAllowed(db, { employeeId, leaveTypeInput: leaveType, startDate, endDate, days }),
+      assertLeaveBalanceAllowed(db, { employeeId, leaveTypeInput: leaveType, startDate, endDate, days, reason }),
     ]);
     const checkedFingerprint = fingerprint ?? await readLeaveFingerprint(prisma, employeeId);
     const preparing = status === 'pending'

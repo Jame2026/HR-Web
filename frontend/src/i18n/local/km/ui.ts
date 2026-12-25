@@ -8187,6 +8187,7 @@ export default {
   "ui.WORKING OUTSIDE INFORMATION": "ធ្វើការព័ត៌មានខាងក្រៅ",
   "ui.Please enter Mission Detail": "សូមបញ្ចូលព័ត៌មានលម្អិតអំពីបេសកកម្ម",
   "ui.Capture the current work site GPS location": "ចាប់យកទីតាំង GPS នៃគេហទំព័រការងារបច្ចុប្បន្ន",
+  "ui.{{value0}} allows up to {{value1}} day(s). You requested {{value2}} day(s).": "{{value0}} អនុញ្ញាតអតិបរមា {{value1}} ថ្ងៃ។ អ្នកបានស្នើសុំ {{value2}} ថ្ងៃ។",
   "ui.Please attach a supporting file": "សូមភ្ជាប់ឯកសារគាំទ្រ",
   "ui.Could not save mission types.": "មិនអាចរក្សាទុកប្រភេទបេសកកម្មបានទេ។",
   "ui.Please enter Mission Type Name": "សូមបញ្ចូលឈ្មោះប្រភេទបេសកកម្ម",
