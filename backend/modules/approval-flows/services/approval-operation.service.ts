@@ -8,7 +8,7 @@ import { canAccessEmployeeInOrg } from '../../it-management/assets/services/asse
 import { cacheService } from '../../../services/cache.service.js';
 import { prepareRequestApproval, readApprovalState } from './approval-flow.service.js';
 import { canReadRequests } from './request-access.js';
-import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadReviewerProfiles } from './approval-review.service.js';
+import { buildApprovalPreview, buildApprovalReview, canUserViewApproval, loadPreviewReviewerProfiles, loadReviewerProfiles } from './approval-review.service.js';
 import { legacyTimeRequestVoids } from '../../time-requests/services/time-request-voids.js';
 import { applyApprovalDecisionToModule } from './approval-module-actions.js';
 import type { PreviewQuery, DecisionInput } from '../validators/approval-flow.validator.js';
@@ -57,7 +57,9 @@ export async function previewApproval(req: Request, input: PreviewQuery) {
   const assertAllowed = await loadingGuard;
   assertAllowed(employee);
   const prepared = await preparing;
-  return prepared ? buildApprovalPreview(prepared) : null;
+  if (!prepared) return null;
+  const preview = buildApprovalPreview(prepared);
+  return { ...preview, reviewerProfiles: await loadPreviewReviewerProfiles(prisma, prepared.snapshot) };
 }
 
 export async function reviewApproval(req: Request, id: string) {

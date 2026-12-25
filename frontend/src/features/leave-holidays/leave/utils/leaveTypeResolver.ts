@@ -7,8 +7,8 @@
  * renders correctly with no code change.
  */
 import { DEFAULT_LEAVE_COLOR, safeLeaveColor } from "./leaveTypeStyle";
-import { extractKhmerName, stripKhmerParenthetical } from "./leaveDisplayUtils";
-import { getLeaveTypeSlug } from "../services/leaveSettingsService";
+import { extractKhmerName, getLeaveTypeDisplay, stripKhmerParenthetical } from "./leaveDisplayUtils";
+import { getLeaveTypeSlug, getStoredLeaveTypes, type LeaveTypeSetting } from "../services/leaveSettingsService";
 
 export interface LeaveTypeOption {
   id: string;
@@ -121,6 +121,26 @@ export function resolveLeaveType(
     color: DEFAULT_LEAVE_COLOR,
     known: false,
   };
+}
+
+export function toLeaveTypeOptions(rows: LeaveTypeSetting[]): LeaveTypeOption[] {
+  return rows.map((row) => ({
+    id: row.id,
+    code: row.short_code || row.code,
+    name: row.name,
+    color: row.color || "",
+    isUnpaid: row.is_unpaid,
+  }));
+}
+
+export function getConfiguredLeaveType(
+  value: string | null | undefined,
+  types: LeaveTypeOption[] = toLeaveTypeOptions(getStoredLeaveTypes()),
+): { code: string; name: string } {
+  const resolved = resolveLeaveType(value, types);
+  if (resolved.known) return { code: resolved.code, name: resolved.name };
+  const fallback = getLeaveTypeDisplay(value ?? "");
+  return { code: fallback.code, name: fallback.fullName };
 }
 
 export function leaveTypeFilterOptions(requests: Array<{ leave_type: string }>, types: LeaveTypeOption[]) {

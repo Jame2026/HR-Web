@@ -48,3 +48,14 @@ test('a failed check stops the request before it is saved', async () => {
   await assert.rejects(submit(), /already has a pending or approved leave/);
   assert.equal(created, 0);
 });
+
+test('half days are saved as calculated for every leave type', async () => {
+  for (const days of [5.5, 0.5]) {
+    fingerprints = ['same', 'same']; overlapResults = [[]];
+    const saved = await leaveRequestMutationService.create({
+      employeeId, leaveType: 'sick', startDate: '2026-12-01', endDate: '2026-12-07', days, reason: 'test', status: 'recorded',
+      approval: { creatorUserId: null, branchId: null },
+    });
+    assert.equal(saved.days, days);
+  }
+});

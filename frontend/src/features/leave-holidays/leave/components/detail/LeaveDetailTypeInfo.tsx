@@ -3,11 +3,12 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import { LeaveDecisionNotes } from "../requests/LeaveDecisionNotes";
+import { useLeaveTypeOptions } from "../../hooks/useLeaveTypeOptions";
+import { getConfiguredLeaveType } from "../../utils/leaveTypeResolver";
 import { withoutClosingNote } from "../../utils/leaveDecisionNotes";
 import { LeaveInfoRow } from "./LeaveInfoRow";
 import { LeaveSectionCard } from "./LeaveSectionCard";
 import {
-  getLeaveTypeDisplay,
   formatDateTime,
   formatLeaveTimeRange,
   getLeaveEmployeeName,
@@ -34,7 +35,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   request: r,
 }: LeaveDetailTypeInfoProps) {
   const $ui = useAppUiText();
-  const typeInfo = getLeaveTypeDisplay(r.leave_type);
+  const typeInfo = getConfiguredLeaveType(r.leave_type, useLeaveTypeOptions());
   const periodLabel = r.period === "hourly" ? "Hourly" : r.period === "half" ? "Half shift" : "Daily";
   const timeRange = formatLeaveTimeRange(r);
   const { cleanReason, cleanRemark } = extractReasonAndRemark(r.reason, r.remark);
@@ -60,7 +61,7 @@ export const LeaveDetailTypeInfo = memo(function LeaveDetailTypeInfo({
   return (
     <LeaveSectionCard title={$ui("Leave Type Info")}>
       <dl className="mt-2 text-xs leading-relaxed">
-        <LeaveInfoRow label={$ui("Leave Type")}>{typeInfo.fullName}</LeaveInfoRow>
+        <LeaveInfoRow label={$ui("Leave Type")}>{typeInfo.name}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Period Type")}>{$ui(periodLabel)}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("Requested Date")}>{$ui(formatDateTime(r.created_at))}</LeaveInfoRow>
         <LeaveInfoRow label={$ui("From Date")}>{$ui(formatDateWithDay(r.start_date))}</LeaveInfoRow>

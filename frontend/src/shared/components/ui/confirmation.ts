@@ -12,7 +12,8 @@ export interface ConfirmationOptions {
   placement?: ConfirmationPlacement;
   details?: string;
   anchor?: HTMLElement | null;
-  onConfirm?: () => void | Promise<void>;
+  reasonLabel?: string;
+  onConfirm?: (reason: string) => void | Promise<void>;
 }
 
 type Request = { options: ConfirmationOptions; resolve: (confirmed: boolean) => void };
@@ -32,6 +33,12 @@ export function confirmAction(options: string | ConfirmationOptions): Promise<bo
     queue.push({ options: { ...normalized, anchor: normalized.anchor ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null) }, resolve });
     showNext();
   });
+}
+
+export async function confirmActionWithReason(options: Omit<ConfirmationOptions, 'onConfirm'> & { reasonLabel: string }): Promise<string | null> {
+  let reason = '';
+  const confirmed = await confirmAction({ ...options, onConfirm: (value) => { reason = value; } });
+  return confirmed ? reason : null;
 }
 
 export function subscribeConfirmation(next: (request: Request | null) => void) {

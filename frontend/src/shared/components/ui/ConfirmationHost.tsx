@@ -30,8 +30,9 @@ export function ConfirmationHost() {
   const [request, setRequest] = useState<Pending | null>(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
+  const [reason, setReason] = useState('');
 
-  useEffect(() => subscribeConfirmation(setRequest), []);
+  useEffect(() => subscribeConfirmation((next) => { setReason(''); setRequest(next); }), []);
   useEffect(() => {
     const element = dialog.current;
     if (request && element && !element.open) element.showModal();
@@ -44,19 +45,20 @@ export function ConfirmationHost() {
   const placement = options?.placement ?? (style !== 'popover' && isDeleteRequest(options) ? 'right' : 'center');
   const title = options?.title ?? (tone === 'danger' ? $ui('Confirm action') : $ui('Please confirm'));
   const actionLabel = options?.confirmLabel ?? (/\b(remove|restore|approve|reject|cancel|withdraw|activate|deactivate|reset|revoke|archive|discard|rebuild|clear|void)\b/i.exec(options?.message ?? '')?.[1] ?? (/\bdelete\b/i.test(options?.message ?? '') ? 'Delete' : 'Confirm'));
+  const reasonMissing = Boolean(options?.reasonLabel) && !reason.trim();
   const finish = (confirmed: boolean) => {
     if (busy.current) return;
     dialog.current?.close();
     settleConfirmation(confirmed);
   };
   const accept = async () => {
-    if (!options || busy.current) return;
+    if (!options || busy.current || reasonMissing) return;
     if (!options.onConfirm) { finish(true); return; }
     busy.current = true;
     setProcessing(true);
     setError('');
     try {
-      await options.onConfirm();
+      await options.onConfirm(reason.trim());
       busy.current = false;
       settleConfirmation(true);
     } catch (cause) {
@@ -85,10 +87,15 @@ export function ConfirmationHost() {
       <h2 id="global-confirm-title" className="text-base font-semibold">{title}</h2>
       <p id="global-confirm-message" className="mt-3 break-words text-sm leading-6 text-muted-foreground">{options?.message}</p>
       {style === 'detailed' && options?.details && <div className="mt-4 break-words rounded-md border border-border bg-muted p-3 text-sm">{options.details}</div>}
+      {options?.reasonLabel && <label className="mt-4 block space-y-1.5 text-xs">
+        <span className="font-semibold text-foreground">{options.reasonLabel}<span className="text-destructive"> *</span></span>
+        <textarea rows={3} maxLength={2000} required disabled={processing} value={reason} onChange={(event) => setReason(event.target.value)}
+          className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      </label>}
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <div className="mt-6 flex gap-2 max-[360px]:flex-col">
         <button type="button" disabled={processing} onClick={() => finish(false)} className="min-h-10 flex-1 rounded-md border border-border bg-background px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">{$ui(options?.cancelLabel ?? 'Cancel')}</button>
-        <button type="button" disabled={processing} onClick={() => void accept()} className={`min-h-10 flex-1 rounded-md px-4 text-sm font-medium capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 ${toneClasses[tone]}`}>{processing ? $ui('Processing...') : $ui(actionLabel)}</button>
+        <button type="button" disabled={processing || reasonMissing} onClick={() => void accept()} className={`min-h-10 flex-1 rounded-md px-4 text-sm font-medium capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 ${toneClasses[tone]}`}>{processing ? $ui('Processing...') : $ui(actionLabel)}</button>
       </div>
     </div>
   </dialog>;

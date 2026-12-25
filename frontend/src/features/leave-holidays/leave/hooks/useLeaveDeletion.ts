@@ -1,4 +1,4 @@
-import { confirmAction } from '@/shared/components/ui/confirmation';
+import { confirmAction, confirmActionWithReason } from '@/shared/components/ui/confirmation';
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
@@ -63,9 +63,13 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: "Only Super Admin can delete approved or recorded leave requests." });
         return;
       }
-      if (!await confirmAction(appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }))) return;
+      const reason = await confirmActionWithReason({
+        message: appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }),
+        reasonLabel: appUiText("Reason for Deleting"),
+      });
+      if (!reason) return;
       try {
-        await deleteWithRollback([req.id], () => deleteLeaveRequest(req.id));
+        await deleteWithRollback([req.id], () => deleteLeaveRequest(req.id, reason));
 
         setToast({ type: "success", message: "Leave request deleted successfully." });
         await loadData(true);
@@ -96,9 +100,13 @@ export function useLeaveDeletion({
           return;
         }
       }
-      if (!await confirmAction(appUiText("Are you sure you want to delete {{value0}} selected leave request(s)?", { value0: (ids.length) }))) return;
+      const reason = await confirmActionWithReason({
+        message: appUiText("Are you sure you want to delete {{value0}} selected leave request(s)?", { value0: (ids.length) }),
+        reasonLabel: appUiText("Reason for Deleting"),
+      });
+      if (!reason) return;
       try {
-        await deleteWithRollback(ids, () => bulkDeleteLeaveRequests(ids));
+        await deleteWithRollback(ids, () => bulkDeleteLeaveRequests(ids, reason));
 
         setToast({ type: "success", message: `Deleted ${ids.length} leave request(s) successfully.` });
         await loadData(true);

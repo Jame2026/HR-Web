@@ -6,6 +6,7 @@ import type { LeaveRequest, LeaveTypeBalanceStats } from "../../types";
 import {
   getLeaveTypeSlug,
   getStoredLeaveTypes,
+  isLeaveTypeOpenToGender,
   resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
@@ -100,9 +101,9 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
         } else if (targetSlug === "special") {
           totalEntitlement = 7;
         } else if (targetSlug === "maternity") {
-          totalEntitlement = emp?.gender?.toLowerCase() === "male" ? 0 : 90;
+          totalEntitlement = isLeaveTypeOpenToGender("maternity", emp?.gender) ? 90 : 0;
         } else if (targetSlug === "paternity") {
-          totalEntitlement = emp?.gender?.toLowerCase() === "female" ? 0 : 3;
+          totalEntitlement = isLeaveTypeOpenToGender("paternity", emp?.gender) ? 3 : 0;
         } else if (targetSlug === "unpaid") {
           totalEntitlement = 0;
         }

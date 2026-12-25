@@ -5,7 +5,7 @@ import {
   type LeaveTypeSetting,
   getLeaveTypeSlug,
   getStoredLeaveTypes,
-  isContractTypeExcluded,
+  isLeaveTypeOpenToGender,
 } from "../../services/leaveSettingsService";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
@@ -37,8 +37,6 @@ interface LeaveFormDatesSectionProps {
   handleSelectSpecialCategory?: (catId: string) => void;
   handleSelectMaternityCategory?: (catId: string) => void;
   handleApply90DaysMaternity?: () => void;
-  /** Probation/internship employees cannot request annual leave. */
-  annualNotEligible?: boolean;
 }
 
 export function LeaveFormDatesSection({
@@ -55,48 +53,26 @@ export function LeaveFormDatesSection({
   selectedEmployee,
   handleSelectSpecialCategory,
   handleSelectMaternityCategory,
-  annualNotEligible = false,
 }: Readonly<LeaveFormDatesSectionProps>) {
   const $ui = useAppUiText();
-  // Dynamic active leave types list from Settings filtered by Cambodia Labour Law & employee eligibility
   const activeLeaveTypes = useMemo(() => {
     const list = propLeaveTypes && propLeaveTypes.length > 0 ? propLeaveTypes : getStoredLeaveTypes();
     const active = list.filter((t) => t.is_active);
     const available = active.length > 0 ? active : list;
 
     if (!selectedEmployee) return available;
-    const empGender = selectedEmployee.gender?.toLowerCase() || "";
-
-    return available.filter((t) => {
-      const slug = getLeaveTypeSlug(t);
-      // Cambodia Labour Law Art. 182: Maternity leave strictly for female workers
-      if (slug === "maternity" || t.eligible_for === "female") {
-        if (empGender === "male") return false;
-      }
-      // Paternity leave strictly for male workers
-      if (slug === "paternity" || t.eligible_for === "male") {
-        if (empGender === "female") return false;
-      }
-      return true;
-    });
+    return available.filter((t) => isLeaveTypeOpenToGender(getLeaveTypeSlug(t), selectedEmployee.gender, available));
   }, [propLeaveTypes, selectedEmployee]);
 
   // Clear a previously selected leave type if it is no longer allowed for this employee.
   // Never auto-select a type: the field stays on its placeholder until the user chooses one.
   useEffect(() => {
     if (!formData.leave_type || activeLeaveTypes.length === 0) return;
-    const isValid = activeLeaveTypes.some((t) => {
-      const slug = getLeaveTypeSlug(t);
-      if (slug === formData.leave_type && slug === "annual" && annualNotEligible) return false;
-      return (
-        slug === formData.leave_type &&
-        !isContractTypeExcluded(t.excluded_contract_types, selectedEmployee)
-      );
-    });
+    const isValid = activeLeaveTypes.some((t) => getLeaveTypeSlug(t) === formData.leave_type);
     if (!isValid) {
       setFormData((prev) => ({ ...prev, leave_type: "", category_law: "" }));
     }
-  }, [activeLeaveTypes, annualNotEligible, formData.leave_type, selectedEmployee, setFormData]);
+  }, [activeLeaveTypes, formData.leave_type, setFormData]);
 
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newType = e.target.value;
@@ -132,12 +108,9 @@ export function LeaveFormDatesSection({
                 const slug = getLeaveTypeSlug(type);
                 const display = getLeaveTypeDisplay(slug);
                 const label = stripKhmerParenthetical(type.name || "") || display.fullName;
-                const excluded =
-                  isContractTypeExcluded(type.excluded_contract_types, selectedEmployee) ||
-                  (slug === "annual" && annualNotEligible);
                 return (
-                  <option key={type.id || type.code} value={slug} disabled={excluded}>
-                    {excluded ? `${$ui(label)} (${$ui("Not allowed")})` : $ui(label)}
+                  <option key={type.id || type.code} value={slug}>
+                    {$ui(label)}
                   </option>
                 );
               })}

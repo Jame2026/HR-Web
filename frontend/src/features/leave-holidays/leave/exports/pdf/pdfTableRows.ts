@@ -1,14 +1,15 @@
 import type { LeaveRequest } from "../../types";
 import { formatBiometricId } from "@/lib/biometricUtils";
 import {
-  getLeaveTypeDisplay,
   formatDMY,
   formatDateTime,
   getLeaveEmployeeName,
   getLeaveEmployeeInitials,
   extractReasonAndRemark,
 } from "../../utils/leaveDisplayUtils";
+import { getConfiguredLeaveType } from "../../utils/leaveTypeResolver";
 import { PDF_ICONS } from "./pdfIcons";
+import { escapeHtml } from "@/lib/printWindow";
 
 /**
  * Generates HTML table rows for the PDF report.
@@ -17,7 +18,7 @@ import { PDF_ICONS } from "./pdfIcons";
 export function buildLeavePdfTableRows(requests: LeaveRequest[]): string {
   return requests
     .map((r, idx) => {
-      const typeInfo = getLeaveTypeDisplay(r.leave_type);
+      const typeInfo = getConfiguredLeaveType(r.leave_type);
       const isHalfDay = r.days < 1 || (r.reason && r.reason.toLowerCase().includes("half day"));
       const empName = getLeaveEmployeeName(r.employees);
       const initials = getLeaveEmployeeInitials(r.employees);
@@ -48,7 +49,7 @@ export function buildLeavePdfTableRows(requests: LeaveRequest[]): string {
         <td class="col-no">${idx + 1}</td>
 
         <td class="col-type">
-          <div class="leave-fullname">${typeInfo.fullName}</div>
+          <div class="leave-fullname">${escapeHtml(typeInfo.name)}</div>
           <div class="type-badges">
             <span class="badge-daily">Daily</span>
             <span class="badge-daytype">${isHalfDay ? "Half Day" : "Full Day"}</span>
@@ -89,7 +90,7 @@ export function buildLeavePdfTableRows(requests: LeaveRequest[]): string {
                 ? `<span class="badge-duration">12:00 PM - 5:00 PM : 0.5 Day</span>`
                 : ""
             }
-            <span class="badge-deduction">${typeInfo.code} : - ${r.days} Days</span>
+            <span class="badge-deduction">${escapeHtml(typeInfo.code)} : - ${r.days} Days</span>
           </div>
         </td>
 

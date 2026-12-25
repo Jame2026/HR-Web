@@ -18,6 +18,7 @@ export type ApprovalSettings = {
 };
 export type ReviewApprovalStep = { number: number; mode: ApprovalStep["mode"]; reviewers: string[]; groups?: string[][] };
 export type ApprovalPreviewData = Pick<ApprovalReview, "name" | "stages"> & {
+  reviewerProfiles?: ApprovalReview["reviewerProfiles"];
   reviewerRows?: { number: number; mode: ApprovalStep["mode"]; type: ReviewerType; title?: string; people: { name: string; position?: string | null }[] }[];
 };
 export type DisplayApprovalStep = { step: number; stageNumber: number; mode: ApprovalStep["mode"]; reviewers: string[] };

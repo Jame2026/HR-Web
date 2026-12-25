@@ -6,10 +6,6 @@ interface LeaveFormTypeBalancesProps {
   currentStats: LeaveTypeBalanceStats;
   /** Leave type name, used for the card heading (e.g. "Annual Leave Summary"). */
   leaveTypeLabel?: string;
-  /** True when the employee is on probation or an internship contract. */
-  notEligible?: boolean;
-  /** Employee work status key so the banner distinguishes internship from probation. */
-  workStatusKey?: "probation" | "intern" | "employed";
 }
 
 const BALANCE_CARDS = [
@@ -39,8 +35,6 @@ const BALANCE_CARDS = [
 export function LeaveFormTypeBalances({
   currentStats,
   leaveTypeLabel,
-  notEligible,
-  workStatusKey,
 }: LeaveFormTypeBalancesProps) {
   const $ui = useAppUiText();
   const stats = currentStats || { balance: 0, used: 0, available: 0 };
@@ -64,11 +58,7 @@ export function LeaveFormTypeBalances({
       aria-label={$ui("Leave Summary")}
       className="hidden rounded-2xl border border-border bg-card p-3.5 shadow-sm sm:block sm:p-5 dark:border-white/10 dark:bg-slate-900/60"
     >
-      <div className="flex items-center gap-3 sm:gap-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-[#e1ecfe] text-[#1a73e8] sm:size-12 dark:bg-blue-500/15 dark:text-blue-400">
-          <i className="ri-calendar-2-line text-xl" />
-        </span>
-        <span className="h-8 w-px shrink-0 bg-slate-200 sm:h-9 dark:bg-white/15" />
+      <div className="flex items-center">
         <h3 className="min-w-0 text-sm font-bold leading-snug text-foreground sm:text-[15px] dark:text-slate-100">
           {typeHeading ? $ui(typeHeading) : $ui("Leave")}{" "}
           <span className="font-bold text-foreground dark:text-foreground">{$ui("Summary")}</span>
@@ -107,16 +97,6 @@ export function LeaveFormTypeBalances({
           </div>
         ))}
       </div>
-
-      {notEligible && (
-        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-          {$ui(
-            workStatusKey === "intern"
-              ? "Annual leave is not available during internship."
-              : "Annual leave becomes available after your probation period ends."
-          )}
-        </p>
-      )}
     </section>
   );
 }

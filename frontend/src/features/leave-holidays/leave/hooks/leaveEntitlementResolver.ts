@@ -1,6 +1,7 @@
 import type { Employee, LeaveTypePolicy } from "../types";
 import {
   getLeaveTypeSlug,
+  isLeaveTypeOpenToGender,
   resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
   type LeaveTypePolicyConfig,
@@ -109,8 +110,7 @@ export function resolveEmployeeEntitlement({
     return applyMonthlyBalanceLimit(resolved, cfg, currentYear);
   }
 
-  if (slug === "maternity" && emp?.gender?.toLowerCase() === "male") return 0;
-  if (slug === "paternity" && emp?.gender?.toLowerCase() === "female") return 0;
+  if (!isLeaveTypeOpenToGender(slug, emp?.gender)) return 0;
   if (slug === "unpaid" || policy?.is_unpaid) return slug === "unpaid" ? 0 : null;
   if (band) return bandBalance(band, cfg, currentYear);
   if (slug === "compensatory") return policy?.default_days != null ? policy.default_days : 0;

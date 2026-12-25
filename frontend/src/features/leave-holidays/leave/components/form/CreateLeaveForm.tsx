@@ -11,6 +11,9 @@ import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
+import { getLeaveBlockReason } from "./leaveFormHelpers";
+import { toast } from "@/components/Toast";
+import { useUiText } from "@/hooks/useUiText";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import type { LeaveBalance } from "../../utils/leaveBalance";
 
@@ -61,6 +64,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     leaveTypes,
   } = props;
 
+  const $ui = useUiText();
   const formScrollRef = useRef<HTMLFormElement>(null);
 
   const state = useCreateLeaveFormState({
@@ -97,7 +101,15 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
     selectedEmpId && selectedType ? getLeaveBalance(selectedEmpId, balanceYear, selectedType) : null;
   const typeLabel =
     stripKhmerParenthetical(state.activeTypeCfg.label || "") || getLeaveTypeDisplay(selectedType).fullName;
-  const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
+  const handleFormSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    const blockReason = getLeaveBlockReason(selectedType, state.activeTypeCfg.excludedContractTypes, state.selectedEmployee, annualBalance);
+    if (blockReason) {
+      event.preventDefault();
+      toast.error($ui(blockReason, { value0: $ui(typeLabel) }));
+      return;
+    }
+    await onSubmit(event);
+  };
   const typeStats: LeaveTypeBalanceStats = {
     balance: typeBalance?.entitlement ?? 0,
     used: typeBalance?.used ?? 0,
@@ -108,7 +120,7 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
   return (
     <LeaveFormShell
       onBack={onBack}
-      onSubmit={onSubmit}
+      onSubmit={handleFormSubmit}
       isSuperAdmin={isSuperAdmin}
       formMode={formMode}
       isEmbedded={isEmbedded}
@@ -118,27 +130,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
       hideMobileDrawerTab
     >
       <div className="create-leave-page-content space-y-3">
-        {typeBalance && (
-          <>
-            <LeaveFormBalanceSummary
-              hasEmployee
-              typeLabel={typeLabel}
-              year={balanceYear}
-              entitlement={toDayCount(typeBalance.entitlement)}
-              used={toDayCount(typeBalance.used)}
-              available={toDayCount(typeBalance.available)}
-              notEligible={!typeBalance.eligible}
-              notEligibleMessage={typeBalance.reason}
-            />
-            <LeaveFormTypeBalances
-              currentStats={typeStats}
-              leaveTypeLabel={typeLabel}
-              notEligible={!typeBalance.eligible}
-              workStatusKey={typeBalance.workStatus.key}
-            />
-          </>
-        )}
-
         <div className="create-leave-sections space-y-3">
           <LeaveFormEmployeeSection
             selectedEmployee={state.selectedEmployee}
@@ -156,6 +147,23 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             headOfDepartmentName={state.headOfDepartmentName}
           />
 
+          {typeBalance && (
+            <>
+              <LeaveFormBalanceSummary
+                hasEmployee
+                typeLabel={typeLabel}
+                year={balanceYear}
+                entitlement={toDayCount(typeBalance.entitlement)}
+                used={toDayCount(typeBalance.used)}
+                available={toDayCount(typeBalance.available)}
+              />
+              <LeaveFormTypeBalances
+                currentStats={typeStats}
+                leaveTypeLabel={typeLabel}
+              />
+            </>
+          )}
+
           <LeaveFormDatesSection
             formData={formData}
             setFormData={setFormData}
@@ -171,7 +179,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             handleSelectSpecialCategory={state.handleSelectSpecialCategory}
             handleSelectMaternityCategory={state.handleSelectMaternityCategory}
             handleApply90DaysMaternity={state.handleApply90DaysMaternity}
-            annualNotEligible={annualNotEligible}
           />
 
           <LeaveFlowApproversSection

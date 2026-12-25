@@ -535,6 +535,20 @@ export function getStoredLeaveTypes(): LeaveTypeSetting[] {
   return cachedLeaveSettings?.data || DEFAULT_LEAVE_TYPES;
 }
 
+const DEFAULT_ELIGIBILITY: Record<string, LeaveEligibility> = { maternity: "female", paternity: "male" };
+
+export function isLeaveTypeOpenToGender(
+  leaveType: string,
+  gender: string | null | undefined,
+  types: LeaveTypeSetting[] = getStoredLeaveTypes()
+): boolean {
+  const slug = getLeaveTypeSlug(leaveType);
+  const eligibleFor = types.find((type) => getLeaveTypeSlug(type) === slug)?.eligible_for ?? DEFAULT_ELIGIBILITY[slug] ?? "both";
+  const normalized = gender?.trim().toLowerCase();
+  if (eligibleFor === "both" || (normalized !== "male" && normalized !== "female")) return true;
+  return normalized === eligibleFor;
+}
+
 let cachedLeaveSettings: { data: LeaveTypeSetting[]; timestamp: number } | null = null;
 let inflightLeaveSettings: Promise<LeaveTypeSetting[]> | null = null;
 

@@ -26,7 +26,7 @@ interface LeaveEntitlementRulesTabContentProps {
 export const LeaveEntitlementRulesTabContent: React.FC<LeaveEntitlementRulesTabContentProps> = ({
   canModify = true,
   employees = [],
-  availableLeaveCodes = ["AL", "SL", "SP", "ML", "CL", "UP", "PL"],
+  availableLeaveCodes = ["AL", "SL", "SP", "ML", "CL", "UL", "PL"],
 }) => {
   const $ui = useAppUiText();
   const [rules, setRules] = useState<LeaveEntitlementRule[]>([]);

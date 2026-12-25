@@ -14,7 +14,7 @@
     "start": "node dist/server.js",
     "test:e2e:recruitment": "tsx scripts/test-recruitment-e2e.ts",
     "test:e2e:lifecycle": "tsx scripts/test-lifecycle-e2e.ts",
-    "test:leave": "tsx --test modules/leave/tests/annual-leave-prorate.test.ts modules/leave/tests/leave-entitlement-rule-band.test.ts",
+    "test:leave": "tsx --test modules/leave/tests/annual-leave-prorate.test.ts modules/leave/tests/leave-entitlement-rule-band.test.ts modules/leave/tests/leave-delete-reason.test.ts",
     "test:auth": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand",
     "test:auth:e2e": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.e2e.config.cjs --runInBand",
     "test:employees": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.employees.config.cjs --runInBand",

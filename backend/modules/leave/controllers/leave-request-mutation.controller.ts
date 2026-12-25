@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canActForEmployee, isOwnLeave, leaveScope, type LeaveScope, type LeaveTarget } from '../policies/leave-scope.js';
-import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
+import { assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { leaveRequestMutationService, LeaveRequestMutationService, type LeaveMutationRow } from '../services/leave-request-mutation.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -16,6 +16,9 @@ const createSchema = z.object({
   start_minute: z.number().int().min(0).max(1439).optional(), end_minute: z.number().int().min(0).max(1439).optional(),
 }).strict().refine((value) => value.start_date <= value.end_date, { message: 'start_date must not be after end_date', path: ['end_date'] });
 const idsSchema = z.object({ ids: z.array(uuid).min(1).max(500) }).strict();
+const deleteReason = z.string().trim().min(1).max(2000);
+const deleteSchema = z.object({ reason: deleteReason }).strict();
+const bulkDeleteSchema = idsSchema.extend({ reason: deleteReason });
 const calculateSchema = z.object({
   employee_id: uuid, start_date: z.iso.date(), end_date: z.iso.date(), period: z.enum(['daily', 'hourly', 'half']),
   start_minute: z.number().int().min(0).max(1439).optional(), end_minute: z.number().int().min(0).max(1439).optional(),
@@ -87,7 +90,6 @@ export class LeaveRequestMutationController {
       if (input.period && !isAnnual) throw new ValidationError('Leave periods are supported for annual leave only');
       const [fingerprint, calculated] = await preparing;
       const requestDays = calculated?.days ?? inclusiveCalendarDays(input.start_date, input.end_date);
-      assertAdvanceNotice(leaveType, { ownRequest: isOwnLeave(scope, target.id), startDate: input.start_date, days: requestDays });
       const row = await this.service.create({
         employeeId: target.id, leaveType: input.leave_type, startDate: input.start_date, endDate: input.end_date,
         days: requestDays, reason: cleanLeaveReason(input.reason), status: input.status,
@@ -109,15 +111,14 @@ export class LeaveRequestMutationController {
 
   bulkDelete = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const parsed = idsSchema.safeParse(req.body);
-      if (!parsed.success) throw new ValidationError('Invalid leave request IDs', z.flattenError(parsed.error));
+      const parsed = bulkDeleteSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Leave request IDs and a delete reason (up to 2000 characters) are required', z.flattenError(parsed.error));
       const ids = [...new Set(parsed.data.ids)];
       const [access, scope, leaves, actorName] = await Promise.all([
         getModuleAccess(req, 'leave'), leaveScope(req), this.service.loadLeaves(ids), this.service.actorName(req),
       ]);
       for (const leave of leaves) assertCanDelete(access, scope, leave);
-      const { count } = await this.service.bulkDelete(ids, actorName);
-      void this.service.audit(req, 'deleted', null, `Bulk deleted ${count} leave requests`, access.branchId, actorName);
+      const { count } = await this.service.deleteWithReason(leaves, parsed.data.reason, { name: actorName, role: req.user?.role || 'Staff' });
       invalidate();
       return res.json({ success: true, data: { count } });
     } catch (error) { next(error); }
@@ -177,6 +178,8 @@ export class LeaveRequestMutationController {
   delete = async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!uuid.safeParse((req.params.id as string)).success) throw new ValidationError('Invalid leave request ID');
+      const body = deleteSchema.safeParse(req.body ?? {});
+      if (!body.success) throw new ValidationError('A delete reason is required (up to 2000 characters)', z.flattenError(body.error));
       const [[leave], access, scope, actorName] = await Promise.all([
         this.service.loadLeaves([(req.params.id as string)]),
         getModuleAccess(req, 'leave'),
@@ -184,8 +187,7 @@ export class LeaveRequestMutationController {
         this.service.actorName(req),
       ]);
       assertCanDelete(access, scope, leave);
-      await this.service.delete(leave.id, actorName);
-      void this.service.audit(req, 'deleted', leave.id, 'Deleted leave request', leave.branchId, actorName);
+      await this.service.deleteWithReason([leave], body.data.reason, { name: actorName, role: req.user?.role || 'Staff' });
       invalidate();
       return res.json({ success: true, data: { id: leave.id } });
     } catch (error) { next(error); }

@@ -59,9 +59,11 @@ export const createLeaveRequest = (input: CreateLeaveInput) => postWithTimeout<L
 export const cancelLeaveRequest = (id: string, reason: string) =>
   api.post<{ id: string; status: string; reason: string | null }>(`/leaves/${id}/cancel`, { reason });
 
-export const deleteLeaveRequest = (id: string) => api.delete<{ id: string }>(`/leaves/${id}`);
+export const deleteLeaveRequest = (id: string, reason: string) =>
+  api.delete<{ id: string }>(`/leaves/${id}`, { body: JSON.stringify({ reason }) });
 
-export const bulkDeleteLeaveRequests = (ids: string[]) => api.post<{ count: number }>("/leaves/bulk-delete", { ids });
+export const bulkDeleteLeaveRequests = (ids: string[], reason: string) =>
+  api.post<{ count: number }>("/leaves/bulk-delete", { ids, reason });
 
 export const bulkApproveLeaveRequests = (ids: string[]) => api.post<{ count: number }>("/leaves/bulk-approve", { ids });
 

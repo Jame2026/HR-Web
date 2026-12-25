@@ -1,5 +1,24 @@
 import type { Employee } from "../../types";
 import { getLeaveEmployeeName } from "../../utils/leaveDisplayUtils";
+import type { LeaveBalance } from "../../utils/leaveBalance";
+import { getLeaveTypeSlug, isContractTypeExcluded } from "../../services/leaveSettingsService";
+
+export function getLeaveBlockReason(
+  leaveType: string,
+  excludedContractTypes: readonly string[] | null | undefined,
+  employee: Employee | null | undefined,
+  annualBalance: LeaveBalance | null
+): string | null {
+  if (!leaveType) return null;
+  if (getLeaveTypeSlug(leaveType) === "annual" && annualBalance && !annualBalance.eligible) {
+    return annualBalance.workStatus.key === "intern"
+      ? "Annual leave is not available during internship."
+      : "Annual leave becomes available after your probation period ends.";
+  }
+  return isContractTypeExcluded(excludedContractTypes, employee)
+    ? "{{value0}} is not available for this employee's contract type or level."
+    : null;
+}
 
 export function findLineManager(
   employees: Employee[],

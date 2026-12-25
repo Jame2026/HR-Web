@@ -69,15 +69,14 @@ export class LeaveRequestMutationService {
   }) {
     const start = new Date(`${startDate}T00:00:00.000Z`);
     const end = new Date(`${endDate}T00:00:00.000Z`);
-    const effectiveDays = period ? days : Math.max(1, Math.round(days));
     const assertAllowed = (db: LeaveDb) => runInOrder([
       assertLeaveYearOpen(db, employeeId, [start, end]),
       assertNoOverlap(db, employeeId, start, end),
-      assertLeaveBalanceAllowed(db, { employeeId, leaveTypeInput: leaveType, startDate, endDate, days: effectiveDays }),
+      assertLeaveBalanceAllowed(db, { employeeId, leaveTypeInput: leaveType, startDate, endDate, days }),
     ]);
     const checkedFingerprint = fingerprint ?? await readLeaveFingerprint(prisma, employeeId);
     const preparing = status === 'pending'
-      ? prepareLeaveFlowApproval(prisma, { employeeId, branchId: approval.branchId, creatorUserId: approval.creatorUserId, days: effectiveDays })
+      ? prepareLeaveFlowApproval(prisma, { employeeId, branchId: approval.branchId, creatorUserId: approval.creatorUserId, days })
       : Promise.resolve(null);
     await runInOrder([assertAllowed(prisma), preparing]);
     const prepared = await preparing;
@@ -88,16 +87,13 @@ export class LeaveRequestMutationService {
       const created = await tx.leave_requests.create({ data: {
         employee_id: employeeId, leave_type: leaveType,
         start_date: start, end_date: end,
-        days: effectiveDays, reason, status,
+        days, reason, status,
         ...period,
       } as any });
       if (prepared) await startLeaveFlowApproval(tx, prepared, created);
       else await notifyRequestCc(tx, 'leave', created.id, approval.branchId, status, approval.creatorUserId ? [approval.creatorUserId] : []);
       return created;
     }, { maxWait: 10_000, timeout: 15_000 });
-  }
-  bulkDelete(ids: string[], deletedBy: string) {
-    return prisma.leave_requests.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
   }
   async recordApprovalEvent(leaveId: string, actorEmployeeId: string, stepId: string, note: string) {
     try {
@@ -137,8 +133,22 @@ export class LeaveRequestMutationService {
       return updated;
     });
   }
-  delete(id: string, deletedBy: string) {
-    return prisma.leave_requests.update({ where: { id }, data: { deleted_at: new Date(), deleted_by: deletedBy } });
+  deleteWithReason(leaves: LeaveMutationRow[], reason: string, actor: { name: string; role: string }) {
+    return prisma.$transaction(async (tx) => {
+      const deleted = await tx.leave_requests.updateMany({
+        where: { OR: leaves.map(({ id, status }) => ({ id, status })), deleted_at: null },
+        data: { deleted_at: new Date(), deleted_by: actor.name },
+      });
+      if (deleted.count !== leaves.length) throw new ConflictError('Some requests were changed by someone else; reload and try again');
+      await tx.audit_logs.createMany({
+        data: leaves.map((leave) => ({
+          module: 'leave', action: 'deleted', entity_type: 'leave_request', entity_id: leave.id, branch_id: leave.branchId,
+          actor_name: actor.name, actor_role: actor.role, description: `Deleted leave request: ${reason}`,
+          metadata: { reason, status: leave.status, employee_id: leave.employee_id },
+        })),
+      });
+      return deleted;
+    }, { maxWait: 10_000, timeout: 15_000 });
   }
 }
 

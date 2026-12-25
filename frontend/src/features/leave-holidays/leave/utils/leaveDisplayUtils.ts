@@ -62,7 +62,10 @@ export function getLeaveTypeDisplay(leaveType = ""): {
 } {
   const norm = leaveType.toLowerCase().trim();
   if (norm.includes("unpaid") || norm === "ul") {
-    return { fullName: "Unpaid Leave", code: "UP", periodType: "Daily" };
+    return { fullName: "Unpaid Leave", code: "UL", periodType: "Daily" };
+  }
+  if (norm.includes("compensat") || norm === "cl") {
+    return { fullName: "Compensatory Leave", code: "CL", periodType: "Daily" };
   }
   if (norm.includes("annual") || norm === "al") {
     return { fullName: "Annual Leave", code: "AL", periodType: "Daily" };

@@ -8,16 +8,15 @@ export function canUserViewApproval(instance: approval_instances, userId: string
   return instance.participant_user_ids.includes(userId) || instance.requester_user_ids.includes(userId);
 }
 
-export async function loadReviewerProfiles(db: Tx, instance: approval_instances) {
-  const { snapshot } = readApprovalState(instance);
-  const people = snapshot.stages.flatMap(stage => stage.groups.flat());
+async function selectReviewerProfiles(db: Tx, stages: FlowSnapshot['stages']) {
+  const people = stages.flatMap(stage => stage.groups.flat());
   const ids = [...new Set(people.map(person => person.employeeId))];
   const employees = await db.employees.findMany({
     where: { id: { in: ids }, deleted_at: null },
     select: { id: true, avatar_url: true, position: true, division: true, department: true },
   });
   const profiles = new Map(employees.map(employee => [employee.id, employee]));
-  return snapshot.stages.flatMap(stage => {
+  return stages.flatMap(stage => {
     const reviewers = new Map(stage.groups.flat().map(person => [person.employeeId, person]));
     return [...reviewers.values()].map(person => {
       const profile = profiles.get(person.employeeId);
@@ -27,6 +26,15 @@ export async function loadReviewerProfiles(db: Tx, instance: approval_instances)
       };
     });
   });
+}
+
+export async function loadReviewerProfiles(db: Tx, instance: approval_instances) {
+  const { snapshot } = readApprovalState(instance);
+  return selectReviewerProfiles(db, snapshot.stages);
+}
+
+export function loadPreviewReviewerProfiles(db: Tx, snapshot: FlowSnapshot) {
+  return selectReviewerProfiles(db, snapshot.stages);
 }
 
 function serializeSnapshotStages(stages: FlowSnapshot['stages']) {

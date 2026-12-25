@@ -7,7 +7,7 @@ import { calculateScheduledAnnualLeave } from './annual-leave-schedule.js';
 import { attachApprovers, attachRecorders } from './leave-approver-lookup.js';
 import { decodeLeaveText } from './leave-text.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
-import { assertAdvanceNotice, assertLeaveTypeAllowed, cleanLeaveReason, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
+import { assertLeaveTypeAllowed, cleanLeaveReason, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 import { prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
 import { loadApprovalListFields } from '../../approval-flows/services/approval-list-fields.js';
@@ -44,7 +44,6 @@ export class LeaveService {
     if (dto.period && !isAnnual) throw new AppError('Leave periods are supported for annual leave only', 400);
     const period = isAnnual ? dto.period ?? 'daily' : undefined;
     const scheduledDays = followsWorkSchedule(type.code) && followsWorkSchedule(type.name) ? (await calculateScheduledAnnualLeave({ employee_id: employeeId, start_date: dto.startDate.slice(0, 10), end_date: dto.endDate.slice(0, 10), period: period ?? 'daily', start_minute: dto.start_minute, end_minute: dto.end_minute })).days : undefined;
-    assertAdvanceNotice(type, { ownRequest: true, startDate: dto.startDate, days: scheduledDays ?? inclusiveCalendarDays(dto.startDate, dto.endDate) });
 
     return this.uow.execute(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.employees WHERE id = ${employeeId}::uuid FOR UPDATE`;

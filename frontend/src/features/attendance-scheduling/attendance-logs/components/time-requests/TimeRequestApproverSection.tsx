@@ -1,5 +1,6 @@
 import { useUiText } from "@/hooks/useUiText";
 import { ApprovalPreviewViews } from "@/features/system-admin-audit/approval-flows/ApprovalPreview";
+import type { ApprovalProgress } from "@/features/system-admin-audit/approval-flows/types";
 import type { Employee } from "../../types";
 import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 
@@ -7,14 +8,25 @@ import { getAttendanceEmployeeName } from "../../utils/employeeNameUtils";
 export function TimeRequestApproverSection({ loading, approver }: { loading: boolean; approver: Employee | null }) {
   const $ui = useUiText();
   const name = approver ? getAttendanceEmployeeName(approver) : "";
-  if (!loading && approver) return <ApprovalPreviewViews steps={[{
-    id: approver.id,
-    flowTitle: $ui("Approved by"),
-    flowType: $ui("Approver"),
-    description: name,
-    avatarUrl: approver.avatar_url,
-    position: approver.position || approver.role,
-  }]} />;
+  if (!loading && approver) {
+    const review: ApprovalProgress = {
+      name: "",
+      status: "pending",
+      currentStep: 1,
+      openSteps: [1],
+      stages: [{ number: 1, mode: "AND", reviewers: [name], groups: [[name]] }],
+      decisions: [],
+      reviewerProfiles: [{
+        step: 1,
+        name,
+        avatar_url: approver.avatar_url,
+        position: approver.position || approver.role,
+        division: approver.division,
+        department: approver.department,
+      }],
+    };
+    return <ApprovalPreviewViews review={review} />;
+  }
 
   return (
     <section aria-label={$ui("Approvers Info")} className="space-y-4">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchLeaveSettings, type LeaveTypeSetting } from "../services/leaveSettingsService";
-import { invalidateLeaveTypeOptions, seedLeaveTypes, type LeaveTypeOption } from "../utils/leaveTypeResolver";
+import { invalidateLeaveTypeOptions, seedLeaveTypes, toLeaveTypeOptions, type LeaveTypeOption } from "../utils/leaveTypeResolver";
 
 /**
  * Sourced from the leave settings endpoint the Leave page already calls, so saving a
@@ -15,13 +15,7 @@ export function useLeaveTypeOptions(): LeaveTypeOption[] {
 
     const apply = (rows: LeaveTypeSetting[]) => {
       if (cancelled || !rows.length) return;
-      setTypes(rows.map((row) => ({
-        id: row.id,
-        code: row.short_code || row.code,
-        name: row.name,
-        color: row.color || "",
-        isUnpaid: row.is_unpaid,
-      })));
+      setTypes(toLeaveTypeOptions(rows));
     };
 
     fetchLeaveSettings().then(apply).catch(() => { /* keep the seed palette */ });

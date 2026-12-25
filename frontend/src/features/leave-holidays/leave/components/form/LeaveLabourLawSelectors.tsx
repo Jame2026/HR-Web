@@ -6,7 +6,6 @@ import {
   MATERNITY_LEAVE_LABOUR_LAW_CATEGORIES,
 } from "../../constants";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
-import { isContractTypeExcluded } from "../../services/leaveSettingsService";
 
 const selectClassName =
   "h-[36px] w-full cursor-pointer appearance-none rounded-[6px] border border-slate-200 bg-white pr-8 text-sm text-foreground focus:border-[#0284c7] focus:outline-none focus:ring-1 focus:ring-[#0284c7] dark:border-border dark:bg-background";
@@ -16,7 +15,6 @@ interface LeaveLabourLawSelectorsProps {
   setFormData: React.Dispatch<React.SetStateAction<LeaveFormData>>;
   activeTypeCfg?: {
     eligibleFor?: string;
-    excludedContractTypes?: string[];
   };
   selectedEmployee?: Employee | null;
   handleSelectSpecialCategory?: (catId: string) => void;
@@ -46,11 +44,6 @@ export function LeaveLabourLawSelectors({
   // but the options are keyed by id, so match on either to keep the selection visible.
   const selectedSpecialId = SPECIAL_LEAVE_LABOUR_LAW_CATEGORIES
     .find((cat) => cat.id === formData.category_law || cat.name === formData.category_law)?.id ?? "";
-
-  const isContractExcluded = React.useMemo(
-    () => isContractTypeExcluded(activeTypeCfg?.excludedContractTypes, selectedEmployee),
-    [activeTypeCfg?.excludedContractTypes, selectedEmployee]
-  );
 
   return (
     <>
@@ -110,16 +103,10 @@ export function LeaveLabourLawSelectors({
         </FieldRow>
       )}
 
-      {(isGenderRestricted || isContractExcluded) && (
+      {isGenderRestricted && (
         <FieldRow label="">
           <div className="max-w-md">
-            {isGenderRestricted && (
-              <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">{$ui("Notice: Designated for")}{activeTypeCfg?.eligibleFor}{$ui("employees.")}</div>
-            )}
-            {isContractExcluded && (
-              <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">{$ui("Notice: Not entitled under \"")}{selectedEmployee?.contract_type}&quot;.
-              </div>
-            )}
+            <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-amber-800 dark:text-amber-300 text-[11px]">{$ui("Notice: Designated for")}{activeTypeCfg?.eligibleFor}{$ui("employees.")}</div>
           </div>
         </FieldRow>
       )}

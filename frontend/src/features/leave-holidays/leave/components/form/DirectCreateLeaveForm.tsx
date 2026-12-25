@@ -8,6 +8,9 @@ import { LeaveFormActions } from "./LeaveFormActions";
 import { LeaveFormShell } from "./LeaveFormShell";
 import { LeaveFormBalanceSummary } from "./LeaveFormBalanceSummary";
 import { LeaveFormTypeBalances } from "./LeaveFormTypeBalances";
+import { getLeaveBlockReason } from "./leaveFormHelpers";
+import { toast } from "@/components/Toast";
+import { useUiText } from "@/hooks/useUiText";
 import { LeaveFormMobileActions } from "./LeaveFormMobileActions";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
 import type { LeaveBalance } from "../../utils/leaveBalance";
@@ -97,6 +100,7 @@ export function DirectCreateLeaveForm({
   submitting,
   handleExportSlip,
 }: Readonly<DirectCreateLeaveFormProps>) {
+  const $ui = useUiText();
   const balanceYear = new Date(formData.start_date || Date.now()).getFullYear();
   const annualBalance = selectedEmployee ? getLeaveBalance(selectedEmployee.id, balanceYear) : null;
   const selectedType = formData.leave_type;
@@ -104,7 +108,15 @@ export function DirectCreateLeaveForm({
     selectedEmployee && selectedType ? getLeaveBalance(selectedEmployee.id, balanceYear, selectedType) : null;
   const typeLabel =
     stripKhmerParenthetical(activeTypeCfg.label || "") || getLeaveTypeDisplay(selectedType).fullName;
-  const annualNotEligible = Boolean(annualBalance && !annualBalance.eligible);
+  const handleFormSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    const blockReason = getLeaveBlockReason(selectedType, activeTypeCfg.excludedContractTypes, selectedEmployee, annualBalance);
+    if (blockReason) {
+      event.preventDefault();
+      toast.error($ui(blockReason, { value0: $ui(typeLabel) }));
+      return;
+    }
+    await onSubmit(event);
+  };
   const typeStats: LeaveTypeBalanceStats = {
     balance: typeBalance?.entitlement ?? 0,
     used: typeBalance?.used ?? 0,
@@ -120,7 +132,7 @@ export function DirectCreateLeaveForm({
   return (
     <LeaveFormShell
       onBack={onBack}
-      onSubmit={onSubmit}
+      onSubmit={handleFormSubmit}
       isSuperAdmin={isSuperAdmin}
       formMode={formMode}
       isEmbedded={isEmbedded}
@@ -129,27 +141,6 @@ export function DirectCreateLeaveForm({
       hideMobileDrawerTab
     >
       <div className="create-leave-page-content space-y-3">
-        {typeBalance && (
-          <>
-            <LeaveFormBalanceSummary
-              hasEmployee
-              typeLabel={typeLabel}
-              year={balanceYear}
-              entitlement={toDayCount(typeBalance.entitlement)}
-              used={toDayCount(typeBalance.used)}
-              available={toDayCount(typeBalance.available)}
-              notEligible={!typeBalance.eligible}
-              notEligibleMessage={typeBalance.reason}
-            />
-            <LeaveFormTypeBalances
-              currentStats={typeStats}
-              leaveTypeLabel={typeLabel}
-              notEligible={!typeBalance.eligible}
-              workStatusKey={typeBalance.workStatus.key}
-            />
-          </>
-        )}
-
         <div className="create-leave-sections space-y-3">
       <LeaveFormEmployeeSection
         selectedEmployee={selectedEmployee}
@@ -167,6 +158,23 @@ export function DirectCreateLeaveForm({
         headOfDepartmentName={headOfDepartmentName}
       />
 
+      {typeBalance && (
+        <>
+          <LeaveFormBalanceSummary
+            hasEmployee
+            typeLabel={typeLabel}
+            year={balanceYear}
+            entitlement={toDayCount(typeBalance.entitlement)}
+            used={toDayCount(typeBalance.used)}
+            available={toDayCount(typeBalance.available)}
+          />
+          <LeaveFormTypeBalances
+            currentStats={typeStats}
+            leaveTypeLabel={typeLabel}
+          />
+        </>
+      )}
+
       <LeaveFormDatesSection
         formData={formData}
         setFormData={setFormData}
@@ -182,7 +190,6 @@ export function DirectCreateLeaveForm({
         handleSelectSpecialCategory={handleSelectSpecialCategory}
         handleSelectMaternityCategory={handleSelectMaternityCategory}
         handleApply90DaysMaternity={handleApply90DaysMaternity}
-        annualNotEligible={annualNotEligible}
       />
 
       <LeaveFormAttachmentSection

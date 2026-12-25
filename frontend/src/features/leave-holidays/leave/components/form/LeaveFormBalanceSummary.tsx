@@ -7,8 +7,6 @@ interface LeaveFormBalanceSummaryProps {
   entitlement: number;
   used: number;
   available: number;
-  notEligible?: boolean;
-  notEligibleMessage?: string | null;
 }
 
 /** Create Leave mobile hero balance card. Ring and summary share one data source. */
@@ -19,8 +17,6 @@ export function LeaveFormBalanceSummary({
   entitlement,
   used,
   available,
-  notEligible = false,
-  notEligibleMessage,
 }: LeaveFormBalanceSummaryProps) {
   return (
     <div className="md:hidden">
@@ -31,8 +27,6 @@ export function LeaveFormBalanceSummary({
         used={hasEmployee ? used : 0}
         available={hasEmployee ? available : 0}
         empty={!hasEmployee}
-        notEligible={hasEmployee && notEligible}
-        notEligibleMessage={notEligibleMessage || undefined}
       />
     </div>
   );

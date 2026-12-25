@@ -25,7 +25,7 @@ const AUDIT_MODULE_ALIASES: Record<string, string> = {
 };
 type CallerRole = ModuleRole & { name: string | null };
 /** Audit entity_type used by the module's own delete, when it differs from the table name. */
-const ENTITY_TYPE_ALIASES: Record<string, string> = { missions: 'mission', time_requests: 'time_request' };
+const ENTITY_TYPE_ALIASES: Record<string, string> = { leave_requests: 'leave_request', missions: 'mission', time_requests: 'time_request' };
 type BinId = bigint | string;
 
 export class RecycleBinService {

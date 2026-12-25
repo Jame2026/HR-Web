@@ -86,7 +86,7 @@ export const routes: Route[] = [
     ['post', '/leaves', 'Create a leave request'], ['post', '/leaves/bulk-delete', 'Delete leave requests'], ['post', '/leaves/bulk-approve', 'Approve pending leave requests'],
     ['post', '/leaves/{id}/cancel', 'Cancel a leave request'], ['delete', '/leaves/{id}', 'Delete a leave request'],
     ['post', '/leaves/apply', 'Submit a leave request'], ['post', '/leaves/{id}/approve', 'Legacy approval endpoint (unavailable)'],
-  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Leave', body: method === 'post' })),
+  ].map(([method, path, summary]) => ({ method: method as Method, path, summary, tag: 'Leave', body: method === 'post' || path === '/leaves/{id}' })),
   ...[
     ['get', '/holidays/employee-count', 'Count employees in scope'], ['post', '/holidays/types/defaults', 'Create default holiday types'],
     ['put', '/holidays/types/{id}', 'Update a holiday type'], ['delete', '/holidays/types/{id}', 'Delete a holiday type'],

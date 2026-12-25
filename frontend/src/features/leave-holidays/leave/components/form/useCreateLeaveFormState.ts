@@ -131,7 +131,7 @@ export function useCreateLeaveFormState({
     const fallback = LEAVE_TYPE_CONFIG[formData.leave_type] || LEAVE_TYPE_CONFIG.annual;
     const theme = getLeaveTypeTheme(currentLeaveTypeSetting?.code || formData.leave_type);
     return {
-      code: currentLeaveTypeSetting?.code || fallback.code,
+      code: currentLeaveTypeSetting?.short_code || currentLeaveTypeSetting?.code || fallback.code,
       label: currentLeaveTypeSetting?.name || fallback.label,
       icon: theme.icon,
       bg: theme.bg,
