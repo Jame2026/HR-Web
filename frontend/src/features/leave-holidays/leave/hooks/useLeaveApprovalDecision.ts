@@ -135,11 +135,12 @@ export function useLeaveApprovalDecision(props: UseLeaveApprovalDecisionProps) {
           : await api.get<LeaveDecisionState>(`/leaves/${selectedRequest.id}/decision-state`);
         prefetchedStateRef.current = null;
         const evaluation = state.evaluation;
-        if (evaluation.state === "legacy") {
+        if (evaluation.state === "legacy" && !isSuperAdmin) {
           setToast({ type: "error", message: "This request has a legacy endorsement and must be reconciled before it can be actioned." });
           return;
         }
-        const stepId = evaluation.state === "pending" ? evaluation.eligibleStepIds?.[0] : undefined;
+        const ownStepId = evaluation.state === "pending" ? evaluation.eligibleStepIds?.[0] : undefined;
+        const stepId = ownStepId ?? (isSuperAdmin ? "administrator" : undefined);
         if (!stepId) {
           setToast({ type: "error", message: evaluation.reason || "You do not have permission to act on this stage." });
           return;

@@ -2,14 +2,10 @@ import type { Employee, LeaveTypePolicy } from "../types";
 import {
   getLeaveTypeSlug,
   isLeaveTypeOpenToGender,
-  resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
   type LeaveTypePolicyConfig,
 } from "../services/leaveSettingsService";
-import {
-  isContractAllowedAL,
-  calculateAnnualLeaveFromJoinDate,
-} from "../utils/annualLeaveProrateUtils";
+import { employeeAnnualLeave } from "../utils/employeeAnnualLeave";
 import { pickEntitlementBand } from "../utils/leaveEntitlementRuleBand";
 import type { LeaveEntitlementBand, LeaveEntitlementRule } from "../services/leaveEntitlementRuleService";
 
@@ -87,28 +83,10 @@ export function resolveEmployeeEntitlement({
     employees.find((e) => e.id === employeeId) ||
     (myEmployee?.id === employeeId ? myEmployee : null);
 
-  if (isExcludedByEntitlementContracts(emp, cfg)) return 0;
+  if (slug !== "annual" && isExcludedByEntitlementContracts(emp, cfg)) return 0;
   const band = emp ? pickEntitlementBand(entitlementRules, type, emp, todayIso()) : null;
 
-  if (slug === "annual") {
-    if (
-      emp?.contract_type &&
-      !isContractAllowedAL(emp.contract_type, cfg.excluded_entitlement_contract_types, cfg.eligible_entitlement_contract_types)
-    ) {
-      return 0;
-    }
-
-    const baseDays = band ? band.annual_days : resolveAnnualAllowance(cfg, emp?.annual_leave_days);
-    const dateStr = emp?.start_date || emp?.join_date;
-    let resolved = baseDays;
-    if (dateStr) {
-      const joinDate = new Date(dateStr);
-      if (!isNaN(joinDate.getTime())) {
-        resolved = calculateAnnualLeaveFromJoinDate(joinDate, currentYear, baseDays, cfg);
-      }
-    }
-    return applyMonthlyBalanceLimit(resolved, cfg, currentYear);
-  }
+  if (slug === "annual") return employeeAnnualLeave(emp, currentYear, cfg, band);
 
   if (!isLeaveTypeOpenToGender(slug, emp?.gender)) return 0;
   if (slug === "unpaid" || policy?.is_unpaid) return slug === "unpaid" ? 0 : null;

@@ -1,11 +1,4 @@
-import {
-  calculateAnnualLeaveAccrual,
-  calculateCarryForward,
-  roundDays,
-  toDateOnly,
-  type AnnualLeaveAccrualPolicy,
-  type DateLike,
-} from './annual-leave-carry-forward.js';
+import { toDateOnly, type DateLike } from './annual-leave-carry-forward.js';
 
 type RolloverDate = Exclude<DateLike, undefined>;
 
@@ -30,14 +23,6 @@ export interface YearEndEmployeeFacts {
 
 function yearEndOf(year: number) {
   return `${year}-12-31`;
-}
-
-function endOfMonthOf(value: DateLike): string | null {
-  const parsed = toDateOnly(value);
-  if (!parsed) return null;
-  const [year, month] = parsed.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 }
 
 function isDeleted(facts: YearEndEmployeeFacts) {
@@ -66,55 +51,4 @@ export function carryForwardSkipReason(facts: YearEndEmployeeFacts, year: number
   if (hasExitedOnOrBeforeYearEnd(facts, year)) return 'exited-on-or-before-year-end';
   if (isOnProbationAtYearEnd(facts, year)) return 'still-on-probation';
   return null;
-}
-
-export interface ProbationBackfillInput {
-  fromYear: number;
-  toYear: number;
-  joinDate: DateLike;
-  confirmedAt: DateLike;
-  contractType?: string | null;
-  previousYearUsed: number;
-  policy: AnnualLeaveAccrualPolicy;
-}
-
-export interface ProbationBackfillSplit {
-  previousYearAccrued: number;
-  currentYearAccrued: number;
-  carriedIntoCurrentYear: number;
-  forfeitedPreviousYear: number;
-}
-
-export function splitProbationBackfill(input: ProbationBackfillInput): ProbationBackfillSplit {
-  const previousYearAccrued = calculateAnnualLeaveAccrual({
-    year: input.fromYear,
-    joinDate: input.joinDate,
-    contractType: input.contractType,
-    confirmedAt: input.joinDate,
-    asOf: yearEndOf(input.fromYear),
-    policy: input.policy,
-  }).days;
-
-  const currentYearAccrued = calculateAnnualLeaveAccrual({
-    year: input.toYear,
-    joinDate: input.joinDate,
-    contractType: input.contractType,
-    confirmedAt: input.joinDate,
-    asOf: endOfMonthOf(input.confirmedAt),
-    policy: input.policy,
-  }).days;
-
-  const previousYearCarry = calculateCarryForward({
-    carriedIn: 0,
-    accrued: previousYearAccrued,
-    used: input.previousYearUsed,
-    canCarryForward: true,
-  });
-
-  return {
-    previousYearAccrued: roundDays(previousYearAccrued),
-    currentYearAccrued: roundDays(currentYearAccrued),
-    carriedIntoCurrentYear: previousYearCarry.carried,
-    forfeitedPreviousYear: previousYearCarry.forfeited,
-  };
 }

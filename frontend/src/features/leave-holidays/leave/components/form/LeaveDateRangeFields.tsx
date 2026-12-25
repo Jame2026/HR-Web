@@ -4,6 +4,7 @@ import type { LeaveFormData } from "../../types";
 import { AnnualLeaveScheduleDetails, AnnualLeaveScheduleHeader } from "./AnnualLeaveScheduleFields";
 import { FieldRow } from "@/features/employees-hr/employees/components/change-status/FieldRow";
 import { DatePickerDMY } from "@/components/common/DatePickerDMY";
+import { findLeaveOption, leaveOptionEndDate, type LeaveOption } from "../../utils/leaveOptions";
 import { LeaveInfoRow } from "../detail/LeaveInfoRow";
 
 interface LeaveDateRangeFieldsProps {
@@ -13,6 +14,7 @@ interface LeaveDateRangeFieldsProps {
   requestedDays?: number;
   /** Short leave-type code shown in the mobile deduction pill, e.g. "AL". */
   typeCode?: string;
+  leaveOptions?: LeaveOption[];
 }
 
 const inputClassName =
@@ -25,17 +27,16 @@ export function LeaveDateRangeFields({
   setFormData,
   requestedDays = 0,
   typeCode,
+  leaveOptions = [],
 }: Readonly<LeaveDateRangeFieldsProps>) {
   const $ui = useAppUiText();
   const dayLabel = requestedDays === 1 ? $ui("Day") : $ui("Days");
   const handleStartDateChange = (newStart: string) => {
     setFormData((prev) => {
-      let nextEnd = prev.end_date;
-      if (prev.leave_type === "maternity" && newStart) {
-        const d = new Date(newStart);
-        d.setDate(d.getDate() + 89);
-        nextEnd = d.toISOString().split("T")[0];
-      }
+      const option =
+        findLeaveOption(leaveOptions, prev.category_law) ??
+        (prev.leave_type === "maternity" ? leaveOptions[0] : undefined);
+      let nextEnd = leaveOptionEndDate(newStart, option) ?? prev.end_date;
       if (newStart && (!nextEnd || nextEnd < newStart)) nextEnd = newStart;
       return { ...prev, start_date: newStart, end_date: nextEnd || newStart };
     });

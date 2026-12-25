@@ -2,6 +2,7 @@ import type { Request } from 'express';
 import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, getModuleAccess, getRequestAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../utils/http-error.js';
+import { isGlobalSuperAdmin } from '../../../services/module-access-policy.js';
 import { canFileForEmployee } from '../../../services/request-access-policy.js';
 import { getAssetAccess, requireAssetManagement } from '../../it-management/assets/services/it-asset-access.js';
 import { canAccessEmployeeInOrg } from '../../it-management/assets/services/asset-org-scope.js';
@@ -62,6 +63,19 @@ export async function previewApproval(req: Request, input: PreviewQuery) {
   return { ...preview, reviewerProfiles: await loadPreviewReviewerProfiles(prisma, prepared.snapshot) };
 }
 
+async function decidesAnyLeave(req: Request, instance: { module: string; employee_id: string | null }) {
+  if (instance.module !== 'leave') return false;
+  const access = await getModuleAccess(req, 'leave');
+  return isGlobalSuperAdmin(access) && !(access.employeeId && access.employeeId === instance.employee_id);
+}
+
+async function administratorName(req: Request) {
+  const employee = req.user?.employeeId ? await prisma.employees.findFirst({
+    where: { id: req.user.employeeId }, select: { display_name: true, first_name: true, last_name: true },
+  }) : null;
+  return employee?.display_name?.trim() || [employee?.first_name, employee?.last_name].filter(Boolean).join(' ') || req.user?.email || 'Super Admin';
+}
+
 export async function reviewApproval(req: Request, id: string) {
   const instance = await prisma.approval_instances.findUnique({ where: { id } });
   const user = req.user!;
@@ -70,6 +84,7 @@ export async function reviewApproval(req: Request, id: string) {
   if (!instance || !visible) throw new NotFoundError('Approval request not found');
   const review = {
     ...buildApprovalReview(instance, { userId: user.id, employeeId: user.employeeId ?? null }),
+    ...(instance.status === 'pending' && await decidesAnyLeave(req, instance) && { canDecide: true }),
     ...(['leave', 'mission', 'time_request'].includes(instance.module) && {
       reviewerProfiles: await loadReviewerProfiles(prisma, instance),
     }),
@@ -112,16 +127,19 @@ function opensAllSteps(flowSnapshot: unknown) {
 
 export async function decideApproval(req: Request, id: string, input: DecisionInput) {
   const user = req.user!;
+  const target = await prisma.approval_instances.findUnique({ where: { id }, select: { module: true, employee_id: true } });
+  const administrator = target && input.action !== 'cancel' && await decidesAnyLeave(req, target)
+    ? { name: await administratorName(req) } : undefined;
   const result = await prisma.$transaction(async tx => {
     const instance = await tx.approval_instances.findUnique({ where: { id } });
-    if (!instance || !canUserViewApproval(instance, user.id)) throw new NotFoundError('Approval request not found');
+    if (!instance || (!administrator && !canUserViewApproval(instance, user.id))) throw new NotFoundError('Approval request not found');
     if ((instance.module === 'asset_purchase' || instance.module === 'asset_repair') &&
         !(await getAssetAccess(req, tx)).canActOnAssetRequest) {
       throw new ForbiddenError('Asset requests are read-only for this account');
     }
     if (instance.version !== input.version && !opensAllSteps(instance.flow_snapshot)) throw new ConflictError('The approval changed. Refresh and try again.');
     const actor = { userId: user.id, employeeId: user.employeeId ?? null };
-    return applyApprovalDecisionToModule(tx, instance, actor, input.action, input.remark, user.email || 'Employee');
+    return applyApprovalDecisionToModule(tx, instance, actor, input.action, input.remark, administrator?.name || user.email || 'Employee', 'requester', administrator);
   });
   cacheService.invalidatePrefix('attendance:');
   cacheService.invalidatePrefix('leaves:');

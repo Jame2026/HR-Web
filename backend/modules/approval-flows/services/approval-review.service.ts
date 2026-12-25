@@ -1,5 +1,5 @@
 import type { approval_instances } from '@prisma/client';
-import type { FlowSnapshot } from '../policies/approval-policy.js';
+import type { FlowDecision, FlowSnapshot } from '../policies/approval-policy.js';
 import { getApprovalDecisionRole, readApprovalState } from './approval-decision.js';
 import type { PreparedRequestApproval } from './approval-request-start.js';
 import type { Actor, Tx } from '../types/approval-flow.types.js';
@@ -46,8 +46,8 @@ function serializeSnapshotStages(stages: FlowSnapshot['stages']) {
   }));
 }
 
-function deciderName(snapshot: FlowSnapshot, employeeId: string | null) {
-  return snapshot.stages.flatMap(stage => stage.groups.flat()).find(person => person.employeeId === employeeId)?.name || 'Requester';
+function deciderName(snapshot: FlowSnapshot, { employeeId, name }: FlowDecision) {
+  return name || snapshot.stages.flatMap(stage => stage.groups.flat()).find(person => person.employeeId === employeeId)?.name || 'Requester';
 }
 
 export function buildApprovalPreview(prepared: PreparedRequestApproval) {
@@ -67,7 +67,7 @@ export function buildApprovalProgress(instance: approval_instances) {
     stages: serializeSnapshotStages(snapshot.stages),
     decisions: decisions.map(decision => ({
       step: decision.step, action: decision.action, at: decision.at,
-      reviewer: deciderName(snapshot, decision.employeeId),
+      reviewer: deciderName(snapshot, decision),
     })),
   };
 }
@@ -80,7 +80,7 @@ export function buildApprovalReview(instance: approval_instances, actor: Actor) 
     stages: serializeSnapshotStages(snapshot.stages),
     decisions: decisions.map(decision => ({
       step: decision.step, action: decision.action, remark: decision.remark, at: decision.at,
-      reviewer: deciderName(snapshot, decision.employeeId),
+      reviewer: deciderName(snapshot, decision),
     })),
     canDecide: getApprovalDecisionRole(instance, snapshot, stage, actor) !== null,
     canCancel: Boolean(stage && instance.requester_user_ids.includes(actor.userId)),

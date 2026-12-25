@@ -48,6 +48,10 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
   };
 }
 
+export function isGlobalSuperAdmin(access: Pick<ModuleAccess, 'global' | 'isSuperAdmin'>): boolean {
+  return access.global && access.isSuperAdmin === true;
+}
+
 export function canAccessRecord(access: ModuleAccess, target: { employeeId?: string | null; branchId?: string | null }, opts: { allowOwn?: boolean } = {}): boolean {
   if (access.global) return true;
   if (opts.allowOwn !== false && access.employeeId && target.employeeId === access.employeeId) return true;

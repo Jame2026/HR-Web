@@ -47,22 +47,10 @@ function leaveWindow(): { startDate: string; endDate: string } {
   return { startDate: `${today.slice(0, 4)}-01-01`, endDate: `${today.slice(0, 4)}-12-31` };
 }
 
-function filterLineManagerEmployees(employees: Employee[], manager: Employee, userEmail?: string): Employee[] {
-  const myId = manager.id;
-  const myName = `${manager.last_name || ""} ${manager.first_name || ""}`.trim().toLowerCase();
-  const myDisplayName = (manager.display_name || manager.full_name || myName).trim().toLowerCase();
-  const myEmail = (userEmail || "").toLowerCase().trim();
-  const myDept = (manager.department || "").trim().toLowerCase();
-  const myDiv = (manager.division || "").trim().toLowerCase();
-
-  return employees.filter((e) => {
-    if (e.id === myId || e.reports_to === myId) return true;
-    const eLm = (e.line_manager || "").trim().toLowerCase();
-    if (eLm && (eLm === myName || eLm === myDisplayName || eLm === myEmail)) return true;
-    if (myDept && e.department && e.department.trim().toLowerCase() === myDept) return true;
-    if (myDiv && e.division && e.division.trim().toLowerCase() === myDiv) return true;
-    return false;
-  });
+function filterLineManagerEmployees(employees: Employee[], manager: Employee): Employee[] {
+  return employees.filter((e) =>
+    e.id === manager.id || e.reports_to === manager.id || e.head_of_department_id === manager.id
+  );
 }
 
 export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Promise<FetchAttendanceResult> {
@@ -85,6 +73,7 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     // Users with all-branch attendance access must receive the global dataset;
     // branch selection is applied by the page filters after records are loaded.
     if (!canViewAllBranches && targetBranch) query.set("branchId", targetBranch);
+    if (isLineManager) query.set("teamOnly", "true");
     const window = leaveWindow();
     query.set("startDate", window.startDate);
     query.set("endDate", window.endDate);
@@ -96,8 +85,8 @@ export async function fetchAttendanceFromDb(params: FetchAttendanceParams): Prom
     let recordEmpList = (result.recordEmployees || result.employees) as Employee[];
 
     if (isLineManager && empRecord) {
-      empList = filterLineManagerEmployees(empList, empRecord, params.userEmail);
-      recordEmpList = filterLineManagerEmployees(recordEmpList, empRecord, params.userEmail);
+      empList = filterLineManagerEmployees(empList, empRecord);
+      recordEmpList = filterLineManagerEmployees(recordEmpList, empRecord);
     }
 
     empList.sort((a, b) => compareBiometricIds(a.biometric_user_id, b.biometric_user_id));

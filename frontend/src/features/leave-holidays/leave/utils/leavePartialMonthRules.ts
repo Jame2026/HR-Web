@@ -53,20 +53,6 @@ export function usesUpperBound(operator: PartialMonthRuleOperator): boolean {
   return operator === "between" || operator === "lt" || operator === "lte";
 }
 
-export function roundByPolicy(value: number, precision = 1, method: RoundingMethod = "nearest"): number {
-  if (!Number.isFinite(value)) return 0;
-  const safePrecision = Math.min(2, Math.max(0, Math.round(precision)));
-  if (method === "nearest_half") {
-    const halved = Math.round(value * 2) / 2;
-    return Object.is(halved, -0) ? 0 : halved;
-  }
-  const factor = 10 ** safePrecision;
-  const scaled = Number((value * factor).toFixed(6));
-  const rounder = method === "up" ? Math.ceil : method === "down" ? Math.floor : Math.round;
-  const rounded = rounder(scaled) / factor;
-  return Object.is(rounded, -0) ? 0 : rounded;
-}
-
 export function ruleMatches(rule: PartialMonthRule, days: number): boolean {
   switch (rule.operator) {
     case "lt": return rule.max_days !== null && days < rule.max_days;
@@ -78,13 +64,6 @@ export function ruleMatches(rule: PartialMonthRule, days: number): boolean {
       return rule.min_days !== null && rule.max_days !== null && days >= rule.min_days && days <= rule.max_days;
     default: return false;
   }
-}
-
-export function pickEarningRule(rules: readonly PartialMonthRule[], days: number): PartialMonthRule | null {
-  const candidates = rules
-    .filter((rule) => rule.is_active && ruleMatches(rule, days))
-    .sort((a, b) => b.priority - a.priority);
-  return candidates[0] ?? null;
 }
 
 function formatDayRuns(days: number[]): string {

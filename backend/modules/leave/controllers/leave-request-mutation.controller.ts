@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
+import { isGlobalSuperAdmin } from '../../../services/module-access-policy.js';
 import { canActForEmployee, isOwnLeave, leaveScope, type LeaveScope, type LeaveTarget } from '../policies/leave-scope.js';
 import { assertLeaveTypeAllowed, cleanLeaveReason, findConfiguredLeaveType, followsWorkSchedule, inclusiveCalendarDays } from '../policies/leave-type-rules.js';
 import { cacheService } from '../../../services/cache.service.js';
@@ -39,9 +40,17 @@ const leaveTarget = (leave: LeaveMutationRow): LeaveTarget =>
 function assertOwnOrManaged(scope: LeaveScope, target: LeaveTarget, message: string) {
   if (!isOwnLeave(scope, target.employeeId) && !canActForEmployee(scope, target)) throw new ForbiddenError(message);
 }
-function assertCanDelete(access: ModuleAccess, scope: LeaveScope, leave: LeaveMutationRow) {
+export function assertCanDelete(access: Pick<ModuleAccess, 'global'>, scope: LeaveScope, leave: LeaveMutationRow) {
   if ((leave.status === 'approved' || leave.status === 'recorded') && !access.global) throw new ForbiddenError('Only a global administrator can delete approved or recorded leave');
+  if (!access.global && isOwnLeave(scope, leave.employee_id) && leave.status.toLowerCase() !== 'pending') throw new ForbiddenError('You can only delete your leave request while it is pending');
   assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot delete leave for this employee');
+}
+export function assertCanVoid(access: Pick<ModuleAccess, 'global' | 'isSuperAdmin'>, scope: LeaveScope, leave: LeaveMutationRow) {
+  if (isGlobalSuperAdmin(access)) return;
+  const self = scope.employee?.id;
+  if (!self || ![leave.reportsTo, leave.headOfDepartmentId].includes(self)) {
+    throw new ForbiddenError("Only the employee's line manager, Head of Department or a Super Admin can void this leave request");
+  }
 }
 function assertCanCreate(access: ModuleAccess, scope: LeaveScope, target: LeaveEmployee, status: 'pending' | 'approved' | 'recorded') {
   if (status === 'approved' || status === 'recorded') {
@@ -149,24 +158,24 @@ export class LeaveRequestMutationController {
       const body = z.object({ reason: z.string().trim().max(2000).default('') }).strict().safeParse(req.body);
       if (!body.success) throw new ValidationError('Invalid cancellation reason', z.flattenError(body.error));
       const leaveId = req.params.id as string;
-      const [[leave], scope] = await Promise.all([
+      const [[leave], scope, access] = await Promise.all([
         this.service.loadLeaves([leaveId]),
         leaveScope(req),
+        getModuleAccess(req, 'leave'),
       ]);
       const voidedByOther = !isOwnLeave(scope, leave.employee_id);
       const actor = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null };
-      if (voidedByOther && !(await this.service.canDecideLeave(leave.id, actor))) {
-        assertOwnOrManaged(scope, leaveTarget(leave), 'You cannot void leave for this employee');
-      }
+      if (voidedByOther) assertCanVoid(access, scope, leave);
       if (!['pending', 'approved', 'recorded'].includes(leave.status.toLowerCase())) throw new ConflictError(`Leave request is already ${leave.status}`);
-      if (!voidedByOther && leave.status.toLowerCase() !== 'pending') throw new ForbiddenError('Approved or recorded leave can only be voided by your manager or HR');
+      if (!voidedByOther && leave.status.toLowerCase() !== 'pending') throw new ForbiddenError('Approved or recorded leave can only be voided by your line manager or Head of Department');
       const note = body.data.reason;
       if (voidedByOther && !note) throw new ValidationError('A reason is required to void a leave request');
       const actorName = voidedByOther ? await this.service.actorName(req) : undefined;
       const label = voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee';
       const reason = note ? `${leave.reason || ''}\n\n[${label}: ${note}]`.trim() : leave.reason;
       const remark = note || (voidedByOther ? `Voided by ${actorName}` : 'Cancelled by employee');
-      const { count } = await this.service.cancel(leave.id, leave.status, reason, actor, remark);
+      const { count } = await this.service.cancel(leave.id, leave.status, reason, actor, remark,
+        voidedByOther && isGlobalSuperAdmin(access) ? { name: actorName! } : undefined);
       if (!count) throw new ConflictError('Leave request was changed by someone else');
       const auditNote = note ? `: ${note}` : '';
       invalidate();

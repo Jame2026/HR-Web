@@ -76,7 +76,7 @@ export function resolveAttendanceRowStatus(r: AttendanceRecord, context: Attenda
   });
 
   const isDayOff = badges.some((badge) => badge.label === "Day Off");
-  const isHolidayRow = badges.some((badge) => badge.label === "Holiday");
+  const isHolidayRow = Boolean(holiday) || badges.some((badge) => badge.label === "Holiday");
 
   return {
     schedule,

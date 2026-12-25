@@ -1,10 +1,9 @@
 import type { Employee, LeaveTypeBalanceStats, LeaveTypePolicy } from "../types";
 import {
   getLeaveTypeSlug,
-  resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
 } from "../services/leaveSettingsService";
-import { calculateAnnualLeaveFromJoinDate } from "./annualLeaveProrateUtils";
+import { employeeAnnualLeave } from "./employeeAnnualLeave";
 import { roundOneDecimal } from "./leaveBalanceMath";
 import { getEmployeeWorkStatus, type EmployeeWorkStatus } from "./employeeWorkStatus";
 
@@ -29,20 +28,6 @@ function annualPolicyConfig(leaveTypePolicies: LeaveTypePolicy[]) {
   return resolveLeaveTypePolicyConfig({ code: "AL", policy_config: annualPolicy?.policy_config });
 }
 
-/** Actual annual days accrued from the join date, ignoring probation eligibility. */
-function calculateAccruedAnnualDays(
-  employee: Employee | null,
-  year: number,
-  leaveTypePolicies: LeaveTypePolicy[]
-): number {
-  const cfg = annualPolicyConfig(leaveTypePolicies);
-  const allowance = resolveAnnualAllowance(cfg, employee?.annual_leave_days);
-  const dateStr = employee?.start_date || employee?.join_date;
-  if (!dateStr) return roundOneDecimal(allowance);
-  const joinDate = new Date(dateStr);
-  if (Number.isNaN(joinDate.getTime())) return roundOneDecimal(allowance);
-  return roundOneDecimal(calculateAnnualLeaveFromJoinDate(joinDate, year, allowance, cfg));
-}
 
 export interface LeaveBalanceDeps {
   employees: Employee[];
@@ -81,7 +66,7 @@ export function createGetLeaveBalance(deps: LeaveBalanceDeps) {
       };
     }
 
-    const accrued = calculateAccruedAnnualDays(employee, year, deps.leaveTypePolicies);
+    const accrued = employeeAnnualLeave(employee, year, annualPolicyConfig(deps.leaveTypePolicies));
     const rawEntitlement = roundOneDecimal(toNumber(stats.balance));
     const used = roundOneDecimal(toNumber(stats.used));
     if (workStatus.key !== "employed") {

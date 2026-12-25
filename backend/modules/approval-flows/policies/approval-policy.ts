@@ -79,6 +79,7 @@ export const decisionSchema = z.object({
   action: z.enum(['approve', 'reject', 'cancel']),
   remark: z.string(),
   at: z.string(),
+  name: z.string().optional(),
 });
 export type FlowDecision = z.infer<typeof decisionSchema>;
 

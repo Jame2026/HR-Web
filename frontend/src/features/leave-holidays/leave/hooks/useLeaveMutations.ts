@@ -5,6 +5,7 @@ import { uploadMediaToS3 } from "@/lib/s3-storage";
 import type { LeaveRequest, Employee, LeaveFormData, LeaveTypePolicy } from "../types";
 import { createInitialLeaveForm } from "../constants";
 import { calculateDays, rangesOverlap } from "../dateUtils";
+import { formatDMY } from "../utils/leaveDisplayUtils";
 import { followsWorkSchedule, getLeaveTypeSlug, isContractTypeExcluded, resolveLeaveTypePolicyConfig } from "../services/leaveSettingsService";
 import { useLeaveApprovalDecision } from "./useLeaveApprovalDecision";
 
@@ -230,7 +231,7 @@ export function useLeaveMutations({
       if (overlap) {
         setToast({
           type: "error",
-          message: `Dates overlap with an existing ${overlap.status} request (${overlap.start_date.slice(0, 10)} to ${overlap.end_date.slice(0, 10)}).`,
+          message: `Dates overlap with an existing ${overlap.status} request (${formatDMY(overlap.start_date)} to ${formatDMY(overlap.end_date)}).`,
         });
         return;
       }

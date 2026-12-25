@@ -176,9 +176,6 @@ export const CreateLeaveForm = memo(function CreateLeaveForm(props: CreateLeaveF
             leaveTypes={state.activeLeaveTypes}
             activeTypeCfg={state.activeTypeCfg}
             selectedEmployee={state.selectedEmployee}
-            handleSelectSpecialCategory={state.handleSelectSpecialCategory}
-            handleSelectMaternityCategory={state.handleSelectMaternityCategory}
-            handleApply90DaysMaternity={state.handleApply90DaysMaternity}
           />
 
           <LeaveFlowApproversSection

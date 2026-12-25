@@ -92,22 +92,25 @@ function leaveDayEntry(
   portion: LeavePortion,
   halves: { morning: boolean; afternoon: boolean },
   isHoliday: (ymd: string) => boolean,
+  includeHolidays: boolean,
 ): LeaveDay | null {
-  if (!halves.morning && !halves.afternoon) return null;
-  if (isHoliday(date)) return null;
+  const holiday = isHoliday(date);
+  if (holiday && !includeHolidays) return null;
+  const dayHalves = holiday ? { morning: true, afternoon: true } : halves;
+  if (!dayHalves.morning && !dayHalves.afternoon) return null;
 
   if (portion === 'FULL') {
-    return { date, portion: 'FULL', worksMorning: halves.morning, worksAfternoon: halves.afternoon };
+    return { date, portion: 'FULL', worksMorning: dayHalves.morning, worksAfternoon: dayHalves.afternoon };
   }
   if (date !== request.start_date.slice(0, 10)) return null;
-  const coversMorning = portion === 'AM' ? halves.morning : false;
-  const coversAfternoon = portion === 'PM' ? halves.afternoon : false;
+  const coversMorning = portion === 'AM' ? dayHalves.morning : false;
+  const coversAfternoon = portion === 'PM' ? dayHalves.afternoon : false;
   if (!coversMorning && !coversAfternoon) return null;
   return {
     date,
     portion,
-    worksMorning: coversMorning ? false : halves.morning,
-    worksAfternoon: coversAfternoon ? false : halves.afternoon,
+    worksMorning: coversMorning ? false : dayHalves.morning,
+    worksAfternoon: coversAfternoon ? false : dayHalves.afternoon,
   };
 }
 
@@ -115,6 +118,7 @@ export function expandLeaveDays(
   request: LeaveRequestLike,
   templateForDate: (ymd: string) => string | null = () => null,
   holidayDates: (ymd: string) => boolean = () => false,
+  includeHolidays = false,
 ): LeaveDay[] {
   if (!isHighlightedStatus(request.status)) return [];
   const portion = portionFor(request);
@@ -122,7 +126,7 @@ export function expandLeaveDays(
 
   for (const date of dateRange(request.start_date, request.end_date)) {
     const halves = workingHalves(weekdayOf(date), templateForDate(date));
-    const day = leaveDayEntry(date, request, portion, halves, holidayDates);
+    const day = leaveDayEntry(date, request, portion, halves, holidayDates, includeHolidays);
     if (day) days.push(day);
   }
 

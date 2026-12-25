@@ -7,14 +7,10 @@ import {
   getLeaveTypeSlug,
   getStoredLeaveTypes,
   isLeaveTypeOpenToGender,
-  resolveAnnualAllowance,
   resolveLeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
 import { isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
-import {
-  calculateAnnualLeaveFromJoinDate,
-  isContractAllowedAL,
-} from "../../utils/annualLeaveProrateUtils";
+import { employeeAnnualLeave } from "../../utils/employeeAnnualLeave";
 import { LeaveBalanceHeroCard, LeaveBalanceStatTiles } from "./LeaveBalanceSummary";
 
 interface LeaveDetailStatCardsProps {
@@ -71,31 +67,7 @@ export const LeaveDetailStatCards = memo(function LeaveDetailStatCards({
           const annualPolicy = resolveLeaveTypePolicyConfig(
             getStoredLeaveTypes().find((item) => getLeaveTypeSlug(item) === "annual") ?? { code: "AL" }
           );
-          if (
-            emp?.contract_type &&
-            !isContractAllowedAL(
-              emp.contract_type,
-              annualPolicy.excluded_entitlement_contract_types,
-              annualPolicy.eligible_entitlement_contract_types
-            )
-          ) {
-            totalEntitlement = 0;
-          } else {
-            const dateStr = emp?.start_date || emp?.join_date;
-            if (dateStr) {
-              const joinDate = new Date(dateStr);
-              if (!isNaN(joinDate.getTime())) {
-                totalEntitlement = calculateAnnualLeaveFromJoinDate(
-                  joinDate,
-                  currentYear,
-                  resolveAnnualAllowance(annualPolicy, emp?.annual_leave_days),
-                  annualPolicy
-                );
-              }
-            } else {
-              totalEntitlement = emp?.annual_leave_days ?? 18;
-            }
-          }
+          totalEntitlement = employeeAnnualLeave(emp, currentYear, annualPolicy);
         } else if (targetSlug === "sick") {
           totalEntitlement = 30;
         } else if (targetSlug === "special") {

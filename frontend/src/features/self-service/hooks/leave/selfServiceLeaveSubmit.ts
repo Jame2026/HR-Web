@@ -1,5 +1,6 @@
 import {
   calculateDays,
+  formatDMY,
   getLeaveTypeSlug,
   notifyNewLeaveRequest,
   rangesOverlap,
@@ -81,7 +82,7 @@ export function validateSelfServiceLeaveSubmission({
   const conflict = requests.find((r) => isActiveOverlap(r, formData.start_date, formData.end_date));
   if (conflict) {
     return {
-      error: `Dates overlap an existing ${conflict.status} request (${conflict.start_date.slice(0, 10)} → ${conflict.end_date.slice(0, 10)}).`,
+      error: `Dates overlap an existing ${conflict.status} request (${formatDMY(conflict.start_date)} → ${formatDMY(conflict.end_date)}).`,
       cleanReason: "",
       days: 0,
     };

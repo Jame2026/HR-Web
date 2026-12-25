@@ -212,7 +212,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 
       <td className="hidden py-2.5 pl-0.5 pr-2 overflow-hidden sm:table-cell">
         <div className="flex flex-col items-start justify-center gap-1 min-w-0">
-          {!isNonWorkingDay && (
+          {(!isNonWorkingDay || leave) && (
             <AttendanceStatusCell
               leave={leave}
               hasPunchDuringLeave={clockedInDuringLeave}

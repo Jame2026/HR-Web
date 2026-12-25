@@ -12,6 +12,9 @@ import { exemptStoredRow } from '../services/attendance-reason-policy.js';
 
 const router = Router();
 
+const HIDDEN_PAY = {
+  basic_salary: null, contract_rate: null, contract_rate_currency: null, contract_rate_frequency: null, tax_method: null,
+};
 const EXIT_STATUSES = new Set(['inactive', 'exited', 'terminated', 'resigned', 'suspended', 'deactivate', 'deactivated']);
 const EXIT_STATUS_KEYWORDS = ['exit', 'black', 'terminat', 'resign', 'suspend', 'inact'];
 
@@ -61,12 +64,13 @@ router.get('/employees-with-records', async (req, res, next) => {
       branchId: z.uuid().optional(),
       startDate: z.iso.date().optional(),
       endDate: z.iso.date().optional(),
+      teamOnly: z.enum(['true', 'false']).optional(),
       limit: z.coerce.number().int().min(1).max(10000).optional(),
     }).safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid query parameters');
 
     const access = await getModuleAccess(req, 'attendance');
-    const scope = employeeScopeFilter(access, query.data.branchId);
+    const scope = employeeScopeFilter(access, query.data.branchId, query.data.teamOnly === 'true');
     if (!scope) return res.json({ success: true, data: { employees: [], records: [] } });
     const empWhere: any = { deleted_at: null, ...scope };
 
@@ -79,15 +83,18 @@ router.get('/employees-with-records', async (req, res, next) => {
       basic_salary: true, contract_rate: true, contract_rate_currency: true,
       contract_rate_frequency: true, tax_method: true, contract_type: true,
       employment_type: true, site: true, join_date: true, bu_full_name: true,
-      head_of_department: true,
+      head_of_department: true, head_of_department_id: true,
       branches: { select: { id: true, name: true } },
       work_locations: { select: { id: true, name: true } },
     } as const;
 
-    const [employees, exitRows] = await Promise.all([
+    const [scopedEmployees, exitRows] = await Promise.all([
       attendanceOperationsService.findMany('employees', { where: empWhere, select: empSelect, orderBy: { first_name: 'asc' } }),
       attendanceOperationsService.findMany('employee_exits', { select: { employee_id: true, status: true } }),
     ]);
+
+    const employees = access.global || !access.branchId ? scopedEmployees
+      : scopedEmployees.map((e: any) => e.branch_id === access.branchId ? e : { ...e, ...HIDDEN_PAY });
 
     const exitedIds = exitedEmployeeIds(exitRows as any[]);
     const activeEmployees = employees.filter((e: any) => isActiveEmployee(e, exitedIds));

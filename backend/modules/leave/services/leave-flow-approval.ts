@@ -9,7 +9,6 @@ import {
   type Actor,
   type PreparedRequestApproval,
 } from '../../approval-flows/services/approval-flow.service.js';
-import { getApprovalDecisionRole } from '../../approval-flows/services/approval-decision.js';
 import { notifyApprovalUsers } from '../../approval-flows/services/approval-notifications.js';
 import { decodeLeaveText } from './leave-text.js';
 
@@ -74,18 +73,11 @@ export function startLeaveFlowApproval(tx: Tx, prepared: PreparedRequestApproval
   });
 }
 
-export async function cancelLeaveFlowApproval(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {
+export async function cancelLeaveFlowApproval(tx: Tx, leaveId: string, actor: Actor, remark: string, administrator?: { name: string }): Promise<void> {
   const instance = await findRequestApproval(tx, 'leave', leaveId);
   if (!instance || instance.status !== 'pending') return;
-  const mode = instance.requester_user_ids.includes(actor.userId) ? 'requester' : 'reviewerVoid';
-  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, mode);
-}
-
-export async function canDecideLeaveFlow(tx: Tx, leaveId: string, actor: Actor): Promise<boolean> {
-  const instance = await findRequestApproval(tx, 'leave', leaveId);
-  if (!instance || instance.status !== 'pending') return false;
-  const { snapshot, stage } = readApprovalState(instance);
-  return getApprovalDecisionRole(instance, snapshot, stage, actor) !== null;
+  const mode = instance.requester_user_ids.includes(actor.userId) ? 'requester' : 'managerVoid';
+  await recordApprovalDecision(tx, instance, actor, 'cancel', remark, mode, administrator);
 }
 
 export async function completeLeaveFlowApprovalByAdministrator(tx: Tx, leaveId: string, actor: Actor, remark: string): Promise<void> {

@@ -7,6 +7,7 @@ import {
   type ProbationEarlyExitTreatment,
   type RoundingMethod,
 } from "../utils/leavePartialMonthRules";
+import { resolveLeaveOptions, type LeaveOption } from "../utils/leaveOptions";
 
 export type {
   MonthlyEntitlementSource,
@@ -57,6 +58,7 @@ export interface LeaveTypePolicyConfig {
   seniority_enabled: boolean;
   seniority_every_years: number;
   seniority_extra_days: number;
+  leave_options: LeaveOption[];
 }
 
 export interface AttachmentRule {
@@ -121,6 +123,7 @@ export function defaultLeaveTypePolicyConfig(codeOrName = ""): LeaveTypePolicyCo
     seniority_enabled: isAnnual,
     seniority_every_years: 3,
     seniority_extra_days: 1,
+    leave_options: [],
   };
 }
 
@@ -128,16 +131,18 @@ export function resolveLeaveTypePolicyConfig(
   item?: Partial<Pick<LeaveTypeSetting, "code" | "name" | "policy_config">> | null
 ): LeaveTypePolicyConfig {
   const base = defaultLeaveTypePolicyConfig(item?.code || item?.name || "");
-  const merged = { ...base, ...item?.policy_config, is_yearly_entitlement: true };
+  const merged = {
+    ...base,
+    ...item?.policy_config,
+    is_yearly_entitlement: true,
+    leave_options: resolveLeaveOptions(
+      item?.policy_config?.leave_options,
+      item ? getLeaveTypeSlug({ code: item.code ?? "", name: item.name ?? "" }) : ""
+    ),
+  };
   return merged.prorate_template === "manual"
     ? merged
     : { ...merged, actual_working_day_mode: merged.prorate_template };
-}
-
-export function resolveAnnualAllowance(cfg: LeaveTypePolicyConfig, employeeAnnualDays?: number | null): number {
-  const own = employeeAnnualDays === null || employeeAnnualDays === undefined ? Number.NaN : Number(employeeAnnualDays);
-  if (cfg.monthly_entitlement_source === "employee_allowance" && Number.isFinite(own) && own >= 0) return own;
-  return Math.round(cfg.fixed_monthly_entitlement_days * 12 * 100) / 100;
 }
 
 export interface ProratePreviewMonth {
@@ -173,13 +178,8 @@ export interface ProratePreviewResult {
     version: string;
     saved_on: string | null;
     is_draft: boolean;
-    partial_month_method: PartialMonthMethod;
     annual_allowance: number | null;
     monthly_entitlement: number | null;
-    entitlement_source: MonthlyEntitlementSource;
-    rounding: string;
-    rounding_method: RoundingMethod;
-    rounding_precision: number;
     require_probation_confirmation: boolean;
     retroactive_probation_accrual: boolean;
     probation_early_exit: ProbationEarlyExitTreatment;

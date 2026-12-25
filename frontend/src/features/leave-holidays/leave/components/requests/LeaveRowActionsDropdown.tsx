@@ -13,7 +13,7 @@ interface LeaveRowActionsDropdownProps {
   request: LeaveRequest;
   canAct: boolean;
   actionLabel: string;
-  canCancel: boolean;
+  canVoid: boolean;
   canDelete?: boolean;
   /** 40px in the table, 44px on touch cards. */
   buttonClassName?: string;
@@ -28,7 +28,7 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
   request,
   canAct,
   actionLabel,
-  canCancel,
+  canVoid,
   canDelete = false,
   buttonClassName,
   onInspect,
@@ -39,8 +39,6 @@ export const LeaveRowActionsDropdown = memo(function LeaveRowActionsDropdown({
 }: LeaveRowActionsDropdownProps) {
   const $ui = useAppUiText();
   const itemClass = "cursor-pointer gap-2.5 text-sm";
-  // The employee voids their own pending leave; whoever can decide it may void it too, as with time requests.
-  const canVoid = canCancel || (request.status === "pending" && canAct);
   const approveText = actionLabel === "Endorse"
     ? $ui("Endorse this leave request")
     : $ui("Approve this leave request");

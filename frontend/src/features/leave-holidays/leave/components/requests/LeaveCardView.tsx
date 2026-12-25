@@ -9,11 +9,11 @@ import {
   formatLeaveApprovalLine,
   formatLeaveDays,
   getLeaveEmployeeName,
-  isConfirmedLeaveStatus,
+  canDeleteLeaveRequest,
   leaveStatusStyle,
 } from "../../utils/leaveDisplayUtils";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
-import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
+import { canVoidLeaveRequest } from "../../utils/leaveCancellationEligibility";
 import { resolveLeaveType, type LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { safeLeaveColor } from "../../utils/leaveTypeStyle";
 import { getLeaveDecisionNotes, withoutClosingNote } from "../../utils/leaveDecisionNotes";
@@ -79,17 +79,8 @@ export const LeaveCardView = memo(function LeaveCardView({
         const approverName = isRecorded || isDecided ? "" : formatLeaveApprovalLine(r, $ui);
         const recorderName = isRecorded ? (r.recorded_by || "—") : "";
         const isOwn = r.employee_id === myEmployeeId;
-        const canCancel = canUserCancelLeaveRequest({
-          request: r,
-          myEmployeeId,
-          isSuperAdmin,
-          isBranchAdmin,
-          canApproveLeave,
-          hasRoleApprovalAccess,
-        });
-        const canDelete = isConfirmedLeaveStatus(r.status)
-          ? Boolean(isSuperAdmin)
-          : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
+        const canVoid = canVoidLeaveRequest(r, myEmployeeId, isSuperAdmin);
+        const canDelete = canDeleteLeaveRequest(r.status, { isSuperAdmin, isBranchAdmin, isOwn });
         const { canAct, actionLabel } = canUserActOnRequest({
           request: r,
           myEmployeeId,
@@ -129,7 +120,7 @@ export const LeaveCardView = memo(function LeaveCardView({
                 request={r}
                 canAct={canAct}
                 actionLabel={actionLabel}
-                canCancel={canCancel}
+                canVoid={canVoid}
                 canDelete={canDelete}
                 buttonClassName="h-11 w-11"
                 onInspect={onInspectRequest}

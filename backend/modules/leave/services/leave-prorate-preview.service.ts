@@ -22,15 +22,16 @@ export interface ProratePreviewInput {
   asOf?: string;
 }
 
-function monthLabel(year: number, month: number): string {
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+function periodLabel(entry: AccrualMonth): string {
+  const show = (date: string) => date.split('-').reverse().join('/');
+  return `${show(entry.from)} – ${show(entry.to)}`;
 }
 
 function presentMonths(year: number, months: AccrualMonth[], status: 'credited' | 'pending') {
   return months.map((entry) => ({
     year,
     month: entry.month,
-    label: monthLabel(year, entry.month),
+    label: periodLabel(entry),
     eligible_days: entry.eligibleDays,
     days: entry.days,
     partial: entry.isProratedMonth,
@@ -114,13 +115,8 @@ export async function previewAnnualLeaveProrate(input: ProratePreviewInput) {
       version: storedUpdatedAt ? `Saved ${storedUpdatedAt.toISOString().slice(0, 10)}` : 'New leave type',
       saved_on: storedUpdatedAt ? storedUpdatedAt.toISOString().slice(0, 10) : null,
       is_draft: input.policyConfig !== undefined,
-      partial_month_method: resolved.policy.partial_month_method,
       annual_allowance: snapshot.annualAllowance,
       monthly_entitlement: snapshot.monthlyEntitlement,
-      entitlement_source: resolved.policy.monthly_entitlement_source,
-      rounding: `${resolved.policy.rounding_method} (${resolved.policy.rounding_precision} dp)`,
-      rounding_method: resolved.policy.rounding_method,
-      rounding_precision: resolved.policy.rounding_precision,
       require_probation_confirmation: resolved.policy.require_probation_confirmation,
       retroactive_probation_accrual: resolved.policy.retroactive_probation_accrual,
       probation_early_exit: resolved.policy.probation_early_exit,

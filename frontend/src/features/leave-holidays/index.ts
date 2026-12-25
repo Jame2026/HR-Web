@@ -17,8 +17,7 @@ export type {
 export { createInitialLeaveForm } from "./leave/constants";
 export { calculateDays, rangesOverlap } from "./leave/dateUtils";
 export { normalizeLeaveRequest } from "./leave/hooks/useLeaveData";
-export { isConfirmedLeaveStatus, leaveStatusStyle } from "./leave/utils/leaveDisplayUtils";
-export { calculateAnnualLeaveFromJoinDate } from "./leave/utils/annualLeaveProrateUtils";
+export { formatDMY, isConfirmedLeaveStatus, leaveStatusStyle } from "./leave/utils/leaveDisplayUtils";
 export { resolveEmployeeEntitlement } from "./leave/hooks/leaveEntitlementResolver";
 export {
   annualLeaveInput,

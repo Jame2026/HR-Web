@@ -96,6 +96,7 @@ export function slugFromCodeOrName(value: string): string | null {
 export function matchesLeaveType(requestType: string, type: { code: string; name: string }, slug: string | null): boolean {
   const normalized = requestType.trim().toLowerCase();
   if (normalized === type.code.trim().toLowerCase() || normalized === type.name.trim().toLowerCase()) return true;
-  if (slug && slugFromCodeOrName(normalized) === slug) return true;
-  return normalized.includes(type.code.trim().toLowerCase()) && type.code.trim().length >= 2;
+  const requestSlug = slugFromCodeOrName(normalized);
+  if (slug && requestSlug) return requestSlug === slug;
+  return normalized.split(/[^a-z0-9]+/).includes(type.code.trim().toLowerCase());
 }

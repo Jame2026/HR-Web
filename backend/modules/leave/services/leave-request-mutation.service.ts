@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
-import { ConflictError, NotFoundError } from '../../../utils/http-error.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../../utils/http-error.js';
 import { leaveRepository } from '../repositories/leave.repository.js';
 import { assertLeaveYearOpen } from './annual-leave-year-lock.js';
 import { assertLeaveBalanceAllowed } from '../policies/leave-balance-policy.js';
 import type { Actor } from '../../approval-flows/services/approval-flow.service.js';
 import { notifyRequestCc } from '../../approval-flows/services/request-access.js';
-import { cancelLeaveFlowApproval, canDecideLeaveFlow, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
+import { cancelLeaveFlowApproval, completeLeaveFlowApprovalByAdministrator, prepareLeaveFlowApproval, startLeaveFlowApproval } from './leave-flow-approval.js';
 
 type LeaveDb = Prisma.TransactionClient;
 
@@ -37,16 +37,16 @@ async function assertNoOverlap(db: LeaveDb, employeeId: string, start: Date, end
   );
 }
 
-export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null };
+export type LeaveMutationRow = { id: string; employee_id: string; status: string; reason: string | null; branchId: string | null; reportsTo: string | null; lineManager: string | null; headOfDepartmentId: string | null };
 
 export class LeaveRequestMutationService {
   findEmployee(id: string) {
     return prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true, gender: true, contract_type: true, employment_type: true, employee_level: true, hiring_status: true, status: true } });
   }
   async loadLeaves(ids: string[]): Promise<LeaveMutationRow[]> {
-    const rows = await prisma.leave_requests.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true, employee_id: true, status: true, reason: true, start_date: true, end_date: true, employees: { select: { branch_id: true, reports_to: true, line_manager: true } } } });
+    const rows = await prisma.leave_requests.findMany({ where: { id: { in: ids }, deleted_at: null }, select: { id: true, employee_id: true, status: true, reason: true, start_date: true, end_date: true, employees: { select: { branch_id: true, reports_to: true, line_manager: true, head_of_department_id: true } } } });
     if (rows.length !== new Set(ids).size) throw new NotFoundError('Leave request not found');
-    return rows.map(({ employees, ...row }) => ({ ...row, branchId: employees.branch_id, reportsTo: employees.reports_to, lineManager: employees.line_manager }));
+    return rows.map(({ employees, ...row }) => ({ ...row, branchId: employees.branch_id, reportsTo: employees.reports_to, lineManager: employees.line_manager, headOfDepartmentId: employees.head_of_department_id }));
   }
   async actorName(req: Request) {
     const employee = req.user?.employeeId ? await prisma.employees.findFirst({ where: { id: req.user.employeeId }, select: { display_name: true, full_name: true, first_name: true, last_name: true } }) : null;
@@ -123,13 +123,25 @@ export class LeaveRequestMutationService {
     }
     return result;
   }
-  canDecideLeave(id: string, actor: Actor) {
-    return canDecideLeaveFlow(prisma, id, actor);
+  async decideAsAdministrator(id: string, action: 'approve' | 'reject', actorEmployeeId: string, note: string) {
+    const leave = await prisma.leave_requests.findFirst({ where: { id, deleted_at: null }, select: { employee_id: true, start_date: true, end_date: true } });
+    if (!leave) throw new NotFoundError('Leave request not found');
+    if (leave.employee_id === actorEmployeeId) throw new ForbiddenError('Self-approval is not allowed');
+    await assertLeaveYearOpen(prisma, leave.employee_id, [leave.start_date, leave.end_date]);
+    const status = action === 'approve' ? 'approved' : 'rejected';
+    await prisma.$transaction(async (tx) => {
+      const saved = await tx.leave_requests.updateMany({ where: { id, status: { in: ['pending', 'Pending'] }, deleted_at: null }, data: { status } });
+      if (!saved.count) throw new ConflictError('Leave request is no longer pending');
+      await tx.$executeRaw`
+        INSERT INTO public.leave_decision_events (leave_request_id, actor_employee_id, idempotency_key, action, step_id, note)
+        VALUES (${id}::uuid, ${actorEmployeeId}::uuid, ${randomUUID()}::uuid, ${action}, 'administrator', ${note})`;
+    });
+    return { replayed: false, action, status };
   }
-  cancel(id: string, currentStatus: string, reason: string | null, actor: Actor, remark: string) {
+  cancel(id: string, currentStatus: string, reason: string | null, actor: Actor, remark: string, administrator?: { name: string }) {
     return prisma.$transaction(async (tx) => {
       const updated = await tx.leave_requests.updateMany({ where: { id, status: currentStatus, deleted_at: null }, data: { status: 'cancelled', reason } });
-      if (updated.count) await cancelLeaveFlowApproval(tx, id, actor, remark);
+      if (updated.count) await cancelLeaveFlowApproval(tx, id, actor, remark, administrator);
       return updated;
     });
   }

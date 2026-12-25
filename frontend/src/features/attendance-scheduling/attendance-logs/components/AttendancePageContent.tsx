@@ -28,7 +28,7 @@ export function AttendancePageContent({
   attendance, navigation, requests, scheduleTemplates, shiftsManager,
   currentUserId, isSuperAdmin, isAdmin, canEditSchedule, canCreateTimeRequest, onOpenTimeLog, onViewAttendanceLog,
 }: Readonly<AttendancePageContentProps>) {
-  const { data, filters, mutations, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, onLeaveToday, setSelectedRecord, setEditingRecord } = attendance;
+  const { data, filters, mutations, todayYMD, userBranchId, canManage, isFourPunchMode, holidays, setSelectedRecord, setEditingRecord } = attendance;
   const { activeMainTab, activeSubView, isTimeRequestForm, handleSelectSubView, handleTabChange, slideDirection, setIsTimeRequestDetailOpen } = navigation;
   const { timeRequests, timeRequestsLoading, loadTimeRequests, handleApproveTimeRequest, handleRejectTimeRequest, handleDeleteTimeRequest, setFilteredTimeRequests } = requests;
   const { scheduleOverrides, availableShifts, updateScheduleOverride } = useAttendanceScheduleOverrides({
@@ -120,7 +120,6 @@ export function AttendancePageContent({
         canManage,
         isFourPunchMode,
         holidays,
-        onLeaveToday,
         shifts: shiftsManager.catalogShifts,
         scheduleTemplates: scheduleTemplates.templates,
         scheduleOverrides,

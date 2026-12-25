@@ -60,15 +60,14 @@ export interface LeaveDayContext {
 }
 
 /**
- * Status priority: public holiday > approved leave > pending leave > normal attendance.
+ * Status priority: approved leave > pending leave > normal attendance.
  *
- * A rest day or public holiday is never relabelled as leave: the person was not
- * expected to work, so highlighting it would invent a working day. A future date is
- * not highlighted either, because nothing has been taken yet.
+ * Leave shows even on a public holiday, so a request on that date stays visible.
+ * A rest day or future date is not relabelled as leave.
  */
 export function leaveOverridesDay(context: LeaveDayContext): boolean {
-  const { hasLeave, isHoliday, isOffDay, isFuture } = context;
-  return hasLeave && !isHoliday && !isOffDay && !isFuture;
+  const { hasLeave, isOffDay, isFuture } = context;
+  return hasLeave && !isOffDay && !isFuture;
 }
 
 /**

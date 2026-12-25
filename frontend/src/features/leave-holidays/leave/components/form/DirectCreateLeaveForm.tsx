@@ -45,9 +45,6 @@ interface DirectCreateLeaveFormProps {
   isOverBalance: boolean;
   activeLeaveTypes: LeaveTypeSetting[];
   activeTypeCfg: any;
-  handleSelectSpecialCategory?: (catId: string) => void;
-  handleSelectMaternityCategory?: (catId: string) => void;
-  handleApply90DaysMaternity?: () => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   isDragOver: boolean;
   setIsDragOver: React.Dispatch<React.SetStateAction<boolean>>;
@@ -88,9 +85,6 @@ export function DirectCreateLeaveForm({
   isOverBalance,
   activeLeaveTypes,
   activeTypeCfg,
-  handleSelectSpecialCategory,
-  handleSelectMaternityCategory,
-  handleApply90DaysMaternity,
   fileInputRef,
   isDragOver,
   setIsDragOver,
@@ -187,9 +181,6 @@ export function DirectCreateLeaveForm({
         leaveTypes={activeLeaveTypes}
         activeTypeCfg={activeTypeCfg}
         selectedEmployee={selectedEmployee}
-        handleSelectSpecialCategory={handleSelectSpecialCategory}
-        handleSelectMaternityCategory={handleSelectMaternityCategory}
-        handleApply90DaysMaternity={handleApply90DaysMaternity}
       />
 
       <LeaveFormAttachmentSection

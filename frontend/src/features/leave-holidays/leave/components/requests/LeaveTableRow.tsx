@@ -27,7 +27,7 @@ interface LeaveTableRowProps {
   rowNumber: number;
   canAct: boolean;
   actionLabel: string;
-  canCancel: boolean;
+  canVoid: boolean;
   canDelete?: boolean;
   onInspect: (req: LeaveRequest) => void;
   onApprove: (req: LeaveRequest) => void;
@@ -44,7 +44,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
   rowNumber,
   canAct,
   actionLabel,
-  canCancel,
+  canVoid,
   canDelete,
   onInspect,
   onApprove,
@@ -125,7 +125,7 @@ export const LeaveTableRow = memo(function LeaveTableRow({
           request={r}
           canAct={canAct}
           actionLabel={actionLabel}
-          canCancel={canCancel}
+          canVoid={canVoid}
           canDelete={canDelete}
           onInspect={onInspect}
           onApprove={onApprove}

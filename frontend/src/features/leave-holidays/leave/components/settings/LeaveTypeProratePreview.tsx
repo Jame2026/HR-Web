@@ -55,22 +55,6 @@ const STATUS_LABELS: Record<
   },
 };
 
-const ROUNDING_METHOD_LABELS: Record<
-  ProratePreviewResult["policy"]["rounding_method"],
-  string
-> = {
-  nearest: "Nearest",
-  up: "Round up",
-  down: "Round down",
-  nearest_half: "Nearest half day",
-};
-
-const ROUNDING_PRECISION_LABELS = [
-  "Whole days",
-  "1 decimal place",
-  "2 decimal places",
-];
-
 function todayIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -336,27 +320,7 @@ export const LeaveTypeProratePreview: React.FC<
                   "Monthly entitlement",
                   formatDays(result.policy.monthly_entitlement),
                 ],
-                result.policy.entitlement_source === "fixed"
-                  ? [
-                      "Fixed amount",
-                      $ui("{{year}} days / year (policy)", {
-                        year: formatDays(result.policy.annual_allowance),
-                      }),
-                    ]
-                  : [
-                      "Annual allowance",
-                      `${formatDays(result.policy.annual_allowance)} · ${$ui("from employee profile")}`,
-                    ],
-                [
-                  "Rounding",
-                  result.policy.rounding_method === "nearest_half"
-                    ? $ui(ROUNDING_METHOD_LABELS.nearest_half)
-                    : `${$ui(ROUNDING_METHOD_LABELS[result.policy.rounding_method])} · ${$ui(
-                        ROUNDING_PRECISION_LABELS[
-                          result.policy.rounding_precision
-                        ] ?? "1 decimal place",
-                      )}`,
-                ],
+                ["Annual allowance", formatDays(result.policy.annual_allowance)],
               ].map(([label, value]) => (
                 <div key={String(label)} className="min-w-0">
                   <dt className="text-slate-500">{$ui(String(label))}</dt>
@@ -443,10 +407,10 @@ export const LeaveTypeProratePreview: React.FC<
                 <thead>
                   <tr className="bg-[#fafafa] text-left text-slate-800 dark:bg-muted dark:text-slate-200">
                     <th className="border-b border-slate-200 px-3 py-2 font-semibold dark:border-border">
-                      {$ui("Month")}
+                      {$ui("Service month")}
                     </th>
                     <th className="border-b border-slate-200 px-3 py-2 font-semibold dark:border-border">
-                      {$ui("Days worked")}
+                      {$ui("Calendar days")}
                     </th>
                     <th className="border-b border-slate-200 px-3 py-2 font-semibold dark:border-border">
                       {$ui("Earned")}
@@ -472,7 +436,7 @@ export const LeaveTypeProratePreview: React.FC<
                   ) : (
                     result.months.map((month) => (
                       <tr
-                        key={`${month.year ?? result.year}-${month.status}-${month.month}`}
+                        key={`${month.status}-${month.partial}-${month.label}`}
                         className="border-b border-slate-100 last:border-b-0 dark:border-border"
                       >
                         <td className="px-3 py-1.5 text-slate-800 dark:text-slate-200">

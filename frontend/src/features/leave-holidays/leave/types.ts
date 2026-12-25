@@ -71,6 +71,7 @@ export interface Employee {
   role: string;
   department: string;
   annual_leave_days?: number;
+  last_working_day?: string | null;
   avatar_url?: string | null;
   email?: string;
   phone?: string | null;

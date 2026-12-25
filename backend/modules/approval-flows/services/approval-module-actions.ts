@@ -5,16 +5,17 @@ import { applyLeaveApproval } from '../../leave/services/leave-global-approval.j
 import { applyAssetApproval } from '../../it-management/assets/services/asset-global-approval.js';
 import { applyMissionApproval } from '../../missions/missions/services/mission-global-approval.js';
 import { moduleSchema } from '../policies/approval-policy.js';
-import { recordApprovalDecision, type ApprovalResult } from './approval-decision.js';
+import { recordApprovalDecision, type AdministratorOverride, type ApprovalResult } from './approval-decision.js';
 import type { Actor, Tx } from '../types/approval-flow.types.js';
 
 type Action = 'approve' | 'reject' | 'cancel';
 
 export async function applyApprovalDecisionToModule(
   tx: Tx, instance: approval_instances, actor: Actor, action: Action, remark: string, actorName: string, cancelMode: 'requester' | 'reviewerVoid' = 'requester',
+  administrator?: AdministratorOverride,
 ) {
   const module = moduleSchema.parse(instance.module);
-  const result = await recordApprovalDecision(tx, instance, actor, action, remark, cancelMode);
+  const result = await recordApprovalDecision(tx, instance, actor, action, remark, cancelMode, administrator);
   const decision = action === 'cancel' && cancelMode === 'reviewerVoid' ? 'void' : action;
   if (module === 'overtime') {
     await applyOvertimeDecision(tx, instance, result, actor, decision, remark, actorName);

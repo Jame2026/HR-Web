@@ -3,16 +3,14 @@ import { prisma } from '../../../config/database.js';
 import {
   defaultLeaveTypePolicyConfig,
   readTypePolicyConfigs,
-  resolveAnnualAllowance,
-  resolveMonthlyEntitlement,
   type LeaveTypePolicyConfig,
 } from '../policies/leave-type-policy-config.js';
 import {
   calculateAnnualLeaveAccrual,
   calculateCarryForward,
-  calculateSeniorityDays,
   roundDays,
 } from './annual-leave-carry-forward.js';
+import { AL_DAYS_PER_YEAR, calculateSeniorityDays } from '../policies/annual-leave-accrual.js';
 import {
   carryForwardSkipReason,
   type CarryForwardSkipReason,
@@ -71,7 +69,7 @@ function yearEndFacts(row: EmployeeYearEndRow): YearEndEmployeeFacts {
 export class AnnualLeaveRolloverService {
   constructor(private readonly repository: AnnualLeaveRolloverRepository = annualLeaveRolloverRepository) {}
 
-  private async loadAnnualPolicy(): Promise<LeaveTypePolicyConfig> {
+  async loadAnnualPolicy(): Promise<LeaveTypePolicyConfig> {
     const al = await prisma.leave_types.findFirst({
       where: { code: { equals: 'AL', mode: 'insensitive' } },
       select: { id: true, code: true },
@@ -90,7 +88,6 @@ export class AnnualLeaveRolloverService {
     const skipReason = carryForwardSkipReason(facts, fromYear);
     if (skipReason) return skipReason;
 
-    const allowance = resolveAnnualAllowance(policy, row.annual_leave_days);
     const yearEnd = `${fromYear}-12-31`;
     const seniority = calculateSeniorityDays(row.join_date, yearEnd, policy);
     const accrued = calculateAnnualLeaveAccrual({
@@ -100,13 +97,13 @@ export class AnnualLeaveRolloverService {
       contractType: row.contract_type,
       confirmedAt: facts.confirmedAt,
       asOf: `${fromYear}-12-31`,
-      policy: { ...policy, monthly_entitlement_days: resolveMonthlyEntitlement(policy, row.annual_leave_days) },
+      policy,
     }).days + seniority;
 
     const carriedIn = toDays(row.carried_in);
     const result = calculateCarryForward({
       carriedIn,
-      accrued: Math.min(accrued, allowance + seniority - carriedIn),
+      accrued: Math.min(accrued, AL_DAYS_PER_YEAR + seniority - carriedIn),
       used: toDays(row.used_days),
       canCarryForward: policy.allow_carry_over,
       maxCarryOver: policy.max_carry_over_days,
@@ -144,7 +141,7 @@ export class AnnualLeaveRolloverService {
             contractType: facts.contract_type,
             confirmedAt: facts.al_confirmed_at ?? facts.start_date,
             asOf: `${toYear}-12-31`,
-            policy: { ...policy, monthly_entitlement_days: resolveMonthlyEntitlement(policy, facts.annual_leave_days) },
+            policy,
           }).days
         : 0;
       return roundDays(row.carried + accruedNext - (usedByEmployee.get(row.employeeId) ?? 0)) < 0;

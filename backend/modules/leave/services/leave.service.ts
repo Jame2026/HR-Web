@@ -17,6 +17,7 @@ export interface LeaveListViewer {
   userId: string;
   employeeId: string | null;
   isSuperAdmin: boolean;
+  decidesAll?: boolean;
 }
 
 export class LeaveService {

@@ -61,22 +61,6 @@ export function useAttendance() {
   const holidaysState = useHolidays(data.targetBranch);
   const filters = useAttendanceFilters(visibleRecords, visibleEmployees, todayYMD, holidaysState.holidays, data.leaveDays);
 
-  // Employees on leave today, for the banner: approved outranks pending, and only
-  // people in the caller's visible scope are listed.
-  const onLeaveToday = useMemo(() => {
-    const entries = (data.leaveDays || []).filter((day) => day.date === todayYMD);
-    if (!entries.length) return [];
-    const visibleIds = new Set(visibleEmployees.map((employee) => employee.id));
-    const byEmployee = new Map<string, (typeof entries)[number]>();
-    for (const day of entries) {
-      if (!visibleIds.has(day.employeeId)) continue;
-      const existing = byEmployee.get(day.employeeId);
-      if (existing?.status === "approved") continue;
-      byEmployee.set(day.employeeId, day);
-    }
-    return [...byEmployee.values()];
-  }, [data.leaveDays, todayYMD, visibleEmployees]);
-
   const currentBranchName = (effectiveBranchName && !["Select Branch", "Selected Branch"].includes(effectiveBranchName))
     ? effectiveBranchName
     : userBranchName || scopedData.employees[0]?.branches?.name || "Main Office";
@@ -164,7 +148,6 @@ export function useAttendance() {
     mutations,
     holidays: holidaysState.holidays,
     holidaysState,
-    onLeaveToday,
     openLogModal,
     handleSaveNewRecord,
     handleUpdateRecord,

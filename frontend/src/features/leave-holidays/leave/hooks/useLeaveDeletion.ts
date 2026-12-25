@@ -3,7 +3,7 @@ import { uiText as appUiText } from "@/i18n/ui-text";
 import { useCallback } from "react";
 import { bulkApproveLeaveRequests, bulkDeleteLeaveRequests, deleteLeaveRequest } from "../services/leaveRequestService";
 import type { LeaveRequest } from "../types";
-import { isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
+import { canDeleteLeaveRequest, isConfirmedLeaveStatus } from "../utils/leaveDisplayUtils";
 
 interface UseLeaveDeletionProps {
   actorName: string;
@@ -63,6 +63,10 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: "Only Super Admin can delete approved or recorded leave requests." });
         return;
       }
+      if (!canDeleteLeaveRequest(req.status, { isSuperAdmin, isBranchAdmin, isOwn })) {
+        setToast({ type: "error", message: appUiText("You can only delete your leave request while it is pending.") });
+        return;
+      }
       const reason = await confirmActionWithReason({
         message: appUiText("Are you sure you want to delete this {{value0}} leave request?", { value0: (req.leave_type) }),
         reasonLabel: appUiText("Reason for Deleting"),
@@ -100,6 +104,14 @@ export function useLeaveDeletion({
           return;
         }
       }
+      const hasOwnDecided = requests?.some(
+        (r) => ids.includes(r.id) && r.employee_id === myEmployeeId
+          && !canDeleteLeaveRequest(r.status, { isSuperAdmin, isBranchAdmin, isOwn: true })
+      );
+      if (hasOwnDecided) {
+        setToast({ type: "error", message: appUiText("You can only delete your leave request while it is pending.") });
+        return;
+      }
       const reason = await confirmActionWithReason({
         message: appUiText("Are you sure you want to delete {{value0}} selected leave request(s)?", { value0: (ids.length) }),
         reasonLabel: appUiText("Reason for Deleting"),
@@ -114,7 +126,7 @@ export function useLeaveDeletion({
         setToast({ type: "error", message: err.message || "Failed to bulk delete requests" });
       }
     },
-    [isSuperAdmin, isBranchAdmin, requests, deleteWithRollback, loadData, setToast]
+    [myEmployeeId, isSuperAdmin, isBranchAdmin, requests, deleteWithRollback, loadData, setToast]
   );
 
   const handleBulkApprove = useCallback(

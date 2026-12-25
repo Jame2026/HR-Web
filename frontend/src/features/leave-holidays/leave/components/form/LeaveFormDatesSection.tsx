@@ -1,13 +1,16 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useMemo, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { LeaveFormData, Employee } from "../../types";
 import {
   type LeaveTypeSetting,
   getLeaveTypeSlug,
   getStoredLeaveTypes,
   isLeaveTypeOpenToGender,
+  resolveLeaveTypePolicyConfig,
 } from "../../services/leaveSettingsService";
 import { getLeaveTypeDisplay, stripKhmerParenthetical } from "../../utils/leaveDisplayUtils";
+import { leaveOptionEndDate, leaveOptionName } from "../../utils/leaveOptions";
 import { LeaveLabourLawSelectors } from "./LeaveLabourLawSelectors";
 import { LeaveDateRangeFields } from "./LeaveDateRangeFields";
 import { LeaveDeductionPeriodSection } from "./LeaveDeductionPeriodSection";
@@ -34,9 +37,6 @@ interface LeaveFormDatesSectionProps {
     excludedContractTypes?: string[];
   };
   selectedEmployee?: Employee | null;
-  handleSelectSpecialCategory?: (catId: string) => void;
-  handleSelectMaternityCategory?: (catId: string) => void;
-  handleApply90DaysMaternity?: () => void;
 }
 
 export function LeaveFormDatesSection({
@@ -51,10 +51,9 @@ export function LeaveFormDatesSection({
   leaveTypes: propLeaveTypes,
   activeTypeCfg,
   selectedEmployee,
-  handleSelectSpecialCategory,
-  handleSelectMaternityCategory,
 }: Readonly<LeaveFormDatesSectionProps>) {
   const $ui = useAppUiText();
+  const { i18n } = useTranslation();
   const activeLeaveTypes = useMemo(() => {
     const list = propLeaveTypes && propLeaveTypes.length > 0 ? propLeaveTypes : getStoredLeaveTypes();
     const active = list.filter((t) => t.is_active);
@@ -74,18 +73,20 @@ export function LeaveFormDatesSection({
     }
   }, [activeLeaveTypes, formData.leave_type, setFormData]);
 
+  const optionsForType = (slug: string) =>
+    resolveLeaveTypePolicyConfig(activeLeaveTypes.find((type) => getLeaveTypeSlug(type) === slug)).leave_options;
+  const leaveOptions = optionsForType(formData.leave_type);
+
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newType = e.target.value;
     setFormData((prev) => {
-      let nextCat = "";
-      let nextEnd = prev.end_date;
-      if (newType === "maternity" && prev.start_date) {
-        const d = new Date(prev.start_date);
-        d.setDate(d.getDate() + 89);
-        nextEnd = d.toISOString().split("T")[0];
-        nextCat = "Standard Delivery (Labour Law Art. 182)";
-      }
-      return { ...prev, leave_type: newType, category_law: nextCat, end_date: nextEnd };
+      const firstOption = newType === "maternity" && prev.start_date ? optionsForType(newType)[0] : undefined;
+      return {
+        ...prev,
+        leave_type: newType,
+        category_law: firstOption ? leaveOptionName(firstOption, i18n.resolvedLanguage) : "",
+        end_date: leaveOptionEndDate(prev.start_date, firstOption) ?? prev.end_date,
+      };
     });
   };
 
@@ -129,12 +130,12 @@ export function LeaveFormDatesSection({
           setFormData={setFormData}
           activeTypeCfg={activeTypeCfg}
           selectedEmployee={selectedEmployee}
-          handleSelectSpecialCategory={handleSelectSpecialCategory}
-          handleSelectMaternityCategory={handleSelectMaternityCategory}
+          leaveOptions={leaveOptions}
         />
 
         {/* From Date, To Date, Reason, Remark */}
         <LeaveDateRangeFields
+          leaveOptions={leaveOptions}
           formData={formData}
           setFormData={setFormData}
           requestedDays={requestedDays}

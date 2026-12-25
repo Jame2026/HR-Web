@@ -25,7 +25,7 @@ export async function authorizeAttendanceEmployee(req: Request, employeeId: stri
   if (!req.user?.id) throw new UnauthorizedError();
   if (!z.uuid().safeParse(employeeId).success) throw new ValidationError('Invalid employee ID');
   const [target, assignment] = await Promise.all([
-    prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true } }),
+    prisma.employees.findFirst({ where: { id: employeeId, deleted_at: null }, select: { id: true, branch_id: true, reports_to: true, line_manager: true, head_of_department_id: true } }),
     prisma.user_role_assignments.findFirst({
       where: { deleted_at: null, OR: [{ user_id: req.user.id }, ...(req.user.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] },
       select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true, attendance_view_own_branch: true, attendance_view_all_employees: true } } },
@@ -39,7 +39,7 @@ export async function authorizeAttendanceEmployee(req: Request, employeeId: stri
   const sameBranch = Boolean(branchId && target.branch_id === branchId);
   const branchAdmin = Boolean(role?.is_admin && sameBranch);
   const own = req.user.employeeId === target.id;
-  const directReport = Boolean(req.user.employeeId && (target.reports_to === req.user.employeeId || target.line_manager === req.user.employeeId));
+  const directReport = Boolean(req.user.employeeId && [target.reports_to, target.line_manager, target.head_of_department_id].includes(req.user.employeeId));
   const allowed = canAccessAttendance({ write, global, branchAdmin, own, directReport,
     branchView: Boolean(role?.attendance_view_own_branch && sameBranch), globalView: Boolean(role?.attendance_view_all_employees && !role.branch_id) });
   if (!allowed) throw new ForbiddenError('Attendance access is not permitted for this employee');

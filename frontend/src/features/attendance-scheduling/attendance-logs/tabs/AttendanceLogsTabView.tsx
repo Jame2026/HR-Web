@@ -4,9 +4,7 @@ import type { AvailableShiftItem } from "@/features/attendance-scheduling/monthl
 import type { ScheduleOverrideAction } from "../services/attendanceSettingsService";
 
 import { AttendanceControlBar } from "../components/AttendanceControlBar";
-import { AttendanceLeaveBanner } from "../components/AttendanceLeaveBanner";
 import { RecordsTab } from "./RecordsTab";
-import type { LeaveDayEntry } from "../services/attendanceLeaveService";
 
 interface Props {
   filters: any;
@@ -22,7 +20,6 @@ interface Props {
   canManage: boolean;
   isFourPunchMode: boolean;
   holidays: any;
-  onLeaveToday?: LeaveDayEntry[];
   shifts: any[];
   scheduleTemplates?: any[];
   scheduleOverrides?: AttendanceScheduleOverride[];
@@ -49,7 +46,6 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
   canManage,
   isFourPunchMode,
   holidays,
-  onLeaveToday = [],
   shifts,
   scheduleTemplates,
   scheduleOverrides = [],
@@ -109,8 +105,6 @@ export const AttendanceLogsTabView = memo(function AttendanceLogsTabView({
         scheduleTemplates={scheduleTemplates}
         scheduleOverrides={scheduleOverrides}
       />
-
-      <AttendanceLeaveBanner onLeave={onLeaveToday} employees={employees} />
 
       <RecordsTab
         filteredRecords={filters.filteredRecords}

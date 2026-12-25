@@ -274,15 +274,22 @@ export function extractReasonAndRemark(
     extractedRemark = remarkMatch[0].slice(REMARK_TAG_PREFIX.length, -1).trim();
   }
 
-  const cleanReason = decodeHtmlEntities(
+  const category = /\[Category:([^\]]+)\]/i
+    .exec(raw)?.[1]
+    .replace(/\(Labour Law Art\.[^)]*\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const body = decodeHtmlEntities(
     raw
+      .replace(/\[Category:[^\]]+\]/gi, "")
       .replace(/\[Approval Condition:[^\]]+\]/gi, "")
       .replace(/\[Remark:[^\]]+\]/gi, "")
       .replace(/\[Attachment:[^\]]+\]/gi, "")
       .replace(/\[Stage:[^\]]+\]/gi, "")
       .replace(/\[Endorsed[^\]]+\]/gi, "")
       .trim()
-  ) || "—";
+  );
+  const cleanReason = (category ? (body ? `${category}: ${body}` : category) : body) || "—";
 
   return {
     cleanReason,
@@ -306,6 +313,15 @@ export const LEAVE_STATUS_STYLE: Record<string, LeaveStatusStyle> = {
 
 export function leaveStatusStyle(status?: string | null): LeaveStatusStyle {
   return LEAVE_STATUS_STYLE[(status || "").toLowerCase()] ?? LEAVE_STATUS_STYLE.pending;
+}
+
+export function canDeleteLeaveRequest(
+  status: string | null | undefined,
+  access: { isSuperAdmin?: boolean; isBranchAdmin?: boolean; isOwn: boolean }
+): boolean {
+  if (access.isSuperAdmin) return true;
+  if (access.isOwn) return (status ?? "").toLowerCase() === "pending";
+  return Boolean(access.isBranchAdmin) && !isConfirmedLeaveStatus(status);
 }
 
 export function isConfirmedLeaveStatus(status: string | null = ""): boolean {

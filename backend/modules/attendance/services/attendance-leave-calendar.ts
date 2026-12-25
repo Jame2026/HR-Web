@@ -88,10 +88,13 @@ export async function loadLeaveIndex(options: LoadLeaveIndexOptions): Promise<Le
       end_minute: request.end_minute,
     };
 
+    // Attendance shows the leave even on a public holiday, so the row can
+    // highlight the request instead of hiding it behind the holiday badge.
     const days: LeaveDay[] = expandLeaveDays(
       like,
       templateForDate(request.employee_id),
       (ymd) => holidayDates.has(ymd),
+      true,
     );
 
     const type = catalog.resolve(request.leave_type);

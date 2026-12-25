@@ -13,6 +13,8 @@ import { loadLeaveDecisionTrail } from '../services/leave-decision-trail.service
 import { recordLeaveDecisionSideEffects } from '../services/leave-decision-notifier.js';
 import { resolveLeavePolicy } from '../policies/leave-policy-resolver.js';
 import { evaluateApprovalStages, type ApprovalPolicyStep } from '../policies/leave-approval-policy.js';
+import { isGlobalSuperAdmin } from '../../../services/module-access-policy.js';
+import { leaveRequestMutationService } from '../services/leave-request-mutation.service.js';
 import { leaveScope } from '../policies/leave-scope.js';
 import { getModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { hasLeaveFlowApproval, leaveIdsReviewedBy } from '../services/leave-flow-approval.js';
@@ -71,7 +73,11 @@ export class LeaveController extends BaseController {
       if (await hasLeaveFlowApproval(prisma, leaveId)) throw new ConflictError(FLOW_MANAGED_MESSAGE);
       const key = req.get('Idempotency-Key');
       if (!key || !z.uuid().safeParse(key).success) throw new ValidationError('A UUID Idempotency-Key header is required');
-      const result = await recordLeaveDecision(prisma, {
+      const asAdministrator = req.body.stepId === 'administrator';
+      if (asAdministrator && !isGlobalSuperAdmin(await getModuleAccess(req, 'leave'))) throw new ForbiddenError('Only a Super Admin can decide this leave request');
+      const result = asAdministrator ? await leaveRequestMutationService.decideAsAdministrator(
+        leaveId, req.body.action === 'reject' ? 'reject' : 'approve', req.user.employeeId, req.body.note ?? '',
+      ) : await recordLeaveDecision(prisma, {
         leaveId, actorEmployeeId: req.user.employeeId, idempotencyKey: key,
         stepId: req.body.stepId, action: req.body.action, note: req.body.note ?? '',
       }, resolveLeavePolicy);
@@ -197,7 +203,8 @@ export class LeaveController extends BaseController {
       const requestedEmployees = query.data.employeeId;
       const includeDeleted = query.data.includeDeleted === 'true';
       if (includeDeleted && !global && !branchAccess) throw new ForbiddenError('Branch leave management access is required to view deleted leave records');
-      const viewer = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null, isSuperAdmin: Boolean((await getModuleAccess(req, 'leave')).isSuperAdmin) };
+      const access = await getModuleAccess(req, 'leave');
+      const viewer = { userId: req.user!.id, employeeId: req.user?.employeeId ?? null, isSuperAdmin: Boolean(access.isSuperAdmin), decidesAll: isGlobalSuperAdmin(access) };
       res.set('Cache-Control', 'private, no-store');
       const extended = !includeDeleted && await canReadRequests(prisma, 'leave', employee?.id);
       if (global || extended) {
@@ -287,8 +294,17 @@ export class LeaveController extends BaseController {
         prisma.employees.findMany({ where: { deleted_at: null, ...scope }, select, orderBy: { first_name: 'asc' }, take: 1000 }),
         employee?.reports_to ? prisma.employees.findFirst({ where: { id: employee.reports_to, deleted_at: null }, select: { id: true, first_name: true, last_name: true, display_name: true, full_name: true } }) : null,
       ]);
+      const exits = await prisma.employee_exits.groupBy({
+        by: ['employee_id'],
+        where: { employee_id: { in: employees.map((row) => row.id) } },
+        _max: { last_working_day: true },
+      });
+      const lastWorkingDays = new Map(exits.map((row) => [row.employee_id, row._max.last_working_day]));
       res.set('Cache-Control', 'private, no-store');
-      return this.ok(res, { employees, manager });
+      return this.ok(res, {
+        employees: employees.map((row) => ({ ...row, last_working_day: lastWorkingDays.get(row.id) ?? null })),
+        manager,
+      });
     } catch (err) { next(err); }
   };
 }

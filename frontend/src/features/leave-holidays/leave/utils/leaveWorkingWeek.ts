@@ -40,12 +40,3 @@ export function nextDayWeight(weight: number): number {
 export function workingDaysPerWeek(week: readonly number[]): number {
   return week.reduce((total, day) => total + day, 0);
 }
-
-export function countWorkingDays(start: Date, end: Date, week?: readonly number[] | null): number {
-  const weights = resolveWorkingWeek(week);
-  let total = 0;
-  for (let day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) {
-    total += weights[day.getDay()];
-  }
-  return total;
-}

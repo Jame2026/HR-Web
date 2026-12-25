@@ -4,17 +4,15 @@ import { ValidationError } from '../../../utils/http-error.js';
 import {
   calculateAnnualLeaveAccrual,
   calculateCarryForward,
-  calculateSeniorityDays,
   leaveDaysInsideYear,
   roundDays,
   toDateOnly,
   type AnnualLeaveAccrual,
 } from '../services/annual-leave-carry-forward.js';
+import { AL_DAYS_PER_MONTH, AL_DAYS_PER_YEAR, calculateSeniorityDays } from './annual-leave-accrual.js';
 import {
   defaultLeaveTypePolicyConfig,
   readTypePolicyConfigs,
-  resolveAnnualAllowance,
-  resolveMonthlyEntitlement,
   type LeaveTypePolicyConfig,
 } from './leave-type-policy-config.js';
 import {
@@ -30,10 +28,6 @@ import { assertMonthlyRequestCap } from './leave-monthly-request-cap.js';
 import { isFullTimeEmploymentType } from './leave-probation-scope.js';
 
 type BalanceDb = Prisma.TransactionClient | typeof prisma;
-
-function daysInCalendarMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
 
 export interface ResolvedLeaveType {
   type: { id: string; code: string; name: string; rate: Prisma.Decimal | number; is_unpaid: boolean; is_active: boolean };
@@ -209,11 +203,7 @@ export interface LeaveBalanceSnapshotInput {
 }
 
 export function balanceAsOf(policy: LeaveTypePolicyConfig, startIso: string): string {
-  const year = Number(startIso.slice(0, 4));
-  const month = Number(startIso.slice(5, 7));
-  return policy.balance_type === 'monthly' || !policy.is_yearly_entitlement
-    ? `${year}-${String(month).padStart(2, '0')}-${String(daysInCalendarMonth(year, month)).padStart(2, '0')}`
-    : `${year}-12-31`;
+  return policy.balance_type === 'monthly' ? startIso : `${startIso.slice(0, 4)}-12-31`;
 }
 
 function bandMonthlyDays(band: MatchedEntitlementBand['band']): number {
@@ -285,8 +275,8 @@ export async function computeLeaveBalanceSnapshot(
   let monthlyEntitlement: number | null = null;
 
   if (slug === 'annual') {
-    annualAllowance = ruleBand ? ruleBand.annual_days : resolveAnnualAllowance(policy, emp.annual_leave_days);
-    monthlyEntitlement = ruleBand ? bandMonthlyDays(ruleBand) : resolveMonthlyEntitlement(policy, emp.annual_leave_days);
+    annualAllowance = ruleBand ? ruleBand.annual_days : AL_DAYS_PER_YEAR;
+    monthlyEntitlement = ruleBand ? bandMonthlyDays(ruleBand) : AL_DAYS_PER_MONTH;
     accrual = calculateAnnualLeaveAccrual({
       year,
       joinDate: emp.join_date,
@@ -298,10 +288,7 @@ export async function computeLeaveBalanceSnapshot(
     });
     const credited = accrual.status === 'credited';
     seniorityDays = credited ? calculateSeniorityDays(emp.join_date, asOf < `${year}-12-31` ? asOf : `${year}-12-31`, policy) : 0;
-    const baseEntitlement = !policy.allow_prorate && policy.is_yearly_entitlement && accrual.eligible && accrual.confirmed
-      ? (policy.balance_type === 'monthly' ? roundDays((annualAllowance / 12) * month) : annualAllowance)
-      : accrual.days;
-    entitlement = roundDays(baseEntitlement + seniorityDays);
+    entitlement = roundDays(accrual.days + seniorityDays);
     const storedCarry = Number(carryRows[0]?.carried_days ?? 0);
     carryDetail = policy.allow_carry_over
       ? previousYearCarry({

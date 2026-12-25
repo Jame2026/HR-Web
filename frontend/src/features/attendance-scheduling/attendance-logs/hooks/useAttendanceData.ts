@@ -47,7 +47,7 @@ export function useAttendanceData(
   const [scheduleOverrides, setScheduleOverrides] = useState<AttendanceScheduleOverride[]>(initialCached?.scheduleOverrides || []);
 
   const isMountedRef = useRef(true);
-  const isFetchingRef = useRef(false);
+  const activeRequestRef = useRef<{ key: string } | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -93,8 +93,9 @@ export function useAttendanceData(
       const silent = opts?.silent ?? false;
       const force = opts?.force ?? false;
 
-      if (permsLoading || isFetchingRef.current) return;
-      isFetchingRef.current = true;
+      if (permsLoading || activeRequestRef.current?.key === cacheKey) return;
+      const request = { key: cacheKey };
+      activeRequestRef.current = request;
 
       const cached = attendanceCache.getCachedAttendance(cacheKey);
       if (cached && !force && attendanceCache.isAttendanceFresh(cacheKey)) {
@@ -103,7 +104,7 @@ export function useAttendanceData(
         setRecordEmployees(cached.recordEmployees || cached.employees);
         setScheduleOverrides(cached.scheduleOverrides || []);
         setLoading(false);
-        isFetchingRef.current = false;
+        activeRequestRef.current = null;
         return;
       }
 
@@ -124,7 +125,7 @@ export function useAttendanceData(
           empRecord: currentEmp,
         });
 
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || activeRequestRef.current !== request) return;
 
         setRecords(resRecords);
         setEmployees(resEmployees);
@@ -144,11 +145,14 @@ export function useAttendanceData(
           scheduleOverrides: resScheduleOverrides,
         });
       } catch (err) {
+        if (activeRequestRef.current !== request) return;
         console.error("Failed to load attendance data:", err);
         toast(appUiText("Error"), appUiText("Could not load attendance data"), "error");
       } finally {
-        isFetchingRef.current = false;
-        if (isMountedRef.current) setLoading(false);
+        if (activeRequestRef.current === request) {
+          activeRequestRef.current = null;
+          if (isMountedRef.current) setLoading(false);
+        }
       }
     },
     [permsLoading, cacheKey, user?.email, fallbackEmployee, targetBranch, isLeader, canViewAllBranches, isLineManager, isPartnerBranchBlocked, workLocations]

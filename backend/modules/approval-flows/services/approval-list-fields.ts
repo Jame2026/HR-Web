@@ -35,7 +35,7 @@ export function waitingApproverNames(approval: Parameters<typeof readApprovalSta
 
 export async function loadApprovalListFields(
   db: Tx, module: ApprovalModule, requestIds: string[],
-  user: { userId: string; employeeId: string | null; isSuperAdmin: boolean; canReadRequests?: boolean },
+  user: { userId: string; employeeId: string | null; isSuperAdmin: boolean; canReadRequests?: boolean; decidesAll?: boolean },
 ): Promise<Map<string, ApprovalListFields>> {
   const approvals = requestIds.length ? await db.approval_instances.findMany({
     where: { module, request_id: { in: requestIds } },
@@ -47,8 +47,9 @@ export async function loadApprovalListFields(
   const fields = new Map<string, ApprovalListFields>();
   for (const approval of approvals as unknown as ApprovalRow[]) {
     const state = approval.status === 'pending' ? readApprovalState(approval) : null;
-    const canDecide = Boolean(state &&
-      getApprovalDecisionRole(approval, state.snapshot, state.stage, { userId: user.userId, employeeId: user.employeeId }));
+    const decidesAny = user.decidesAll && approval.employee_id !== user.employeeId;
+    const canDecide = Boolean(state && (decidesAny ||
+      getApprovalDecisionRole(approval, state.snapshot, state.stage, { userId: user.userId, employeeId: user.employeeId })));
     const canView = user.isSuperAdmin || user.canReadRequests
       || approval.participant_user_ids.includes(user.userId) || approval.requester_user_ids.includes(user.userId);
     fields.set(approval.request_id, {

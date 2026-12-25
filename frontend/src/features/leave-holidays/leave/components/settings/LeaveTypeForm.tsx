@@ -7,9 +7,11 @@ import {
   type LeaveTypePolicyConfig,
   type LeaveTypeSetting,
 } from "../../services/leaveSettingsService";
+import { findInvalidLeaveOption, supportsLeaveOptions } from "../../utils/leaveOptions";
 import { validatePartialMonthRules } from "../../utils/leavePartialMonthRules";
 import { LeaveTypeInfoSection } from "./LeaveTypeInfoSection";
 import { LeaveTypeConditionSection } from "./LeaveTypeConditionSection";
+import { LeaveTypeOptionsSection } from "./LeaveTypeOptionsSection";
 import { LeaveTypeContractRulesSection } from "./LeaveTypeContractRulesSection";
 import { LeaveTypeProrateSection } from "./LeaveTypeProrateSection";
 import { LeaveTypeAccumulationSection } from "./LeaveTypeAccumulationSection";
@@ -83,8 +85,11 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
     setPolicyConfig((prev) => ({ ...prev, ...patch }));
   };
 
-  const isAnnualType =
-    code.trim().length > 0 && getLeaveTypeSlug({ code, name }) === "annual";
+  const typeSlug = code.trim() ? getLeaveTypeSlug({ code, name }) : "";
+  const isAnnualType = typeSlug === "annual";
+  const hasLeaveOptions = supportsLeaveOptions(typeSlug);
+  const [showOptionErrors, setShowOptionErrors] = useState(false);
+  const invalidOption = hasLeaveOptions ? findInvalidLeaveOption(policyConfig.leave_options) : null;
   const ruleValidation = useMemo(
     () =>
       validatePartialMonthRules(policyConfig.partial_month_rules, {
@@ -98,7 +103,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
       policyConfig.partial_month_method,
     ],
   );
-  const rulesInvalid = ruleValidation.errors.length > 0;
+  const rulesInvalid = !isAnnualType && ruleValidation.errors.length > 0;
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -111,6 +116,12 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
             ?.focus(),
         0,
       );
+      return;
+    }
+    if (invalidOption) {
+      setTab("general");
+      setShowOptionErrors(true);
+      window.setTimeout(() => document.getElementById(`leave-option-${invalidOption.field}-${invalidOption.index}`)?.focus(), 0);
       return;
     }
     if (rulesInvalid) {
@@ -222,6 +233,14 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
                 setEligibleFor={setEligibleFor}
               />
 
+              {hasLeaveOptions && (
+                <LeaveTypeOptionsSection
+                  options={policyConfig.leave_options}
+                  invalid={showOptionErrors ? invalidOption : null}
+                  onChange={(options) => updatePolicy({ leave_options: options })}
+                />
+              )}
+
               <LeaveTypeContractRulesSection
                 excludedContractTypes={excludedContractTypes}
                 setExcludedContractTypes={setExcludedContractTypes}
@@ -256,6 +275,7 @@ export const LeaveTypeForm: React.FC<LeaveTypeFormProps> = ({
                 policyConfig={policyConfig}
                 updatePolicy={updatePolicy}
                 ruleValidation={ruleValidation}
+                isAnnual={isAnnualType}
               />
 
               {isAnnualType && (

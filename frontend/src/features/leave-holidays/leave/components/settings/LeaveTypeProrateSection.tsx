@@ -23,7 +23,14 @@ interface LeaveTypeProrateSectionProps {
   policyConfig: LeaveTypePolicyConfig;
   updatePolicy: (patch: Partial<LeaveTypePolicyConfig>) => void;
   ruleValidation: PartialMonthRuleValidation;
+  isAnnual?: boolean;
 }
+
+const ANNUAL_LEAVE_RULES = [
+  "Every completed month of service from the joining date earns 1.5 days.",
+  "The calendar days after the last completed month earn: 15 or fewer = 0, 16 to 21 = 1, 22 or more = 1.5.",
+  "Internship contracts earn Annual Leave under the same rule.",
+];
 
 const PARTIAL_MONTH_METHOD_OPTIONS: ReadonlyArray<{ value: PartialMonthMethod; label: string; hint: string }> = [
   { value: "proportional", label: "Proportional", hint: "Monthly entitlement × days worked ÷ days in the month." },
@@ -36,6 +43,7 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
   policyConfig,
   updatePolicy,
   ruleValidation,
+  isAnnual = false,
 }) => {
   const $ui = useAppUiText();
   const disabled = !policyConfig.allow_prorate;
@@ -46,12 +54,20 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
   return (
     <LeaveTypeSectionCard id="section-prorate" title="Pro-Rate">
       <div className="space-y-5">
-        <CheckboxField
-          id="leave-type-allow-prorate"
-          label="Pro-rate joining and exit months"
-          checked={policyConfig.allow_prorate}
-          onChange={(val) => updatePolicy({ allow_prorate: val })}
-        />
+        {isAnnual ? (
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-700 dark:text-slate-300">
+            {ANNUAL_LEAVE_RULES.map((rule) => (
+              <li key={rule}>{$ui(rule)}</li>
+            ))}
+          </ul>
+        ) : (
+          <CheckboxField
+            id="leave-type-allow-prorate"
+            label="Pro-rate joining and exit months"
+            checked={policyConfig.allow_prorate}
+            onChange={(val) => updatePolicy({ allow_prorate: val })}
+          />
+        )}
 
         <div className="grid gap-5 lg:grid-cols-2">
           <ContractTypeTable
@@ -69,6 +85,8 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
           />
         </div>
 
+        {!isAnnual && (
+        <>
         <div className="space-y-4">
           <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
             {$ui("Day Counting")}
@@ -225,6 +243,8 @@ export const LeaveTypeProrateSection: React.FC<LeaveTypeProrateSectionProps> = (
             validation={ruleValidation}
             disabled={disabled}
           />
+        )}
+        </>
         )}
       </div>
     </LeaveTypeSectionCard>

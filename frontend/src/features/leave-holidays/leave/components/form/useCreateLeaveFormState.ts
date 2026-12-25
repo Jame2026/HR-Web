@@ -156,7 +156,6 @@ export function useCreateLeaveFormState({
   const stats = useLeaveEntitlementStats({
     activeEmpId,
     formData,
-    setFormData,
     getLeaveTypeStats,
     requestedDays,
     isSuperAdmin,

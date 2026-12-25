@@ -49,6 +49,44 @@ test('a leave CC can approve, reject or void a pending request, but outsiders an
   await assert.rejects(recordApprovalDecision(tx, { ...leave, employee_id: cc.employeeId }, cc, 'approve', 'x'), /cannot decide/);
 });
 
+test('a line manager or Head of Department outside the approval flow can void leave only', async () => {
+  const manager = { userId: 'manager', employeeId: randomUUID() };
+  const tx = {
+    system_settings: { findMany: async () => [] },
+    employees: { findFirst: async () => ({ id: manager.employeeId }) },
+    approval_instances: { updateMany: async () => ({ count: 1 }) },
+    notifications: { createMany: async () => undefined },
+  } as unknown as Tx;
+  const leave = { ...request, module: 'leave' } as approval_instances;
+  assert.equal((await recordApprovalDecision(tx, leave, manager, 'cancel', 'void', 'managerVoid')).status, 'cancelled');
+  await assert.rejects(recordApprovalDecision(tx, leave, manager, 'approve', 'x', 'managerVoid'), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, request, manager, 'cancel', 'x', 'managerVoid'), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, { ...leave, employee_id: manager.employeeId }, manager, 'cancel', 'x', 'managerVoid'), /cannot decide/);
+  const inactive = { ...tx, employees: { findFirst: async () => null } } as unknown as Tx;
+  await assert.rejects(recordApprovalDecision(inactive, leave, manager, 'cancel', 'x', 'managerVoid'), /active employee/);
+});
+
+test('a Super Admin can finish any leave request except their own, and only leave', async () => {
+  const admin = { userId: 'admin', employeeId: randomUUID() };
+  const [step] = (request.flow_snapshot as { stages: unknown[] }).stages;
+  const leave = { ...request, module: 'leave', flow_snapshot: { name: 'Leave', stages: [step, { ...(step as object), number: 2 }] } } as unknown as approval_instances;
+  const tx = {
+    system_settings: { findMany: async () => [] },
+    employees: { findFirst: async () => null },
+    approval_instances: { updateMany: async () => ({ count: 1 }) },
+    notifications: { createMany: async () => undefined },
+  } as unknown as Tx;
+  const as = { name: 'System Owner' };
+  const approved = await recordApprovalDecision(tx, leave, admin, 'approve', 'ok', 'requester', as);
+  assert.deepEqual([approved.status, approved.decisions.at(-1)?.name], ['approved', 'System Owner']);
+  assert.equal((await recordApprovalDecision(tx, leave, admin, 'reject', 'no', 'requester', as)).status, 'rejected');
+  assert.equal((await recordApprovalDecision(tx, leave, admin, 'cancel', 'void', 'managerVoid', as)).status, 'cancelled');
+  assert.equal((await recordApprovalDecision(tx, leave, actor, 'approve', 'ok', 'requester', as)).status, 'pending');
+  await assert.rejects(recordApprovalDecision(tx, { ...leave, employee_id: admin.employeeId }, admin, 'approve', 'x', 'requester', as), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, request, admin, 'approve', 'x', 'requester', as), /cannot decide/);
+  await assert.rejects(recordApprovalDecision(tx, leave, admin, 'approve', 'x'), /cannot decide/);
+});
+
 test('reviewer void and approval using the same version produce one decision and one notification batch', async () => {
   let version = request.version;
   let notices = 0;

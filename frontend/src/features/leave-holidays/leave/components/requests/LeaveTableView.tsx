@@ -2,8 +2,8 @@ import { memo } from "react";
 import type { LeaveRequest } from "../../types";
 import type { LeaveTypeOption } from "../../utils/leaveTypeResolver";
 import { canUserActOnRequest } from "../../utils/leaveApprovalChain";
-import { canUserCancelLeaveRequest } from "../../utils/leaveCancellationEligibility";
-import { isConfirmedLeaveStatus } from "../../utils/leaveDisplayUtils";
+import { canVoidLeaveRequest } from "../../utils/leaveCancellationEligibility";
+import { canDeleteLeaveRequest } from "../../utils/leaveDisplayUtils";
 import { LeaveTableHeader } from "./LeaveTableHeader";
 import { LeaveTableRow } from "./LeaveTableRow";
 
@@ -54,17 +54,8 @@ export const LeaveTableView = memo(function LeaveTableView({
         <tbody className="bg-white">
           {requests.map((r, idx) => {
             const isOwn = r.employee_id === myEmployeeId;
-            const canCancel = canUserCancelLeaveRequest({
-              request: r,
-              myEmployeeId,
-              isSuperAdmin,
-              isBranchAdmin,
-              canApproveLeave,
-              hasRoleApprovalAccess,
-            });
-            const canDelete = isConfirmedLeaveStatus(r.status)
-              ? Boolean(isSuperAdmin)
-              : Boolean(isSuperAdmin || isBranchAdmin || isOwn);
+            const canVoid = canVoidLeaveRequest(r, myEmployeeId, isSuperAdmin);
+            const canDelete = canDeleteLeaveRequest(r.status, { isSuperAdmin, isBranchAdmin, isOwn });
             const { canAct, actionLabel } = canUserActOnRequest({
               request: r,
               myEmployeeId,
@@ -86,7 +77,7 @@ export const LeaveTableView = memo(function LeaveTableView({
                 rowNumber={rowOffset + idx + 1}
                 canAct={canAct}
                 actionLabel={actionLabel}
-                canCancel={canCancel}
+                canVoid={canVoid}
                 canDelete={canDelete}
                 onInspect={onInspectRequest}
                 onApprove={(req) => onOpenApprovalModal(req, "approved")}

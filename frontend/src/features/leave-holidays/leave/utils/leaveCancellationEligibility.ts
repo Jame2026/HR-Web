@@ -1,25 +1,9 @@
 import type { LeaveRequest } from "../types";
 
-export interface CanCancelLeaveOptions {
-  request: LeaveRequest;
-  myEmployeeId?: string;
-  isSuperAdmin?: boolean;
-  isBranchAdmin?: boolean;
-  canApproveLeave?: boolean;
-  hasRoleApprovalAccess?: boolean;
-}
-
-/**
- * The employee who created the request may cancel it while it is pending.
- * Approvers void pending requests from the row menu instead (canAct), which
- * uses the same cancel action with a required reason.
- */
-export function canUserCancelLeaveRequest({
-  request,
-  myEmployeeId,
-}: CanCancelLeaveOptions): boolean {
-  if (request.status !== "pending") {
-    return false;
-  }
-  return Boolean(myEmployeeId && request.employee_id === myEmployeeId);
+export function canVoidLeaveRequest(request: LeaveRequest, myEmployeeId?: string, isSuperAdmin = false): boolean {
+  if (request.status !== "pending" || request.employee_id === myEmployeeId) return false;
+  if (isSuperAdmin) return true;
+  if (!myEmployeeId) return false;
+  return request.employees?.reports_to === myEmployeeId
+    || request.employees?.head_of_department_id === myEmployeeId;
 }

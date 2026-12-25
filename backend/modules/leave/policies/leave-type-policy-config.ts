@@ -38,6 +38,13 @@ export interface AttachmentRule {
   to_days: number;
 }
 
+export interface LeaveOption {
+  id: string;
+  name: string;
+  name_km?: string;
+  days: number;
+}
+
 export interface LeaveTypePolicyConfig {
   allow_negative_balance: boolean;
   balance_type: LeaveBalanceType;
@@ -72,6 +79,7 @@ export interface LeaveTypePolicyConfig {
   seniority_enabled: boolean;
   seniority_every_years: number;
   seniority_extra_days: number;
+  leave_options: LeaveOption[] | null;
 }
 
 export const leaveTypePolicyConfigSchema = z.object({
@@ -114,6 +122,17 @@ export const leaveTypePolicyConfigSchema = z.object({
   seniority_enabled: z.boolean().optional(),
   seniority_every_years: z.number().int().min(1).max(50).optional(),
   seniority_extra_days: z.number().min(0).max(31).optional(),
+  leave_options: z
+    .array(z.object({
+      id: z.string().trim().min(1).max(60),
+      name: z.string().trim().min(1).max(200),
+      name_km: z.string().trim().max(200).optional(),
+      days: z.number().int().min(0).max(366),
+    }).strict())
+    .max(30)
+    .refine((items) => new Set(items.map((item) => item.name.toLowerCase())).size === items.length, { message: 'Each option name can only be used once' })
+    .nullable()
+    .optional(),
 }).strict();
 
 export function partialMonthRuleIssues(config: Partial<LeaveTypePolicyConfig>): string[] {
@@ -166,6 +185,7 @@ export function defaultLeaveTypePolicyConfig(codeOrName: string): LeaveTypePolic
     seniority_enabled: isAnnual,
     seniority_every_years: 3,
     seniority_extra_days: 1,
+    leave_options: null,
   };
 }
 
@@ -219,6 +239,20 @@ function normalizeRangeRules<T extends { from_days: number; to_days: number }>(
       const to = clampNonNegative(item.to_days, 0, 366);
       return { from_days: from, to_days: to > 0 && to < from ? from : to, ...extra(item) } as T;
     });
+}
+
+function normalizeLeaveOptions(value: unknown): LeaveOption[] | null {
+  if (!Array.isArray(value)) return null;
+  return value
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map((item) => ({
+      id: String(item.id ?? '').trim(),
+      name: String(item.name ?? '').trim(),
+      ...(typeof item.name_km === 'string' ? { name_km: item.name_km.trim() } : {}),
+      days: clampInt(item.days, 0, 0, 366),
+    }))
+    .filter((item) => item.id && item.name)
+    .slice(0, 30);
 }
 
 export function findRangeRule<T extends { from_days: number; to_days: number }>(rules: readonly T[], days: number): T | null {
@@ -291,18 +325,8 @@ export function normalizeLeaveTypePolicyConfig(codeOrName: string, raw: unknown)
     seniority_enabled: typeof patch.seniority_enabled === 'boolean' ? patch.seniority_enabled : base.seniority_enabled,
     seniority_every_years: clampInt(patch.seniority_every_years, base.seniority_every_years, 1, 50),
     seniority_extra_days: clampDecimal(patch.seniority_extra_days, base.seniority_extra_days, 0, 31),
+    leave_options: normalizeLeaveOptions(patch.leave_options),
   };
-}
-
-export function resolveAnnualAllowance(policy: LeaveTypePolicyConfig, employeeAnnualDays: number | null | undefined): number {
-  const own = employeeAnnualDays === null || employeeAnnualDays === undefined ? Number.NaN : Number(employeeAnnualDays);
-  if (policy.monthly_entitlement_source === 'employee_allowance' && Number.isFinite(own) && own >= 0) return own;
-  return Math.round(policy.fixed_monthly_entitlement_days * 12 * 100) / 100;
-}
-
-export function resolveMonthlyEntitlement(policy: LeaveTypePolicyConfig, employeeAnnualDays: number | null | undefined): number {
-  if (policy.monthly_entitlement_source === 'fixed') return policy.fixed_monthly_entitlement_days;
-  return resolveAnnualAllowance(policy, employeeAnnualDays) / 12;
 }
 
 export const LEAVE_TYPE_BASE_SELECT = {
