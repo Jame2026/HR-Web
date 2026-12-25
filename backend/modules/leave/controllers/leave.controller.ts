@@ -296,7 +296,7 @@ export class LeaveController extends BaseController {
       ]);
       const exits = await prisma.employee_exits.groupBy({
         by: ['employee_id'],
-        where: { employee_id: { in: employees.map((row) => row.id) } },
+        where: { employee_id: { in: employees.map((row) => row.id) }, NOT: { status: { equals: 'cancelled', mode: 'insensitive' } } },
         _max: { last_working_day: true },
       });
       const lastWorkingDays = new Map(exits.map((row) => [row.employee_id, row._max.last_working_day]));

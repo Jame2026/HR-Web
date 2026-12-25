@@ -20,6 +20,7 @@ interface ExitTableRowMenuProps {
   onDelete: (id: string) => void;
   onInterview?: (exit: EmployeeExit) => void;
   onRecover?: (exit: EmployeeExit) => void;
+  onMoveBack?: (exit: EmployeeExit) => void;
   statusTypes?: ExitStatusTypeSetting[];
 }
 
@@ -41,6 +42,7 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
   onDelete,
   onInterview,
   onRecover,
+  onMoveBack,
   statusTypes = [
     { name: "Suspended", status: "active", color: "#f59e0b" },
     { name: "Deactivated", status: "active", color: "#64748b" },
@@ -93,6 +95,18 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
 
             {canManage && (
               <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecoveryOpen(false);
+                    onMoveBack?.(ex);
+                  }}
+                  className={recoveryButtonClassName}
+                >
+                  <i className="ri-user-received-line text-base shrink-0" aria-hidden="true" />
+                  <span>{$ui("Move back to Employee")}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -150,6 +164,12 @@ export const ExitTableRowMenu: React.FC<ExitTableRowMenuProps> = ({
               <DropdownMenuItem onSelect={() => onEdit(ex)} className={itemClass}>
                 <i className="ri-edit-line text-base" aria-hidden="true" /><span>{$ui("Edit this exit")}</span>
               </DropdownMenuItem>
+
+              {ex.employee_id && (
+                <DropdownMenuItem onSelect={() => onMoveBack?.(ex)} className={itemClass}>
+                  <i className="ri-user-received-line text-base" aria-hidden="true" /><span>{$ui("Move back to Employee")}</span>
+                </DropdownMenuItem>
+              )}
 
               <DropdownMenuItem onSelect={() => onInterview?.(ex)} className={itemClass}>
                 <i className="ri-chat-1-line text-base" aria-hidden="true" /><span>{$ui("Exit Interview")}</span>

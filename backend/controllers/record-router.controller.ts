@@ -27,6 +27,7 @@ export interface RecordConfig {
   storageUrlFields?: string[];
   selfCreateCheck?: (data: Record<string, unknown>, owner: { employeeId: string; branchId: string | null }) => Promise<void>;
   selfHiddenFields?: string[];
+  selfPresent?: (out: Record<string, unknown>) => void;
   selfVisible?: (row: Record<string, any>) => boolean;
   softDelete?: boolean;
   allowDelete?: boolean;
@@ -121,7 +122,9 @@ export function recordRouter(config: RecordConfig): Router {
   const visibleTo = (access: ModuleAccess, row: Record<string, any>) =>
     !config.selfVisible || !ownOnly(access, row) || config.selfVisible(row);
   function present(access: ModuleAccess, row: Record<string, any>, out: Record<string, unknown>) {
-    if (config.selfHiddenFields && ownOnly(access, row)) for (const field of config.selfHiddenFields) delete out[field];
+    if (!ownOnly(access, row)) return out;
+    for (const field of config.selfHiddenFields || []) delete out[field];
+    config.selfPresent?.(out);
     return out;
   }
 

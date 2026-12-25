@@ -7,13 +7,11 @@ interface EmployeeActionDropdownProps {
   employee: Employee;
   canManage: boolean;
   onEdit?: (e: Employee) => void;
-  onChangeStatus?: (e: Employee) => void;
   onSetUpPhoneAccount?: (e: Employee) => void;
   onDelete: (e: Employee) => void;
-  onDisable?: (e: Employee) => void;
-  onDeactivate?: (e: Employee) => void;
+  onActivate?: (e: Employee) => void;
 }
-export const EmployeeActionDropdown = memo(function EmployeeActionDropdown({ employee: e, canManage, onEdit, onChangeStatus, onSetUpPhoneAccount, onDelete, onDisable, onDeactivate }: EmployeeActionDropdownProps) {
+export const EmployeeActionDropdown = memo(function EmployeeActionDropdown({ employee: e, canManage, onEdit, onSetUpPhoneAccount, onDelete, onActivate }: EmployeeActionDropdownProps) {
   const tx = useUiText();
   const isInactive = e.status === 'inactive' || e.status === 'exited' || e.status === 'deactivated';
   const itemClass = "cursor-pointer gap-2.5 text-sm";
@@ -30,12 +28,8 @@ export const EmployeeActionDropdown = memo(function EmployeeActionDropdown({ emp
     <DropdownMenuItem asChild><Link to={`/employees/${e.id}`} className={itemClass}><i className="ri-user-line text-base" aria-hidden="true" />{tx("View profile")}</Link></DropdownMenuItem>
     {canManage && <>
       {onEdit && <DropdownMenuItem onSelect={() => onEdit(e)} className={itemClass}><i className="ri-edit-line text-base" aria-hidden="true" />{tx("Edit employee")}</DropdownMenuItem>}
-      {onChangeStatus && <DropdownMenuItem onSelect={() => onChangeStatus(e)} className={itemClass}><i className="ri-refresh-line text-base" aria-hidden="true" />{tx("Change status")}</DropdownMenuItem>}
       {onSetUpPhoneAccount && <DropdownMenuItem onSelect={() => onSetUpPhoneAccount(e)} className={itemClass}><i className="ri-smartphone-line text-base" aria-hidden="true" />{tx("Update user account")}</DropdownMenuItem>}
-      {isInactive ? onDeactivate && <DropdownMenuItem onSelect={() => onDeactivate(e)} className={itemClass}><i className="ri-checkbox-circle-line text-base" aria-hidden="true" />{tx("Activate employee")}</DropdownMenuItem> : <>
-        {onDisable && <DropdownMenuItem onSelect={() => onDisable(e)} className={itemClass}><i className="ri-forbid-line text-base" aria-hidden="true" />{tx("Disable employee")}</DropdownMenuItem>}
-        {onDeactivate && <DropdownMenuItem onSelect={() => onDeactivate(e)} className={itemClass}><i className="ri-logout-box-r-line text-base" aria-hidden="true" />{tx("Exit / deactivate")}</DropdownMenuItem>}
-      </>}
+      {isInactive && onActivate && <DropdownMenuItem onSelect={() => onActivate(e)} className={itemClass}><i className="ri-checkbox-circle-line text-base" aria-hidden="true" />{tx("Activate employee")}</DropdownMenuItem>}
       <DropdownMenuItem onSelect={() => onDelete(e)} className="cursor-pointer gap-2.5 text-sm text-destructive focus:text-destructive focus:bg-destructive/10"><i className="ri-delete-bin-6-line text-base" aria-hidden="true" />{tx("Delete employee")}</DropdownMenuItem>
     </>}
   </DropdownMenuContent></DropdownMenu>;

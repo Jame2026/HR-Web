@@ -23,6 +23,14 @@ export async function findExitedEmployeeIds(db: Prisma.TransactionClient, employ
     .filter((id): id is string => Boolean(id)));
 }
 
+export async function closeOpenExits(db: Prisma.TransactionClient, employeeId: string): Promise<number> {
+  const { count } = await db.employee_exits.updateMany({
+    where: { employee_id: employeeId, NOT: { status: { equals: 'cancelled', mode: 'insensitive' } } },
+    data: { status: 'cancelled' },
+  });
+  return count;
+}
+
 /** Keeps only employees still working: no exit status and no staff exit in progress or done. */
 export async function filterActiveEmployees<T extends { id: string; status?: string | null }>(
   db: Prisma.TransactionClient, employees: T[],

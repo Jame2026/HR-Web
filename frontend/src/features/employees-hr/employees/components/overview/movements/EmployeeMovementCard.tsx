@@ -4,6 +4,7 @@ import { memo } from "react";
 import type { Employee } from "../../../types";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { displaySupervisorName, formatMovementTitle, isMovementCurrentEligible, movementApplicationLabel, movementDisplayValues } from "./movementDisplayUtils";
+import { isExitMovement } from "./exitMovements";
 import { calculateContractEndDate, getContractPeriodMonths } from "../../../utils/contractDateUtils";
 
 interface EmployeeMovementCardProps {
@@ -133,6 +134,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
     lowerTitle.includes("exit") ||
     lowerTitle.includes("resign") ||
     lowerTitle.includes("terminat");
+  const isExitRecord = isExitMovement(m);
   const isTransfer = lowerTitle.includes("transfer");
   const isPromote = lowerTitle.includes("promot");
   const isProbation = lowerTitle.includes("probation");
@@ -154,7 +156,7 @@ export const EmployeeMovementCard = memo(function EmployeeMovementCard({
       {/* Card Header */}
       <div className="flex items-center gap-2 mb-3.5 flex-wrap">
         <strong className="font-bold text-xs text-foreground">
-          {title}
+          {isExitRecord ? $ui("Exit") : title}
         </strong>
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
           <i className="ri-calendar-line text-xs" />

@@ -18,6 +18,7 @@ interface ExitTableProps {
   onView?: (exit: EmployeeExit) => void;
   onInterview?: (exit: EmployeeExit) => void;
   onRecover?: (exit: EmployeeExit) => void;
+  onMoveBack?: (exit: EmployeeExit) => void;
   statusTypes?: ExitStatusTypeSetting[];
 }
 
@@ -33,6 +34,7 @@ export const ExitTable = memo(function ExitTable({
   onView = () => {},
   onInterview,
   onRecover,
+  onMoveBack,
   statusTypes,
 }: ExitTableProps) {
   const $ui = useAppUiText();
@@ -106,6 +108,7 @@ export const ExitTable = memo(function ExitTable({
               onDelete={onDelete}
               onInterview={onInterview}
               onRecover={onRecover}
+              onMoveBack={onMoveBack}
               statusTypes={statusTypes}
             />
           ))}

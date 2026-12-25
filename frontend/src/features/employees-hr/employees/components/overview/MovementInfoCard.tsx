@@ -1,10 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Employee } from "../../types";
 import { fetchMovementsByEmployeeId } from "@/features/employees-hr/status-changes/services/movementService";
 import type { EmployeeMovement } from "@/features/employees-hr/status-changes/types";
 import { EmployeeMovementCard } from "./movements/EmployeeMovementCard";
 import { EmployeeMovementAttachmentSection } from "./movements/EmployeeMovementAttachmentSection";
+import { fetchExitMovements, isExitMovement, withLatestStatusOnExits } from "./movements/exitMovements";
 import { currentMovementId, withOriginalJoin } from "./movements/movementDisplayUtils";
 
 interface MovementInfoCardProps {
@@ -25,6 +26,7 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
     let active = true;
     let running = false;
     let queued = false;
+    let exits: EmployeeMovement[] = [];
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const employeeId = employee.id;
     setMovements([]);
@@ -36,8 +38,18 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
       if (running) { queued = true; return; }
       running = true;
       try {
-        const data = await fetchMovementsByEmployeeId(employeeId);
-        if (active) setMovements(withOriginalJoin(data || [], employeeRef.current));
+        const [data, latestExits] = await Promise.all([
+          fetchMovementsByEmployeeId(employeeId),
+          fetchExitMovements(employeeId).catch((err) => {
+            console.warn("Could not load employee exits:", err);
+            return exits;
+          }),
+        ]);
+        exits = latestExits;
+        if (active) {
+          const history = withOriginalJoin([...(data || []), ...exits], employeeRef.current);
+          setMovements(withLatestStatusOnExits(history, employeeRef.current));
+        }
       } catch (err) {
         // Keep the last confirmed history on a transient refresh failure.
         if (active) console.warn("Could not load employee movements:", err);
@@ -75,6 +87,7 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
   }, [employee]);
 
   const currentId = currentMovementId(movements);
+  const statusMovements = useMemo(() => movements.filter((m) => !isExitMovement(m)), [movements]);
   const totalCount = movements.length;
   const pagedList = movements.slice(0, visibleCount);
   const currentShown = pagedList.length;
@@ -138,7 +151,7 @@ export const MovementInfoCard: React.FC<MovementInfoCardProps> = ({ employee }) 
 
       <EmployeeMovementAttachmentSection
         employee={employee}
-        movements={movements}
+        movements={statusMovements}
         categoryKey="movement"
       />
 

@@ -100,9 +100,7 @@ export default function EmployeesPage() {
             onSetUpPhoneAccount={emp.setPhoneAccountEmployee}
             onDelete={emp.deleteEmployee}
             onEdit={emp.handleOpenEditModal}
-            onChangeStatus={pageState.handleOpenChangeStatus}
-            onDisable={emp.disableEmployee}
-            onDeactivate={emp.deactivateEmployee}
+            onActivate={emp.activateEmployee}
           />
         ) : (
           <EmployeesGridView
@@ -149,10 +147,6 @@ export default function EmployeesPage() {
         branches={emp.branches} managers={emp.managers}
         submitting={emp.submitting} scheduleLoading={emp.scheduleLoading} isSuperAdmin={emp.isSuperAdmin}
         onCloseAddModal={emp.handleCloseModal} onAddEmployee={emp.handleAddEmployee}
-        showChangeStatusModal={pageState.showChangeStatusModal}
-        changeStatusEmployeeId={pageState.changeStatusEmployeeId}
-        onCloseChangeStatus={() => { pageState.setShowChangeStatusModal(false); pageState.setChangeStatusEmployeeId(""); }}
-        employees={emp.allEmployees && emp.allEmployees.length > 0 ? emp.allEmployees : emp.filtered}
         depts={emp.depts} divisions={emp.divisions} positions={emp.positions}
         onLoadEmployees={emp.loadEmployees}
         phoneAccountEmployee={emp.phoneAccountEmployee} roles={emp.roles}

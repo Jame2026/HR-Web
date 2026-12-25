@@ -28,13 +28,6 @@ export function useEmployeesPageState({
   const [showSalary, setShowSalary] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
-  const [showChangeStatusModal, setShowChangeStatusModal] = useState(false);
-  const [changeStatusEmployeeId, setChangeStatusEmployeeId] = useState<string>("");
-
-  const handleOpenChangeStatus = useCallback((emp?: any) => {
-    setChangeStatusEmployeeId(emp?.id || "");
-    setShowChangeStatusModal(true);
-  }, []);
 
   const handleToggleSalary = useCallback(() => {
     if (showSalary) {
@@ -82,9 +75,6 @@ export function useEmployeesPageState({
     showSalary, setShowSalary,
     showPinModal, setShowPinModal,
     showImportModal, setShowImportModal,
-    showChangeStatusModal, setShowChangeStatusModal,
-    changeStatusEmployeeId, setChangeStatusEmployeeId,
-    handleOpenChangeStatus,
     handleToggleSalary,
     handleOpenAddModal,
     handleInviteEmployee,

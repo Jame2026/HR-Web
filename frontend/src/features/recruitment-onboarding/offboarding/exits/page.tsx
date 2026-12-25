@@ -20,6 +20,7 @@ import { exportExitXLSX } from "./exports/exportExitXLSX";
 import { exportExitPDF } from "./exports/exportExitPDF";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
+import { formatKhmerFullName } from "@/shared/lib/employeeName";
 import { EMPTY_EXIT_FORM, exitToFormState, type EmployeeExit, type ExitFormState } from "./types";
 
 export default function ExitPage() {
@@ -99,6 +100,24 @@ export default function ExitPage() {
       const status = requestedStatus === "active" ? "active" : requestedStatus;
       await api.put(`/employees/${encodeURIComponent(exit.employee_id)}`, { status });
       toast(appUiText("Employee Status Updated"), appUiText("Employee status is now {{value0}}.", { value0: (status) }), "success");
+      await loadData();
+    } catch (error) {
+      toast(appUiText("Restore Failed"), error instanceof Error ? error.message : appUiText("Could not restore employee status."), "error");
+    }
+  }, [loadData]);
+
+  const handleMoveBack = useCallback(async (exit: EmployeeExit) => {
+    if (!exit.employee_id) return;
+    const name = formatKhmerFullName(exit.employees);
+    const confirmed = await confirmAction({
+      message: appUiText("Move {{value0}} back to Employee? Their status becomes Active and the exit is removed from this list.", { value0: name }),
+      confirmLabel: appUiText("Move back"),
+      tone: "standard",
+    });
+    if (!confirmed) return;
+    try {
+      await api.post(`/employees/${encodeURIComponent(exit.employee_id)}/status`, { status: "active" });
+      toast(appUiText("Employee Status Updated"), appUiText("{{value0}} is back in Employee.", { value0: name }), "success");
       await loadData();
     } catch (error) {
       toast(appUiText("Restore Failed"), error instanceof Error ? error.message : appUiText("Could not restore employee status."), "error");
@@ -218,6 +237,7 @@ export default function ExitPage() {
             onRecord={handleOpenRecord}
             onInterview={(ex) => setInterviewExit(ex)}
             onRecover={handleRecover}
+            onMoveBack={handleMoveBack}
             statusTypes={statusTypes}
           />
         </div>

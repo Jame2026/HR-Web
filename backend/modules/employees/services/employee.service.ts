@@ -5,6 +5,7 @@ import { EmployeeRepository, employeeRepository } from '../repositories/employee
 import { CreateEmployeeSchema, type CreateEmployeeDTO } from '../validators/employee.validator.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { PageRequest } from '../../../types/pagination.types.js';
+import { closeOpenExits, hasExitStatus } from '../../../services/employee-exit-status.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
@@ -37,14 +38,17 @@ export class EmployeeService {
   }
 
   async updateStatus(id: string, status: string, access: ModuleAccess, actor: { name: string; role: string }) {
-    return prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const employee = await tx.employees.findFirst({ where: { id, deleted_at: null }, select: { id: true, branch_id: true, status: true } });
       if (!employee) throw new NotFoundError('Employee not found');
       assertRecordAccess(access, { employeeId: employee.id, branchId: employee.branch_id }, { allowOwn: false });
       const updated = await tx.employees.updateMany({ where: { id: employee.id, branch_id: employee.branch_id, status: employee.status, deleted_at: null }, data: { status } });
       if (updated.count !== 1) throw new ConflictError('Employee changed; refresh and try again');
-      await tx.audit_logs.create({ data: { module: 'employees', action: 'updated', entity_type: 'employee', entity_id: employee.id, branch_id: employee.branch_id, actor_name: actor.name, actor_role: actor.role, description: `Changed employee status from ${employee.status} to ${status}` } });
+      const closedExits = hasExitStatus(status) ? 0 : await closeOpenExits(tx, employee.id);
+      const exitNote = closedExits ? `; closed ${closedExits} exit record(s)` : '';
+      await tx.audit_logs.create({ data: { module: 'employees', action: 'updated', entity_type: 'employee', entity_id: employee.id, branch_id: employee.branch_id, actor_name: actor.name, actor_role: actor.role, description: `Changed employee status from ${employee.status} to ${status}${exitNote}` } });
     });
+    cacheService.invalidatePrefix('http:');
   }
   listAssetCatalog = listAssetCatalog;
   listEmployeeAssets = listEmployeeAssets;

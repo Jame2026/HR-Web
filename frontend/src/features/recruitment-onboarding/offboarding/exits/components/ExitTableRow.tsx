@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React, { useContext } from "react";
-import { StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
+import { badgeStyle, requestStatuses, StatusPreferences } from "@/features/attendance-scheduling/attendance-logs/components/attendanceStatusPreferences";
 import type { ColumnName } from "@/features/attendance-scheduling/attendance-logs/components/recordAppearance";
 import type { EmployeeExit } from "../types";
 import { DefaultAvatarSvg } from "@/components/DefaultAvatarSvg";
@@ -8,6 +8,13 @@ import { getBranchCode } from "@/features/employees-hr";
 import { ExitTableRowMenu } from "./ExitTableRowMenu";
 import { formatKhmerFullName, formatEmployeePosition } from "@/shared/lib/employeeName";
 import type { ExitStatusTypeSetting } from "../settings/types";
+
+const statusAliases: Record<string, string> = { blacklisted: "Black List", blacklist: "Black List" };
+
+const exitRecordStatus = (label: string) => {
+  const name = statusAliases[label.toLowerCase()] ?? label;
+  return requestStatuses.exit.find((status) => status.toLowerCase() === name.toLowerCase());
+};
 
 interface ExitTableRowProps {
   exitItem: EmployeeExit;
@@ -19,6 +26,7 @@ interface ExitTableRowProps {
   onDelete: (id: string) => void;
   onInterview?: (exit: EmployeeExit) => void;
   onRecover?: (exit: EmployeeExit) => void;
+  onMoveBack?: (exit: EmployeeExit) => void;
   statusTypes?: ExitStatusTypeSetting[];
 }
 
@@ -43,10 +51,12 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   onDelete,
   onInterview,
   onRecover,
+  onMoveBack,
   statusTypes,
 }) => {
   const $ui = useAppUiText();
-  const { hiddenColumns } = useContext(StatusPreferences);
+  const preferences = useContext(StatusPreferences);
+  const { hiddenColumns } = preferences;
   const showColumn = (name: ColumnName) => name === "Employee" || !hiddenColumns?.includes(name);
   const emp = ex.employees as any;
   const fullName = formatKhmerFullName(emp);
@@ -71,6 +81,9 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
   const statusLabel = employeeStatus
     ? employeeStatus.replace(/[_-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase())
     : ex.status === "cancelled" ? "Cancelled" : "Recorded";
+  const recordStatus = exitRecordStatus(statusLabel);
+  const customStatusStyle = recordStatus && badgeStyle(preferences[recordStatus]);
+  const statusText = (recordStatus && preferences.labels?.[recordStatus]) || $ui(statusLabel);
   const statusSetting = statusTypes?.find((item) => item.name.toLowerCase().replace(/[\s-]+/g, "_") === String(emp?.status || "").toLowerCase().replace(/[\s-]+/g, "_"));
   const statusStyle = ex.is_status_recovery && String(emp?.status).toLowerCase() === "suspended"
     ? "bg-amber-100 text-amber-800"
@@ -130,7 +143,7 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
       </td>}
       {showColumn("Reason") && <td className="py-3.5 px-4 max-w-[180px]"><p className="font-normal text-muted-foreground truncate" title={$ui(reasonText)}>{$ui(reasonText)}</p></td>}
       {showColumn("Pay Info") && <td className="py-3.5 px-4 text-muted-foreground">—</td>}
-      {showColumn("Status") && <td className="py-3.5 px-4"><span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{$ui(statusLabel)}</span></td>}
+      {showColumn("Status") && <td className="py-3.5 px-4">{customStatusStyle ? <span className="inline-block text-xs font-medium py-1 leading-tight" style={customStatusStyle}>{statusText}</span> : <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-[2px] ${statusSetting ? "" : statusStyle} leading-tight`} style={statusSetting ? { color: statusSetting.color, backgroundColor: `${statusSetting.color}20` } : undefined}>{statusText}</span>}</td>}
       <ExitTableRowMenu
         exitItem={ex}
         canManage={canManage}
@@ -139,6 +152,7 @@ export const ExitTableRow: React.FC<ExitTableRowProps> = ({
         onDelete={onDelete}
         onInterview={onInterview}
         onRecover={onRecover}
+        onMoveBack={onMoveBack}
         statusTypes={statusTypes}
       />
     </tr>

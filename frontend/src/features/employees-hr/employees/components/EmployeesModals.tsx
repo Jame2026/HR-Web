@@ -1,7 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 import { AddEmployeeModal } from "./AddEmployeeModal";
-import { CreateChangeStatusModal } from "./CreateChangeStatusModal";
 import { SetUpPhoneAccountModal } from "./SetUpPhoneAccountModal";
 import { ImportEmployeesModal } from "./ImportEmployeesModal";
 import { PrivacyPinModal } from "@/components/PrivacyPinModal";
@@ -19,10 +18,6 @@ interface EmployeesModalsProps {
   onCloseAddModal: () => void;
   onAddEmployee: (e: React.FormEvent) => void;
 
-  showChangeStatusModal: boolean;
-  changeStatusEmployeeId: string;
-  onCloseChangeStatus: () => void;
-  employees: any[];
   depts: string[];
   divisions?: string[];
   positions: string[];
@@ -63,10 +58,6 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
   isSuperAdmin,
   onCloseAddModal,
   onAddEmployee,
-  showChangeStatusModal,
-  changeStatusEmployeeId,
-  onCloseChangeStatus,
-  employees,
   depts,
   divisions = [],
   positions,
@@ -103,18 +94,6 @@ export const EmployeesModals: React.FC<EmployeesModalsProps> = ({
         departments={depts}
         divisions={divisions}
         positions={positions}
-      />
-
-      <CreateChangeStatusModal
-        isOpen={showChangeStatusModal}
-        onClose={onCloseChangeStatus}
-        employees={employees}
-        branches={branches}
-        divisions={divisions}
-        departments={depts}
-        positions={positions}
-        preselectedEmployeeId={changeStatusEmployeeId}
-        onSuccess={onLoadEmployees}
       />
 
       <SetUpPhoneAccountModal

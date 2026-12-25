@@ -4,6 +4,7 @@ import { authenticate } from '../../../shared/middleware/auth.middleware.js';
 import { employeeRelationsController } from '../controllers/employee-relations.controller.js';
 import { movementMutationController } from '../controllers/movement-mutation.controller.js';
 import { branchRecordRouter, recordRouter } from '../../../routes/record-router.js';
+import { hideExitMeta } from '../policies/exit-self-view.js';
 import { assertSelfEnrollableCourse } from '../policies/training-enrollment-policy.js';
 
 const router = Router();
@@ -26,7 +27,7 @@ router.delete('/movements/:id', movementMutationController.remove);
 router.get('/turnover-rate', turnoverReport);
 router.use('/exits', recordRouter({
   model: 'employee_exits', module: 'exit', ...employeeOwned,
-  selfHiddenFields: ['is_blacklisted', 'remark'], storageUrlFields: ['document_url'],
+  selfHiddenFields: ['is_blacklisted', 'remark'], selfPresent: hideExitMeta, storageUrlFields: ['document_url'],
   filters: ['employee_id', 'status', 'exit_type'], orderBy: [{ created_at: 'desc' }],
 }));
 router.use('/exit-types', branchRecordRouter({ model: 'exit_types', module: 'exit', publicRead: true, filters: ['status'], orderBy: [{ display_order: 'asc' }] }));

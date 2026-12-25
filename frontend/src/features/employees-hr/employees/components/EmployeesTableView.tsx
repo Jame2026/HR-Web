@@ -33,9 +33,7 @@ interface EmployeesTableViewProps {
   onSetUpPhoneAccount?: (e: Employee) => void;
   onDelete: (e: Employee) => void;
   onEdit?: (e: Employee) => void;
-  onChangeStatus?: (e: Employee) => void;
-  onDisable?: (e: Employee) => void;
-  onDeactivate?: (e: Employee) => void;
+  onActivate?: (e: Employee) => void;
 }
 
 const EmployeeAvatarCell = memo(function EmployeeAvatarCell({
@@ -136,9 +134,7 @@ export const EmployeesTableView = memo(function EmployeesTableView({
   onSetUpPhoneAccount,
   onDelete,
   onEdit,
-  onChangeStatus,
-  onDisable,
-  onDeactivate,
+  onActivate,
 }: EmployeesTableViewProps) {
   const $ui = useAppUiText();
   const { t } = useTranslation();
@@ -333,11 +329,9 @@ export const EmployeesTableView = memo(function EmployeesTableView({
             employee={e}
             canManage={canManage}
             onEdit={onEdit}
-            onChangeStatus={onChangeStatus}
             onSetUpPhoneAccount={onSetUpPhoneAccount}
             onDelete={onDelete}
-            onDisable={onDisable}
-            onDeactivate={onDeactivate}
+            onActivate={onActivate}
           />
         ),
       },
@@ -355,11 +349,9 @@ export const EmployeesTableView = memo(function EmployeesTableView({
     $ui,
     onSort,
     onEdit,
-    onChangeStatus,
     onSetUpPhoneAccount,
     onDelete,
-    onDisable,
-    onDeactivate,
+    onActivate,
   ]);
 
   if (employees.length === 0) return null;
@@ -384,11 +376,9 @@ export const EmployeesTableView = memo(function EmployeesTableView({
                   employee={e}
                   canManage={canManage}
                   onEdit={onEdit}
-                  onChangeStatus={onChangeStatus}
                   onSetUpPhoneAccount={onSetUpPhoneAccount}
                   onDelete={onDelete}
-                  onDisable={onDisable}
-                  onDeactivate={onDeactivate}
+                  onActivate={onActivate}
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">

@@ -28,7 +28,7 @@ export const requestStatuses = {
   timeRequest: ["Pending", "Approved", "Recorded", "Rejected", "Voided", "Cancelled"],
   leave: ["Pending", "Approved", "Recorded", "Rejected", "Cancelled"],
   mission: ["Pending", "Approved", "Record", "Rejected", "No Approval"],
-  exit: ["Recorded", "Exited", "Suspended", "Cancelled", "Black List"],
+  exit: ["Recorded", "Inactive", "Exited", "Suspended", "Cancelled", "Black List"],
   warnings: ["Recorded", "Voided"],
   complaints: ["Pending", "In Review", "Resolved", "Dismissed"],
   devices: ["Active", "Inactive"],

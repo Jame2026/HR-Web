@@ -33,7 +33,7 @@ export function useEmployeesMutations({
   const openEmployeeIdRef = useRef<string | null>(null);
   const { submitting, handleAddEmployee } = useEmployeeFormSubmission({ scheduleLoadFailed, form, targetBranch, actorName, roleName, loadEmployees, editingEmployeeId, setShowAddModal, setEditingEmployeeId, setForm });
   const { invitingId, inviteUser, setUpPhoneUser } = useEmployeeAccountActions({ roles, actorName, roleName, loadEmployees });
-  const { deletingId, deleteEmployee, disableEmployee, deactivateEmployee } = useEmployeeStatusActions({ actorName, roleName, loadEmployees });
+  const { deletingId, deleteEmployee, activateEmployee } = useEmployeeStatusActions({ actorName, roleName, loadEmployees });
 
   const handleOpenEditModal = useCallback(
     (emp: Employee) => {
@@ -95,8 +95,7 @@ export function useEmployeesMutations({
     inviteUser,
     setUpPhoneUser,
     deleteEmployee,
-    disableEmployee,
-    deactivateEmployee,
+    activateEmployee,
   };
 }
 

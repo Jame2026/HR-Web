@@ -236,7 +236,7 @@ export async function computeLeaveBalanceSnapshot(
       FROM public.employees e
       LEFT JOIN LATERAL (
         SELECT ex.last_working_day FROM public.employee_exits ex
-        WHERE ex.employee_id = e.id
+        WHERE ex.employee_id = e.id AND lower(ex.status) <> 'cancelled'
         ORDER BY ex.last_working_day DESC LIMIT 1
       ) x ON TRUE
       WHERE e.id = ${input.employeeId}::uuid`,

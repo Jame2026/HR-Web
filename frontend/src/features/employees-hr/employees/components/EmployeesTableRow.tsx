@@ -17,9 +17,7 @@ interface EmployeesTableRowProps {
   onSetUpPhoneAccount?: (e: Employee) => void;
   onDelete: (e: Employee) => void;
   onEdit?: (e: Employee) => void;
-  onChangeStatus?: (e: Employee) => void;
-  onDisable?: (e: Employee) => void;
-  onDeactivate?: (e: Employee) => void;
+  onActivate?: (e: Employee) => void;
 }
 
 export const EmployeesTableRow = memo(function EmployeesTableRow({
@@ -30,9 +28,7 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
   onSetUpPhoneAccount,
   onDelete,
   onEdit,
-  onChangeStatus,
-  onDisable,
-  onDeactivate,
+  onActivate,
 }: EmployeesTableRowProps) {
   const tx = useUiText();
   const { t } = useTranslation();
@@ -120,11 +116,9 @@ export const EmployeesTableRow = memo(function EmployeesTableRow({
           employee={e}
           canManage={canManage}
           onEdit={onEdit}
-          onChangeStatus={onChangeStatus}
           onSetUpPhoneAccount={onSetUpPhoneAccount}
           onDelete={onDelete}
-          onDisable={onDisable}
-          onDeactivate={onDeactivate}
+          onActivate={onActivate}
         />
       </td>
     </tr>

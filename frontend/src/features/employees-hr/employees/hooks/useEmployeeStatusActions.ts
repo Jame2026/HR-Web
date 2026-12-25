@@ -42,53 +42,25 @@ export function useEmployeeStatusActions({ actorName, roleName, loadEmployees }:
     [actorName, roleName, loadEmployees]
   );
 
-  const disableEmployee = useCallback(
+  const activateEmployee = useCallback(
     async (emp: Employee) => {
-      const isCurrentlyDisabled = emp.status === "suspended" || emp.status === "inactive";
-      const newStatus = isCurrentlyDisabled ? "active" : "suspended";
-      const actionLabel = isCurrentlyDisabled ? "enable" : "disable";
-
-      if (!await confirmAction(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
+      if (!await confirmAction(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: "activate", value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
 
       try {
-        await api.post(`/employees/${emp.id}/status`, { status: newStatus });
+        await api.post(`/employees/${emp.id}/status`, { status: "active" });
 
         toast(
           appUiText("Status Updated"),
-          appUiText("{{value0}} {{value1}} is now {{value2}}.", { value0: (emp.last_name || ""), value1: (emp.first_name || ""), value2: (newStatus) }),
+          appUiText("{{value0}} {{value1}} has been {{value2}}.", { value0: (emp.last_name || ""), value1: (emp.first_name || ""), value2: "activated" }),
           "success"
         );
         loadEmployees();
       } catch (err: any) {
-        toast(appUiText("Error"), err.message || appUiText("Failed to {{value0}} employee.", { value0: (actionLabel) }), "error");
+        toast(appUiText("Error"), err.message || appUiText("Failed to {{value0}} employee.", { value0: "activate" }), "error");
       }
     },
     [loadEmployees]
   );
 
-  const deactivateEmployee = useCallback(
-    async (emp: Employee) => {
-      const isCurrentlyDeactivated = emp.status === "inactive" || emp.status === "exited";
-      const newStatus = isCurrentlyDeactivated ? "active" : "inactive";
-      const actionLabel = isCurrentlyDeactivated ? "activate" : "deactivate";
-
-      if (!await confirmAction(appUiText("Are you sure you want to {{value0}} {{value1}} {{value2}}?", { value0: (actionLabel), value1: (emp.last_name || ""), value2: (emp.first_name || "") }))) return;
-
-      try {
-        await api.post(`/employees/${emp.id}/status`, { status: newStatus });
-
-        toast(
-          appUiText("Status Updated"),
-          appUiText("{{value0}} {{value1}} has been {{value2}}.", { value0: (emp.last_name || ""), value1: (emp.first_name || ""), value2: (newStatus === "active" ? "activated" : "deactivated") }),
-          "success"
-        );
-        loadEmployees();
-      } catch (err: any) {
-        toast(appUiText("Error"), err.message || appUiText("Failed to {{value0}} employee.", { value0: (actionLabel) }), "error");
-      }
-    },
-    [loadEmployees]
-  );
-
-  return { deletingId, deleteEmployee, disableEmployee, deactivateEmployee };
+  return { deletingId, deleteEmployee, activateEmployee };
 }
