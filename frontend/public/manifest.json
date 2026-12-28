@@ -1,7 +1,7 @@
 {
-  "name": "HRSystem",
-  "short_name": "HRSystem",
-  "description": "HRSystem is a unified HR Management System for managing employees, payroll, leave, onboarding, and attendance.",
+  "name": "Samaki",
+  "short_name": "Samaki",
+  "description": "Samaki is a unified HR Management System for managing employees, payroll, leave, onboarding, and attendance.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

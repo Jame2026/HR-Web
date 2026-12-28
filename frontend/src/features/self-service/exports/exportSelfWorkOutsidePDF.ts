@@ -64,7 +64,7 @@ export function exportSelfWorkOutsidePDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Employee: <strong>${empName}</strong> &middot; Department: <strong>${dept}</strong></div>
       </div>
       <div class="meta" style="text-align:right">
@@ -93,7 +93,7 @@ export function exportSelfWorkOutsidePDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Fieldwork &amp; Outside Check-In</div>
+      <div>Samaki Enterprise HRMS &middot; Fieldwork &amp; Outside Check-In</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

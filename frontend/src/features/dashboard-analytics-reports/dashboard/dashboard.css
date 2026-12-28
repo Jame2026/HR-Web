@@ -1,40 +1,4 @@
-.hr-branch, .hr-settings, .hr-print-name { display: none; }
-@media (min-width: 768px) {
-  .workspace-sidebar[data-dashboard=true] > :is(.sidebar-brand,.sidebar-navigation) { width: 272px; }
-  .workspace-sidebar[data-dashboard=true] .sidebar-brand { flex-basis: 72px; }
-  .workspace-sidebar[data-dashboard=true] .sidebar-navigation { padding-inline: 15px; }
-  .workspace-sidebar[data-dashboard=true] .sidebar-row { font-size: 15px; color: #111827; gap: 24px; }
-  .workspace-sidebar[data-dashboard=true] .sidebar-row[aria-current] { color: #244bb4; }
-  .workspace-sidebar[data-dashboard=true] h2 { --type-section-title-size: 14px; --type-section-title-weight: 700; gap: 17px; }
-  .app-topbar[data-dashboard=true] {
-    position: fixed; inset: 0 0 auto var(--sidebar-width); height: 72px; background: white;
-    border-bottom: 1px solid #e5e7eb; color: #111827; box-shadow: 0 2px 5px #11182709;
-  }
-  .app-topbar[data-dashboard=true] + main { padding-top: 72px; background: #f5f6f8; }
-  .app-topbar[data-dashboard=true] > div { min-height: 0; height: 100%; padding: 0 18px; gap: 10px; }
-  .app-topbar[data-dashboard=true] button[aria-controls="workspace-sidebar"] { border: 1px solid #e5e7eb; width: 40px; height: 40px; }
-  .app-topbar[data-dashboard=true] .topbar-controls { gap: 12px; }
-  .app-topbar[data-dashboard=true] #topbar-profile-btn, .app-topbar[data-dashboard=true] #topbar-profile-btn > div {
-    background: #0866f5; border-radius: 13px; color: white; border: none;
-  }
-  .app-topbar[data-dashboard=true] #topbar-search-btn {
-    border-radius: 7px; width: clamp(160px,18vw,320px); height: 40px; padding: 0 10px;
-    gap: 8px; color: #6b7280; font-size: 14px; border: 1px solid #dce1e8;
-  }
-  .app-topbar[data-dashboard=true] #topbar-search-btn > span { width: 17px; }
-  .app-topbar[data-dashboard=true] #topbar-search-btn::before { content: "Search"; order: 1; }
-  .app-topbar[data-dashboard=true] #topbar-search-btn::after { content: "⌘ K"; order: 2; margin-left: auto; background: #eef1f5; color: #374151; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
-  .hr-branch, .hr-settings { display: flex; align-items: center; height: 42px; border-radius: 7px; }
-  .hr-branch { gap: 7px; border: 1px solid #dce1e8; padding: 0 9px; }
-  .hr-branch select { width: clamp(185px,15vw,250px); height: 40px; background: transparent; font-size: 14px; font-weight: 600; }
-  .hr-settings { width: 40px; justify-content: center; background: #f8fafc; }
-}
-@media (min-width: 768px) and (max-width: 1050px) {
-  .app-topbar[data-dashboard=true] #topbar-search-btn { width: 40px; }
-  .app-topbar[data-dashboard=true] #topbar-search-btn::before, .app-topbar[data-dashboard=true] #topbar-search-btn::after { display: none; }
-  .app-topbar[data-dashboard=true] .topbar-controls { gap: 4px; }
-  .hr-branch select { width: 100px; }
-}
+.hr-print-name { display: none; }
 
 .hr-dashboard {
   color: #111827; background: #f5f6f8; padding: 24px; min-height: calc(100vh - 72px);
@@ -53,7 +17,7 @@
   transition: background-color 160ms, border-color 160ms;
 }
 .hr-dashboard :is(button:enabled,.hr-quick a,select):hover { background: #f1f5fd; border-color: #b7c8e3; }
-.hr-dashboard :is(a,button,select):focus-visible, .hr-branch select:focus-visible, .hr-settings:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.hr-dashboard :is(a,button,select):focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .hr-dashboard button:disabled { color: #6b7280; cursor: not-allowed; }
 .hr-icon { width: 20px; height: 20px; display: inline-block; background: currentColor; flex: none; }
 .hr-tools button[aria-label] { width: 40px; padding: 0; }
@@ -134,9 +98,6 @@
 @container (max-width: 900px) {
   .hr-kpis, .hr-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .hr-charts { grid-template-columns: minmax(0,1fr); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar-ready .app-topbar[data-dashboard=true] { transition: left 180ms ease; }
 }
 @media (prefers-reduced-motion: reduce) { .hr-dashboard * { transition: none; } }
 @media print {

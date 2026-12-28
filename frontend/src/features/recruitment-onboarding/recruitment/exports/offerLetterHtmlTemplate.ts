@@ -114,7 +114,7 @@ export function generateOfferLetterHtml(
             ${signaturesHtml}
 
             <div class="footer-bar">
-              <div>HRM_OPS Enterprise HRMS &middot; ${escapeHtml(buName)}</div>
+              <div>Samaki Enterprise HRMS &middot; ${escapeHtml(buName)}</div>
               <div>Confidential Employment Offer &middot; Ref: ${escapeHtml(offer.offer_number || "OFF-RECORD")} &middot; Page 1 of 1</div>
             </div>
           </div>

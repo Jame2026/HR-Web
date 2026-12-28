@@ -49,7 +49,7 @@ export function exportCertificatesPDF(certificates: Enrollment[], title = "Emplo
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Talent Development &middot; Official Certifications Register</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -78,7 +78,7 @@ export function exportCertificatesPDF(certificates: Enrollment[], title = "Emplo
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Certificate Verification</div>
+      <div>Samaki Enterprise HRMS &middot; Certificate Verification</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

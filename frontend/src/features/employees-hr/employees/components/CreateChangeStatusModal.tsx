@@ -20,6 +20,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
   departments = [],
   positions = [],
   preselectedEmployeeId,
+  preselectedStatusType,
   onSuccess,
 }) => {
   const $ui = useAppUiText();
@@ -34,6 +35,7 @@ export const CreateChangeStatusModal: React.FC<CreateChangeStatusModalProps> = (
     departments,
     positions,
     preselectedEmployeeId,
+    preselectedStatusType,
     onSuccess,
     onClose,
   });

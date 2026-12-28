@@ -54,7 +54,7 @@ function formatOutsideAreaMessages(
 ): { bannerMessage: string; toastMessage: string } {
   const accuracyNote = accuracy > maxRadius ? ` (Device GPS accuracy ±${accuracy}m)` : "";
   const bannerMessage = `You are ${dist}m away from ${branchName}. You must be within ${maxRadius}m around the building to ${action}.${accuracyNote}`;
-  const toastMessage = `📍 Location outside 100m: You are ${dist}m from ${branchName}. Must be within ${maxRadius}m to ${action}.`;
+  const toastMessage = `Location outside 100m: You are ${dist}m from ${branchName}. Must be within ${maxRadius}m to ${action}.`;
   return { bannerMessage, toastMessage };
 }
 

@@ -544,7 +544,7 @@ const MobileDrawer = memo(function MobileDrawer({
             <div className="mobile-drawer-brand">
               <img src="/logo-mark.png" alt="" />
               <div className="mobile-drawer-brand-text">
-                <h2 id={titleId} className="mobile-drawer-title">{tx("Workspace")}</h2>
+                <h2 id={titleId} className="mobile-drawer-title">Samaki</h2>
                 <span className="mobile-drawer-branch-caption">{branchLabel}</span>
               </div>
             </div>

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useSidebar } from "./sidebar/useSidebar";
 import { useBranchScope } from "@/context/BranchContext";
 import { AppIcon } from "@/shared/components/ui/app-icon";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
@@ -11,14 +11,18 @@ import NotificationDropdown from "./topbar/NotificationDropdown";
 import LanguageSwitcher from "./topbar/LanguageSwitcher";
 import ProfileDropdown from "./topbar/ProfileDropdown";
 
-function DashboardBranch() {
+function BranchSelector() {
+  const $ui = useUiText();
   const { selectedBranchId, visibleBranches, setSelectedBranchId, isSuperAdmin, isHrDivision, userBranchId } = useBranchScope();
-  const options = visibleBranches.filter(branch => isSuperAdmin || isHrDivision || branch.id === userBranchId);
+  const allBranches = isSuperAdmin || isHrDivision;
+  const options = visibleBranches.filter(branch => allBranches || branch.id === userBranchId);
+  const listed = (allBranches && selectedBranchId === "all") || options.some(branch => branch.id === selectedBranchId);
   return (
     <label className="hr-branch">
       <AppIcon className="ri-building-line" />
       <select aria-label="Company and branch" value={selectedBranchId} onChange={event => setSelectedBranchId(event.target.value)}>
-        {!options.some(branch => branch.id === selectedBranchId) && <option value={selectedBranchId} disabled>Select branch</option>}
+        {!listed && <option value={selectedBranchId} disabled>Select branch</option>}
+        {allBranches && <option value="all">{$ui("All Branches")}</option>}
         {options.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
       </select>
     </label>
@@ -26,7 +30,6 @@ function DashboardBranch() {
 }
 
 export default function TopBar() {
-  const dashboard = useLocation().pathname === "/dashboard";
   const { collapsed, toggle } = useSidebar();
   const $ui = useUiText();
   const headerRef = useRef<HTMLElement>(null);
@@ -88,7 +91,6 @@ export default function TopBar() {
 
       <header
         ref={headerRef}
-        data-dashboard={dashboard}
         className="app-topbar sticky top-0 z-40 border-b border-[#eef0f3] bg-card transition-colors duration-200 dark:border-border/70 md:border-border/70"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
@@ -99,11 +101,9 @@ export default function TopBar() {
             </svg>
           </button>
           {/* Mobile brand (desktop shows the sidebar logo instead) */}
-          <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card p-0.5">
-              <img src="/logo-icon.png" alt="" className="h-full w-full rounded-full object-contain" />
-            </span>
-            <span className="truncate text-[16px] font-semibold leading-none tracking-tight text-foreground">{$ui("HRSystem")}</span>
+          <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("Samaki")}>
+            <img src="/logo-icon.png" alt="" className="size-8 shrink-0 object-contain" />
+            <span className="truncate text-[16px] font-semibold leading-none tracking-tight text-foreground">{$ui("Samaki")}</span>
           </Link>
 
           {/* Spacer to push controls to the right */}
@@ -122,7 +122,9 @@ export default function TopBar() {
               onClear={clearSearch}
             />
 
-            {dashboard && <><DashboardBranch /><div className="hidden md:block"><LanguageSwitcher flagOnly /></div></>}
+            <BranchSelector />
+            {/* Below md the switcher moves into the profile menu. */}
+            <div className="hidden md:block"><LanguageSwitcher flagOnly /></div>
             <NotificationDropdown
               open={notifOpen}
               onOpenChange={setNotifOpen}
@@ -131,15 +133,11 @@ export default function TopBar() {
               onOpen={openNotification}
             />
 
-            {/* Below md the switcher moves into the profile menu. */}
-            {!dashboard && <div className="hidden md:block"><LanguageSwitcher codeLabel /></div>}
-
-            {dashboard && can("settings") && <Link to="/settings" aria-label={$ui("Settings")} className="hr-settings"><AppIcon className="ri-settings-3-line" /></Link>}
+            {can("settings") && <Link to="/settings" aria-label={$ui("Settings")} className="hr-settings"><AppIcon className="ri-settings-3-line" /></Link>}
             <ProfileDropdown
               open={profileOpen}
               onOpenChange={setProfileOpen}
               displayName={displayName}
-              avatarUrl={dashboard ? undefined : avatarUrl}
               userEmail={user?.email}
               can={can}
               isAdmin={isAdmin}

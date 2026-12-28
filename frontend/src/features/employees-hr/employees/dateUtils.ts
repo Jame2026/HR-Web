@@ -31,3 +31,13 @@ export function formatDMY(dateStr?: string | null): string {
 
   return str;
 }
+
+/** Whole calendar months from a YYYY-MM-DD date until `to`; null if missing, invalid or in the future. */
+export function monthsBetween(from?: string | null, to: Date = new Date()): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(from ?? "");
+  if (!match) return null;
+  const [, year, month, day] = match.map(Number);
+  const months =
+    (to.getFullYear() - year) * 12 + (to.getMonth() + 1 - month) - (to.getDate() < day ? 1 : 0);
+  return months >= 0 ? months : null;
+}

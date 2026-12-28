@@ -37,7 +37,7 @@ export const ProfileBankAndIdSection = memo(function ProfileBankAndIdSection({
     : [];
 
   return (
-    <div className="space-y-6 pt-4 border-t border-border">
+    <div className="space-y-6">
       {/* 1. Employee Bank Account */}
       <div>
         <div className="flex items-center justify-between mb-2.5">

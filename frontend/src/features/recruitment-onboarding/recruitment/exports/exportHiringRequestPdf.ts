@@ -174,7 +174,7 @@ export function exportHiringRequestPdf(r: HiringRequest, opts?: RequisitionPdfOp
             ${renderApprovalsSection(approvalsSectionNum, headOfDept, hrAdmin)}
 
             <div class="footer-bar">
-              <div>HRM_OPS Enterprise HRMS &middot; ${escapeHtml(buName)}</div>
+              <div>Samaki Enterprise HRMS &middot; ${escapeHtml(buName)}</div>
               <div>Confidential Personnel Document &middot; Ref: ${escapeHtml(reqCode)} &middot; Printed: ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</div>
             </div>
           </div>

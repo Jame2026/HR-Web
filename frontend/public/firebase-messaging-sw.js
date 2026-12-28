@@ -17,7 +17,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "HRM_OPS";
+  const title = payload.notification?.title || "Samaki";
   const body = payload.notification?.body || "";
   const data = payload.data || {};
   const isUrgentAnnouncement = data.source === "announcements" && data.priority === "urgent";

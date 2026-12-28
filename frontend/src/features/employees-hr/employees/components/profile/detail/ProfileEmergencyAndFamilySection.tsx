@@ -18,7 +18,7 @@ export const ProfileEmergencyAndFamilySection = memo(function ProfileEmergencyAn
   const familyMembers = employee.family_members || [];
 
   return (
-    <div className="space-y-6 pt-4 border-t border-border">
+    <div className="space-y-6">
       {/* 1. Emergency Contacts */}
       <div>
         <div className="flex items-center justify-between mb-2.5">

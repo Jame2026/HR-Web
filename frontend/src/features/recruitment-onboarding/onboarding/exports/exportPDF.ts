@@ -93,7 +93,7 @@ export const exportOnboardingPDF = (
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Comprehensive Employee Lifecycle & 4-Stage Onboarding Summary</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -138,7 +138,7 @@ export const exportOnboardingPDF = (
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Confidential Employee Record</div>
+      <div>Samaki Enterprise HRMS &middot; Confidential Employee Record</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

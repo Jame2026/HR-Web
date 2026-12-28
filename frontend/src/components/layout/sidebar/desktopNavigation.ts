@@ -1,9 +1,11 @@
+import type { ElementType } from "react";
+import { ClockIcon, ComputerDesktopIcon, Squares2X2Icon, UserGroupIcon } from "@heroicons/react/24/outline";
 import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 import { DRAWER_GROUPS, pathToModule } from "../topbar/constants";
 import { isNavRouteActive } from "./navigation";
 
 export type MenuItem = { label: string; path?: string; children?: MenuItem[] };
-export type MenuSection = { label: string; icon: string; items: MenuItem[] };
+export type MenuSection = { label: string; icon: ElementType; items: MenuItem[] };
 
 interface Access {
   can: (module: string) => boolean;
@@ -34,12 +36,12 @@ export function desktopSections(access: Access): MenuSection[] {
   const attendance = childrenOf("/attendance");
   const schedule = attendance.filter(item => item.module === "shifts" && can("shifts"));
   const sections: MenuSection[] = [
-    { label: "Main", icon: "📊", items: [
+    { label: "Main", icon: Squares2X2Icon, items: [
       ...link("Admin Dashboard", "/dashboard"),
       ...branch("Super Admin", admin),
     ] },
-    { label: "Core HR", icon: "👨‍💼", items: [
-      ...link("Dashboard", "/analytics"),
+    { label: "Core HR", icon: UserGroupIcon, items: [
+      ...link("Dashboard", "/core-hr/dashboard"),
       ...link("Employee List", "/employees"),
       ...link("Directory", "/employees?view=grid"),
       ...link("Org Chart", "/org-chart"),
@@ -48,11 +50,11 @@ export function desktopSections(access: Access): MenuSection[] {
       ...link("Add Employee", "/employees?action=add", "employees", access.manageEmployees),
       { label: "Employee Profile", path: "/profile" },
       ...link("Salary & Compensation", "/reports?module=payroll", "reports", access.salary),
-      ...link("Lifecycle", "/change-statuses"),
+      ...link("Change Status", "/change-statuses"),
       ...link("Documents", "/documents"),
       ...link("Dependents", "/employees?view=dependents"),
     ] },
-    { label: "Attendance", icon: "🏃", items: [
+    { label: "Attendance", icon: ClockIcon, items: [
       ...link("Dashboard", "/attendance?subTab=summary"),
       ...link("My Attendance", "/self-service?tab=attendance"),
       ...link("Attendance Log", "/attendance"),
@@ -72,7 +74,7 @@ export function desktopSections(access: Access): MenuSection[] {
 }
 
 const moved = new Set([
-  "/dashboard", "/analytics", "/employees", "/change-statuses", "/org-chart", "/working-outside",
+  "/dashboard", "/core-hr/dashboard", "/employees", "/change-statuses", "/org-chart", "/working-outside",
   "/documents", "/notifications", ...childrenOf("/settings").map(child => child.path),
   ...childrenOf("/attendance").filter(child => child.module === "shifts" || child.module === "time-requests" ||
     child.path === "/attendance").map(child => child.path),
@@ -81,7 +83,7 @@ const moved = new Set([
 function remainingSections({ can, employee, manageAssets }: Access): MenuSection[] {
   const sections = DRAWER_GROUPS.map(group => ({
     label: group.label,
-    icon: "▦",
+    icon: Squares2X2Icon,
     items: group.items.flatMap<MenuItem>(item => {
       if (!item.children) return !moved.has(item.path) && can(item.module) ? [item] : [];
       const children = item.children.filter(child => !moved.has(child.path) && can(child.module ?? item.module));
@@ -91,7 +93,7 @@ function remainingSections({ can, employee, manageAssets }: Access): MenuSection
   }));
   const assets = assetNavigationItems.filter(item => !item.manageOnly || manageAssets)
     .map(({ key, label, action }) => ({ label, path: "/assets?" + new URLSearchParams(action ? { tab: key, action } : { tab: key }) }));
-  if (can("assets")) sections.push({ label: "Assets", icon: "💻", items: employee ? [{ label: "Assets", path: "/assets" }] : assets });
+  if (can("assets")) sections.push({ label: "Assets", icon: ComputerDesktopIcon, items: employee ? [{ label: "Assets", path: "/assets" }] : assets });
   if (can("settings")) sections.find(section => section.label === "System")?.items.push({ label: "Settings", path: "/settings" });
   return sections;
 }

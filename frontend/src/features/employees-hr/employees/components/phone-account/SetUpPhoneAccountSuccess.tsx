@@ -31,7 +31,7 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } else {
-      const text = `Hello ${successData.name},\n\nYour HR System login credentials:\nPhone: ${successData.phone}\nPassword: ${successData.password}\n\nPlease log in at the HR portal using your phone number and password.`;
+      const text = `Hello ${successData.name},\n\nYour Samaki login credentials:\nPhone: ${successData.phone}\nPassword: ${successData.password}\n\nPlease log in at the HR portal using your phone number and password.`;
       navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
@@ -45,7 +45,7 @@ export const SetUpPhoneAccountSuccess = memo(function SetUpPhoneAccountSuccess({
           phone: successData.phone,
           inviteLink: successData.inviteLink,
         })
-      : `Hello ${successData.name},\n\nYour HR System login credentials:\nPhone: ${successData.phone}\nPassword: ${successData.password}\n\nPlease sign in with your phone and password.`;
+      : `Hello ${successData.name},\n\nYour Samaki login credentials:\nPhone: ${successData.phone}\nPassword: ${successData.password}\n\nPlease sign in with your phone and password.`;
 
     navigator.clipboard.writeText(msg).catch(() => {});
     setCopied(true);

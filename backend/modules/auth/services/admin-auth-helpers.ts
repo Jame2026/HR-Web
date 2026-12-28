@@ -112,14 +112,14 @@ export function buildInviteEmail(name: string, webLink: string, mobileBridgeUrl:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>You're invited to join HR System</title>
+  <title>You're invited to join Samaki</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; color: #1e293b; background-color: #f8fafc; margin: 0; padding: 32px 16px;">
   <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 36px 32px;">
-    <h1 style="color: #0f172a; font-size: 24px; font-weight: 700; margin: 0 0 14px 0;">You're invited to join HR System</h1>
+    <h1 style="color: #0f172a; font-size: 24px; font-weight: 700; margin: 0 0 14px 0;">You're invited to join Samaki</h1>
     <p style="font-size: 15px; color: #475569; line-height: 1.6; margin: 0 0 24px 0;">
       Hello <strong>${name}</strong>,<br><br>
-      You have been invited to join <strong>HR System</strong>. Accept the invitation to set your password and get started.
+      You have been invited to join <strong>Samaki</strong>. Accept the invitation to set your password and get started.
     </p>
     <div style="margin-bottom: 12px;">
       <a href="${webLink}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">Accept invitation</a>

@@ -24,24 +24,24 @@ export default function Sidebar() {
     employee: isEmployee,
     manageAssets: !loading && !isEmployee && !isChairperson,
   });
-  const dashboard = location.pathname === "/dashboard";
   const current = activePath(sections, location);
 
   useLayoutEffect(() => {
     const width = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
-    document.body.style.setProperty("--sidebar-width", `${dashboard && !collapsed ? 272 : width}px`);
+    document.body.style.setProperty("--sidebar-width", `${width}px`);
     return () => { document.body.style.removeProperty("--sidebar-width"); };
-  }, [collapsed, dashboard]);
+  }, [collapsed]);
 
   return (
-    <aside id="workspace-sidebar" className="desktop-sidebar workspace-sidebar" data-dashboard={dashboard} inert={collapsed} aria-label={tx("Workspace")}>
+    <aside id="workspace-sidebar" className="desktop-sidebar workspace-sidebar" inert={collapsed} aria-label={tx("Workspace")}>
       <Link className="sidebar-brand" to={can("dashboard") ? "/dashboard" : "/self-service"}>
-        <img src="/logo-mark.png" alt="HRM-OPS System Management" width="62" height="53" />
+        <img src="/logo-mark.png" alt="" width="44" height="44" />
+        <span className="sidebar-brand-name">Samaki</span>
       </Link>
       <nav className="sidebar-navigation" aria-label={tx("Workspace")}>
         {sections.map(section => (
           <section key={section.label} aria-label={tx(section.label)}>
-            <h2><span aria-hidden="true">{section.icon}</span>{tx(section.label)}</h2>
+            <h2><section.icon aria-hidden="true" />{tx(section.label)}</h2>
             {section.items.map(item => (
               <NavItem key={item.path ?? item.label} item={item} current={current} parent={section.label} />
             ))}

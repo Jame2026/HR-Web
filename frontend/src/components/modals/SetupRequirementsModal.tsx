@@ -1,3 +1,4 @@
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { ONBOARDING_DOCUMENT_TEMPLATES } from "@/lib/onboarding";
 import { useSetupRequirements } from "./setup-requirements/useSetupRequirements";
@@ -115,7 +116,7 @@ export function SetupRequirementsModal({
         <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {selectedItems.size === 0 ? (
-              <span className="text-amber-600 font-bold">{$ui("⚠️ No requirements selected")}</span>
+              <span className="text-amber-600 font-bold inline-flex items-center gap-1"><ExclamationTriangleIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("No requirements selected")}</span>
             ) : (
               <span>{selectedItems.size}{" "}{$ui("requirements will be set for this employee")}</span>
             )}

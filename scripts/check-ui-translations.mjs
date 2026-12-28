@@ -14,7 +14,7 @@ let references = 0;
 const normalize = text => text.replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, entity) => ({ amp: '&', quot: '\"', apos: "'", lt: '<', gt: '>', nbsp: ' ' }[entity])).replace(/&#(\d+);/g, (_, number) => String.fromCodePoint(Number(number))).replace(/\s+/g, ' ').trim();
 const isUiText = value => { const text = normalize(value); return /[A-Za-z]{2}/.test(text) && !/[\u1780-\u17ff]/.test(text) && text.length <= 1000 &&
   !/^https?:\/\/\S*$|^[\w.+-]+@[\w.-]+\.[a-z]{2,}$|^\.[a-z]{2,5}$|^\/[\w/-]+$/.test(text) &&
-  !/^(HRM(_OPS)?( Logo)?|HRSystem|English|PDF|Excel|CSV|XLSX|API|ID|USD|KHR|GPS|SMS|OTP|PIN|ZKTeco|Telegram|Google|Facebook|LinkedIn|Microsoft|SMTP|Redis|S3|IP|QR|JSON|AM|PM|TCP\/IP|DD\/MM\/YYYY)$/i.test(text); };
+  !/^(HRM(_OPS)?( Logo)?|HRSystem|Samaki|English|PDF|Excel|CSV|XLSX|API|ID|USD|KHR|GPS|SMS|OTP|PIN|ZKTeco|Telegram|Google|Facebook|LinkedIn|Microsoft|SMTP|Redis|S3|IP|QR|JSON|AM|PM|TCP\/IP|DD\/MM\/YYYY)$/i.test(text); };
 const attributes = new Set(['label', 'title', 'description', 'subtitle', 'placeholder', 'aria-label', 'alt', 'emptyMessage', 'loadingText', 'confirmLabel', 'cancelLabel', 'buttonText', 'tooltip', 'helperText']);
 
 function scan(file) {

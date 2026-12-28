@@ -109,7 +109,7 @@ export function buildOfferFooterTable(buName: string, offerNumber?: string): Tab
                 spacing: { before: 50, after: 0 },
                 children: [
                   new TextRun({
-                    text: `HRM_OPS Enterprise HRMS · ${buName}`,
+                    text: `Samaki Enterprise HRMS · ${buName}`,
                     size: 16,
                     color: "94A3B8",
                     font: FONT_FAMILY,

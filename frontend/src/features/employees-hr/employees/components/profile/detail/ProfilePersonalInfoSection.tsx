@@ -1,130 +1,72 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { Employee } from "../../../types";
-import { formatDMY } from "../../../dateUtils";
+import { formatDMY, monthsBetween } from "../../../dateUtils";
 import { formatKhmerFullName } from "@/shared/lib/employeeName";
+import { ProfileInfoCard } from "./ProfileInfoCard";
+import { MaskedValue } from "./MaskedValue";
 
 interface Props {
   employee: Employee;
+  onEdit?: () => void;
 }
 
+/** Renders two grid items: the main card and the remaining fields (ordered after all main cards). */
 export const ProfilePersonalInfoSection = memo(function ProfilePersonalInfoSection({
   employee,
+  onEdit,
 }: Props) {
   const $ui = useAppUiText();
-  const [showDob, setShowDob] = useState(false);
+  const ageMonths = monthsBetween(employee.date_of_birth);
+  const capitalized = (value?: string | null) => value && <span className="capitalize">{value}</span>;
 
-  const displayAs = formatKhmerFullName(employee);
-
-  // An employee code is an HR identifier, not a biometric enrollment. Falling
-  // back to it here made non-enrolled employees look enrolled.
-  const enrolledId = employee.biometric_user_id || "-";
-  const paymentMethod = employee.bank_accounts?.[0]?.payment_method || "-";
+  const dob = employee.date_of_birth && (
+    <MaskedValue
+      value={
+        ageMonths === null
+          ? formatDMY(employee.date_of_birth)
+          : $ui("{{value0}} ({{value1}} years)", {
+              value0: formatDMY(employee.date_of_birth),
+              value1: Math.floor(ageMonths / 12),
+            })
+      }
+      showLabel={$ui("Show Date of Birth")}
+      hideLabel={$ui("Hide Date of Birth")}
+    />
+  );
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("PERSONAL INFO")}</h3>
-
-      <div className="space-y-1.5 text-[13px]">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Title")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.title || $ui("Mr")}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("First Name")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.first_name || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Last Name")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.last_name || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Display Name as")}</span>
-          <span className="sm:col-span-9 text-foreground">{displayAs}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Khmer Name (KH Name)")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.kh_name || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Employee Code")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.employee_code || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Enrolled ID")}</span>
-          <span className="sm:col-span-9 text-foreground">{enrolledId}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-          <span className="sm:col-span-3 text-foreground">{$ui("Date of Birth")}</span>
-          <span className="sm:col-span-9 text-foreground inline-flex items-center gap-1.5">
-            {showDob ? formatDMY(employee.date_of_birth) : "*****"}
-            <button
-              type="button"
-              onClick={() => setShowDob((prev) => !prev)}
-              className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
-              title={showDob ? $ui("Hide Date of Birth") : $ui("Show Date of Birth")}
-            >
-              <i className={showDob ? "ri-eye-off-line" : "ri-eye-line"} />
-            </button>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Gender")}</span>
-          <span className="sm:col-span-9 text-foreground capitalize">{employee.gender || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Marital Status")}</span>
-          <span className="sm:col-span-9 text-foreground capitalize">{employee.marital_status || "-"}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Nationality")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.nationality || $ui("Khmer")}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1 items-center">
-          <span className="sm:col-span-3 text-foreground">{$ui("Resident")}</span>
-          <span className="sm:col-span-9">
-            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-slate-400 bg-muted text-[10px] text-foreground">
-              {employee.is_resident !== false ? "✓" : ""}
-            </span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Fringe Benefit")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.fringe_benefit ? $ui("Yes") : $ui("No")}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Blood Group")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.blood_group || ""}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Religion")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.religion || ""}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Employee Tax Number")}</span>
-          <span className="sm:col-span-9 text-foreground">{employee.employee_tax_number || ""}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-1">
-          <span className="sm:col-span-3 text-foreground">{$ui("Payment Method")}</span>
-          <span className="sm:col-span-9 text-foreground">{paymentMethod}</span>
-        </div>
-      </div>
-    </div>
+    <>
+      <ProfileInfoCard
+        title={$ui("Personal information")}
+        onEdit={onEdit}
+        rows={[
+          { label: $ui("Full name"), value: formatKhmerFullName(employee) },
+          { label: $ui("Date of birth"), value: dob },
+          { label: $ui("Gender"), value: capitalized(employee.gender) },
+          { label: $ui("Marital status"), value: capitalized(employee.marital_status) },
+          { label: $ui("Nationality"), value: employee.nationality },
+          { label: $ui("Blood group"), value: employee.blood_group },
+        ]}
+      />
+      <ProfileInfoCard
+        className="order-1"
+        title={$ui("Other information")}
+        rows={[
+          { label: $ui("Title"), value: employee.title },
+          { label: $ui("First Name"), value: employee.first_name },
+          { label: $ui("Last Name"), value: employee.last_name },
+          { label: $ui("Khmer Name (KH Name)"), value: employee.kh_name },
+          { label: $ui("Employee Code"), value: employee.employee_code },
+          // An employee code is an HR identifier, not a biometric enrollment.
+          { label: $ui("Enrolled ID"), value: employee.biometric_user_id },
+          { label: $ui("Resident"), value: employee.is_resident !== false ? $ui("Yes") : $ui("No") },
+          { label: $ui("Fringe Benefit"), value: employee.fringe_benefit ? $ui("Yes") : $ui("No") },
+          { label: $ui("Religion"), value: employee.religion },
+          { label: $ui("Employee Tax Number"), value: employee.employee_tax_number },
+          { label: $ui("Payment Method"), value: employee.bank_accounts?.[0]?.payment_method },
+        ]}
+      />
+    </>
   );
 });

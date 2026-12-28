@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OfferLetter } from "../../../types";
@@ -96,7 +97,7 @@ export const WorkflowOfferSummary = memo(function WorkflowOfferSummary({
           >
             <div className="text-[9px] uppercase font-bold text-muted-foreground">{$ui("1. BU CEO")}</div>
             <div className="truncate">
-              {sigs.bu_ceo.status === "approved" ? $ui("✓ Approved") : modalType === "bu_ceo_approval" ? $ui("Active") : $ui("Pending")}
+              {sigs.bu_ceo.status === "approved" ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span> : modalType === "bu_ceo_approval" ? $ui("Active") : $ui("Pending")}
             </div>
           </div>
           <div
@@ -111,7 +112,7 @@ export const WorkflowOfferSummary = memo(function WorkflowOfferSummary({
             <div className="text-[9px] uppercase font-bold text-muted-foreground">{$ui("2. HR Mgr")}</div>
             <div className="truncate">
               {sigs.hr_manager.status === "approved"
-                ? $ui("✓ Approved")
+                ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span>
                 : modalType === "hr_manager_approval" || modalType === "hr_review"
                 ? $ui("Active")
                 : $ui("Pending")}
@@ -129,7 +130,7 @@ export const WorkflowOfferSummary = memo(function WorkflowOfferSummary({
             <div className="text-[9px] uppercase font-bold text-muted-foreground">{$ui("3. HR Director")}</div>
             <div className="truncate">
               {sigs.hr_director.status === "approved"
-                ? $ui("✓ Approved")
+                ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span>
                 : modalType === "hr_director_approval"
                 ? $ui("Active")
                 : $ui("Pending")}
@@ -147,7 +148,7 @@ export const WorkflowOfferSummary = memo(function WorkflowOfferSummary({
             <div className="text-[9px] uppercase font-bold text-muted-foreground">{$ui("4. Chairwoman")}</div>
             <div className="truncate">
               {sigs.chairwoman.status === "approved"
-                ? $ui("✓ Approved")
+                ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span>
                 : modalType === "chairwoman_approval" || modalType === "management_approval"
                 ? $ui("Active")
                 : $ui("Pending")}

@@ -1,3 +1,4 @@
+import { DevicePhoneMobileIcon, HandRaisedIcon, LightBulbIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 import {
@@ -115,7 +116,7 @@ export function TelegramInviteModal({
             </div>
 
             <div className="p-3 bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 rounded-xl text-xs text-foreground space-y-2 min-w-0">
-              <p className="text-foreground leading-snug">{$ui("👋 Hello")}<strong>{employeeName}</strong>{$ui(", you have been invited to join")}{" "}<strong>{$ui("HR System")}</strong>!
+              <p className="text-foreground leading-snug"><HandRaisedIcon className="size-4 shrink-0 inline-block align-text-bottom mr-1" aria-hidden="true" />{$ui("Hello")}{" "}<strong>{employeeName}</strong>{$ui(", you have been invited to join")}{" "}<strong>{$ui("Samaki")}</strong>!
               </p>
 
               {/* Password Setup Link Card */}
@@ -134,7 +135,7 @@ export function TelegramInviteModal({
               </div>
 
               <div className="text-[10.5px] text-muted-foreground flex items-center justify-between pt-0.5 border-t border-sky-200/40 dark:border-sky-900/40">
-                <span>{$ui("📱 Login with phone:")}{" "}<strong>{formattedPhone}</strong></span>
+                <span className="inline-flex items-center gap-1"><DevicePhoneMobileIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Login with phone:")}{" "}<strong>{formattedPhone}</strong></span>
                 <span className="text-amber-700 dark:text-amber-400 font-medium">{$ui("Expires in 24 hours")}</span>
               </div>
             </div>
@@ -185,7 +186,7 @@ export function TelegramInviteModal({
               </button>
             </div>
 
-            <p className="text-[10.5px] text-muted-foreground text-center pt-0.5">{$ui("💡 Opening chat automatically copies the message so you can paste (Ctrl+V) and send.")}</p>
+            <p className="text-[10.5px] text-muted-foreground text-center pt-0.5"><LightBulbIcon className="size-3.5 shrink-0 inline-block align-text-bottom mr-1" aria-hidden="true" />{$ui("Opening chat automatically copies the message so you can paste (Ctrl+V) and send.")}</p>
           </div>
         </div>
 

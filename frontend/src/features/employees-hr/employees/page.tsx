@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { EmployeesHeader } from "./components/EmployeesHeader";
@@ -14,6 +14,26 @@ import { useEmployees } from "./hooks/useEmployees";
 import { useEmployeePermission } from "./hooks/useEmployeePermission";
 import { useEmployeesPageState } from "./hooks/useEmployeesPageState";
 import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
+
+/** Opens the edit form for `?action=edit&employee=<id>` and returns to that profile when it closes. */
+function useProfileEditLink(emp: ReturnType<typeof useEmployees>) {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [opened, setOpened] = useState(false);
+  const { canManage, loading, scopedEmployees, showAddModal, handleOpenEditModal } = emp;
+  const employeeId = params.get("action") === "edit" ? params.get("employee") : null;
+  useEffect(() => {
+    if (!employeeId || loading) return;
+    if (opened) {
+      if (!showAddModal) navigate(`/employees/${encodeURIComponent(employeeId)}`, { replace: true });
+      return;
+    }
+    const target = canManage ? scopedEmployees.find((e) => e.id === employeeId) : undefined;
+    if (!target) return;
+    setOpened(true);
+    handleOpenEditModal(target);
+  }, [employeeId, opened, canManage, loading, scopedEmployees, showAddModal, handleOpenEditModal, navigate]);
+}
 
 function useDirectoryAction(emp: ReturnType<typeof useEmployees>, pageState: ReturnType<typeof useEmployeesPageState>) {
   const [params, setParams] = useSearchParams();
@@ -58,6 +78,7 @@ export default function EmployeesPage() {
   });
 
   useDirectoryAction(emp, pageState);
+  useProfileEditLink(emp);
 
   if (emp.isPartnerBranchBlocked) {
     return (

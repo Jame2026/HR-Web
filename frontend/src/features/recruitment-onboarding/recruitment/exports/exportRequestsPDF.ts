@@ -6,7 +6,7 @@ import { resolveDocumentBranding } from "@/services/formLogoService";
 export function exportRequestsPDF(requests: HiringRequest[], title = "Employee Requisitions & Hiring Requests"): boolean {
   const branding = resolveDocumentBranding();
   const logo = branding.logo;
-  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "HRM_OPS";
+  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "Samaki";
 
   const total = requests.length;
   const approved = requests.filter((r) => r.status === "approved").length;
@@ -111,7 +111,7 @@ export function exportRequestsPDF(requests: HiringRequest[], title = "Employee R
               </table>
 
               <div class="footer">
-                <div>HRM_OPS Enterprise HRMS &middot; Headcount Planning</div>
+                <div>Samaki Enterprise HRMS &middot; Headcount Planning</div>
                 <div>Page 1 of 1</div>
               </div>
             </div>

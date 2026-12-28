@@ -155,7 +155,7 @@ export async function sendTestEmail(toEmail: string): Promise<void> {
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
         <h2 style="color:#253C7D;margin-bottom:8px;">SMTP configuration works!</h2>
         <p style="color:#555;font-size:14px;">
-          This is a test email sent from your <strong>HRM OPS</strong> system to verify
+          This is a test email sent from your <strong>Samaki</strong> system to verify
           that your SMTP settings are correctly configured.
         </p>
         <hr style="border:none;border-top:1px solid #eee;margin:20px 0;" />

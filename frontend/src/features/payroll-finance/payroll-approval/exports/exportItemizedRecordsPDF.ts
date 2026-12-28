@@ -65,7 +65,7 @@ export function exportItemizedRecordsPDF(records: EmployeeItemRecord[], title = 
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Governance &middot; Itemized Line-Item Audit</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -97,7 +97,7 @@ export function exportItemizedRecordsPDF(records: EmployeeItemRecord[], title = 
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Itemized Payslip Verification</div>
+      <div>Samaki Enterprise HRMS &middot; Itemized Payslip Verification</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

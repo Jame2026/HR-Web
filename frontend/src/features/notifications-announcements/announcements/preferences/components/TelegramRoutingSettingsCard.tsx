@@ -72,7 +72,7 @@ export const TelegramRoutingSettingsCard: React.FC<TelegramRoutingSettingsCardPr
     try {
       const chatId = getVal("telegram_notifications_chat_id") || undefined;
       await sendTelegramMessage(
-        "ðŸ“¢ <b>HRM_OPS Notifications Test</b>\n\nUser action notifications (attendance, leave requests, employee updates, meeting rooms, etc.) are connected successfully!",
+        "ðŸ“¢ <b>Samaki Notifications Test</b>\n\nUser action notifications (attendance, leave requests, employee updates, meeting rooms, etc.) are connected successfully!",
         undefined,
         chatId
       );

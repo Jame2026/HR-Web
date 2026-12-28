@@ -69,10 +69,10 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
             onChange={(e) => setFilterMonth(e.target.value)}
             className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="">{$ui("📅 All Months")}</option>
+            <option value="">{$ui("All Months")}</option>
             {availableMonths.map((m) => (
               <option key={m.value} value={m.value}>
-                📅 {$ui(m.label)}
+                {$ui(m.label)}
               </option>
             ))}
           </select>
@@ -84,9 +84,9 @@ export const TrainingFilterBar = memo(function TrainingFilterBar({
             onChange={(e) => setFilterScope(e.target.value as "all" | "admin" | "branch")}
             className="px-3 py-2 bg-white border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="all">{$ui("🌐 All Scopes")}</option>
-            <option value="admin">{$ui("🌐 Company-Wide (Admin)")}</option>
-            <option value="branch">{$ui("🏢 Branch Only")}</option>
+            <option value="all">{$ui("All Scopes")}</option>
+            <option value="admin">{$ui("Company-Wide (Admin)")}</option>
+            <option value="branch">{$ui("Branch Only")}</option>
           </select>
         )}
 

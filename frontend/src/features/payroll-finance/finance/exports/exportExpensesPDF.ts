@@ -67,7 +67,7 @@ export function exportExpensesPDF(expenses: Expense[], title = "Corporate Expens
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Corporate Finance &middot; Expense &amp; Cashflow Summary</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -98,7 +98,7 @@ export function exportExpensesPDF(expenses: Expense[], title = "Corporate Expens
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Financial Operations</div>
+      <div>Samaki Enterprise HRMS &middot; Financial Operations</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

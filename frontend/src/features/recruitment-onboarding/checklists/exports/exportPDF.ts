@@ -163,7 +163,7 @@ export const exportChecklistPDF = (hire: OnboardingHire, tasks: ChecklistTask[])
     </div>
 
     <div class="footer">
-      <div>HRM_OPS &middot; Confidential Employee Record</div>
+      <div>Samaki &middot; Confidential Employee Record</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

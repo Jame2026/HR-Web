@@ -5,7 +5,7 @@ import { resolveDocumentBranding } from "@/services/formLogoService";
 export function exportJobsPDF(jobs: Job[], title = "Job Postings & Vacancies Report"): boolean {
   const branding = resolveDocumentBranding();
   const logo = branding.logo;
-  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "HRM_OPS";
+  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "Samaki";
 
   const total = jobs.length;
   const activeCount = jobs.filter((j) => j.status === "active").length;
@@ -89,7 +89,7 @@ export function exportJobsPDF(jobs: Job[], title = "Job Postings & Vacancies Rep
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Career Opportunities</div>
+      <div>Samaki Enterprise HRMS &middot; Career Opportunities</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

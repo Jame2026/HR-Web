@@ -1,3 +1,4 @@
+import { CloudArrowUpIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import React from "react";
 
@@ -88,7 +89,7 @@ export const DetailContractAndRateItems: React.FC<DetailContractAndRateItemsProp
               </a>
             ) : (
               <div className="border border-dashed border-input rounded p-4 text-center text-xs text-muted-foreground bg-white">
-                <span>{$ui("☁ Drop file here or")}{" "}<strong className="text-sky-600 font-medium cursor-pointer">{$ui("Browse")}</strong></span>
+                <span className="inline-flex items-center gap-1"><CloudArrowUpIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Drop file here or")}{" "}<strong className="text-sky-600 font-medium cursor-pointer">{$ui("Browse")}</strong></span>
               </div>
             )}
           </div>

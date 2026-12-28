@@ -70,7 +70,7 @@ export function exportCalendarPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Team Availability &amp; Absence Schedule Calendar</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -110,7 +110,7 @@ export function exportCalendarPDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Confidential Leave Calendar Schedule</div>
+      <div>Samaki Enterprise HRMS &middot; Confidential Leave Calendar Schedule</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

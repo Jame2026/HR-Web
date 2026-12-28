@@ -122,7 +122,7 @@ export function exportEmployeesPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — Workforce Directory</h1>
+        <h1>Samaki — Workforce Directory</h1>
         <div class="meta">Master Employee Directory &middot; Operational Records</div>
       </div>
       <div class="meta-right">
@@ -145,7 +145,7 @@ export function exportEmployeesPDF(
       <tbody>${rows}</tbody>
     </table>
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Employee Directory Report</div>
+      <div>Samaki Enterprise HRMS &middot; Employee Directory Report</div>
       <div>Confidential &middot; Internal Operational Use Only</div>
     </div>
   </body>

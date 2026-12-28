@@ -77,7 +77,7 @@ export function exportITTicketsPDF(tickets: ITTicket[], title = "IT Helpdesk & I
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Helpdesk &middot; IT Support Tickets &amp; Service Incidents</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -108,7 +108,7 @@ export function exportITTicketsPDF(tickets: ITTicket[], title = "IT Helpdesk & I
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; IT Support Operations</div>
+      <div>Samaki Enterprise HRMS &middot; IT Support Operations</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

@@ -108,7 +108,7 @@ export async function exportSingleEmployeeXLSX(e: Employee): Promise<boolean> {
 
   // ── Sheet 2: Structured Dossier & Sub-Tables ──
   const dossierRows: (string | number | null | undefined)[][] = [
-    ["HRM_OPS — INDIVIDUAL EMPLOYEE DOSSIER"],
+    ["Samaki — INDIVIDUAL EMPLOYEE DOSSIER"],
     [`Generated: ${new Date().toLocaleDateString("en-US")} | Confidential Personal File`],
     [],
     ["--- PERSONAL INFORMATION ---"],

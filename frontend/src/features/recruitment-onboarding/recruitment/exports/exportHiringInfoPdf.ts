@@ -34,7 +34,7 @@ export function exportHiringInfoPdf(candidate: Candidate): void {
     doc.write(withAppPrintFont(html));
     doc.close();
 
-    // Set title on iframe and parent so browser names the PDF after the candidate instead of generic HRM_OPS
+    // Set title on iframe and parent so browser names the PDF after the candidate instead of generic Samaki
     doc.title = exportFileName;
     document.title = exportFileName;
 

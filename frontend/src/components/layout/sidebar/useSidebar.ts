@@ -12,7 +12,7 @@ export const SidebarContext = createContext<SidebarContextType>({
   toggle: () => {},
 });
 
-export const SIDEBAR_WIDTH = { collapsed: 0, expanded: 236 } as const;
+export const SIDEBAR_WIDTH = { collapsed: 0, expanded: 272 } as const;
 
 export const SIDEBAR_BREAKPOINT = 768;
 

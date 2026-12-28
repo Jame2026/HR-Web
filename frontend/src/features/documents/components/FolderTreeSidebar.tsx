@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { DocumentFolder } from "../types";
@@ -115,7 +116,7 @@ export const FolderTreeSidebar = memo(function FolderTreeSidebar({
               : "bg-white text-indigo-700 border border-indigo-200/60 hover:bg-indigo-50"
           }`}
         >
-          {filterTemplate ? $ui("✓ Showing Templates Only") : $ui("Filter by Templates")}
+          {filterTemplate ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Showing Templates Only")}</span> : $ui("Filter by Templates")}
         </button>
       </div>
     </div>

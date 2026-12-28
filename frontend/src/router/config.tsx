@@ -67,6 +67,8 @@ const Settings = lazy(() => import("@/features/system-admin-audit").then((featur
 const UnityApps = lazy(() => import("@/features/organization/unity/page"));
 const Branches = lazy(() => import("@/features/organization/branches/page"));
 const Notifications = lazy(() => import("@/features/notifications-announcements").then((feature) => feature.loadNotificationsPage()));
+const CoreHrDashboard = lazy(() => import("@/templates/hr-dashboard/Dashboard"));
+const EmployeeProfileTemplate = lazy(() => import("@/templates/employee-profile/EmployeeProfile"));
 const Analytics = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadAnalyticsPage()));
 const Reports = lazy(() => import("@/features/dashboard-analytics-reports").then((feature) => feature.loadReportsPage()));
 const AuditLog = lazy(() => import("@/features/system-admin-audit").then((feature) => feature.loadAuditPage()));
@@ -154,6 +156,8 @@ const routes: RouteObject[] = [
       { path: "unity-apps", element: mod("unity-apps", <UnityApps />) },
       { path: "branches", element: mod("branches", <Branches />) },
       { path: "notifications", element: mod("notifications", <Notifications />) },
+      { path: "core-hr/dashboard", element: mod("analytics", <CoreHrDashboard />) },
+      { path: "core-hr/employee-profile", element: mod("employees", <EmployeeProfileTemplate />) },
       { path: "analytics", element: mod("analytics", <Analytics />) },
       { path: "reports", element: mod("reports", <Reports />) },
       { path: "audit-log", element: mod("audit-log", <AuditLog />) },

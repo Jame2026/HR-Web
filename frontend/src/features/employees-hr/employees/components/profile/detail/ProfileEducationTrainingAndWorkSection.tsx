@@ -5,10 +5,12 @@ import { formatDMY } from "../../../dateUtils";
 
 interface Props {
   employee: Employee;
+  show: "education" | "experience";
 }
 
 export const ProfileEducationTrainingAndWorkSection = memo(function ProfileEducationTrainingAndWorkSection({
   employee,
+  show,
 }: Props) {
   const $ui = useAppUiText();
   const [showWorkPrivacy, setShowWorkPrivacy] = useState(false);
@@ -18,7 +20,9 @@ export const ProfileEducationTrainingAndWorkSection = memo(function ProfileEduca
   const employmentHistory = employee.employment_history || [];
 
   return (
-    <div className="space-y-6 pt-4 border-t border-border">
+    <div className="space-y-6">
+      {show === "education" && (
+      <>
       {/* 1. Education History Info */}
       <div>
         <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-2.5">{$ui("EDUCATION HISTORY INFO")}</h3>
@@ -99,7 +103,11 @@ export const ProfileEducationTrainingAndWorkSection = memo(function ProfileEduca
         </div>
       </div>
 
+      </>
+      )}
+
       {/* 3. Employment History Info */}
+      {show === "experience" && (
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-[13px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">{$ui("EMPLOYMENT HISTORY INFO")}</h3>
@@ -155,6 +163,7 @@ export const ProfileEducationTrainingAndWorkSection = memo(function ProfileEduca
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 });

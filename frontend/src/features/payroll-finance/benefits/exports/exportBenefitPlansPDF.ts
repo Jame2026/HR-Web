@@ -64,7 +64,7 @@ export function exportBenefitPlansPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Benefits Administration &middot; Company Insurance Programs</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -96,7 +96,7 @@ export function exportBenefitPlansPDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Benefits &amp; Health Administration</div>
+      <div>Samaki Enterprise HRMS &middot; Benefits &amp; Health Administration</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

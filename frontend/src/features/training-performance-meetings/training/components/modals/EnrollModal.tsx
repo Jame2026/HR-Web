@@ -1,3 +1,4 @@
+import { BuildingOfficeIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useMemo } from "react";
 import type { Course, Employee, Enrollment, Branch } from "../../types";
@@ -163,9 +164,9 @@ export const EnrollModal = memo(function EnrollModal({
               <span className="text-foreground">{$ui("Target Scope:")}{" "}
                 <strong className="text-foreground font-extrabold">
                   {selectedCourse?.is_admin_course
-                    ? $ui("🌐 Company-Wide (All Staff)")
+                    ? <span className="inline-flex items-center gap-1"><GlobeAltIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Company-Wide (All Staff)")}</span>
                     : selectedBranch
-                    ? $ui("🏢 {{value0}}", { value0: (selectedBranch.name) })
+                    ? <span className="inline-flex items-center gap-1"><BuildingOfficeIcon className="size-4 shrink-0" aria-hidden="true" />{selectedBranch.name}</span>
                     : $ui("Designated Branch")}
                 </strong>
               </span>

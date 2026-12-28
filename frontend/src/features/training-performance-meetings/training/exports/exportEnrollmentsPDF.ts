@@ -61,7 +61,7 @@ export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff T
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Learning &amp; Development &middot; Employee Enrollment &amp; Completion Roster</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -92,7 +92,7 @@ export function exportEnrollmentsPDF(enrollments: Enrollment[], title = "Staff T
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Employee Upskilling &amp; Training</div>
+      <div>Samaki Enterprise HRMS &middot; Employee Upskilling &amp; Training</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

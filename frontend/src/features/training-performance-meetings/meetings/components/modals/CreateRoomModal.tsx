@@ -133,8 +133,8 @@ export const CreateRoomModal = memo(function CreateRoomModal({
                 value={selectedBranchId} onChange={(e) => setSelectedBranchId(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:border-primary cursor-pointer"
               >
-                <option value="all">{$ui("🏢 All Business Units (Shared Company-wide)")}</option>
-                {buList.map((b) => (<option key={b.id} value={b.id}>🏢 {b.name}</option>))}
+                <option value="all">{$ui("All Business Units (Shared Company-wide)")}</option>
+                {buList.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
               </select>
             </div>
           ) : (

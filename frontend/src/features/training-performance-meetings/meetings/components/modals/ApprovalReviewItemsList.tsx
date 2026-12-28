@@ -1,3 +1,4 @@
+import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 
@@ -44,7 +45,7 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
                 >
                   <span>{item}</span>
                   <span className="text-[10px] font-bold">
-                    {isApproved ? $ui("✓ Approved") : $ui("✕ Declined")}
+                    {isApproved ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span> : <span className="inline-flex items-center gap-1"><XMarkIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Declined")}</span>}
                   </span>
                 </button>
               );
@@ -73,7 +74,7 @@ export const ApprovalReviewItemsList = memo(function ApprovalReviewItemsList({
                 >
                   <span>{item}</span>
                   <span className="text-[10px] font-bold">
-                    {isApproved ? $ui("✓ Approved") : $ui("✕ Declined")}
+                    {isApproved ? <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Approved")}</span> : <span className="inline-flex items-center gap-1"><XMarkIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Declined")}</span>}
                   </span>
                 </button>
               );

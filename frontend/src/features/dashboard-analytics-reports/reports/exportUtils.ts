@@ -54,7 +54,7 @@ export const exportToPDF = (
     )
     .join("");
 
-  const html = `<!DOCTYPE html><html><head><title>${module?.label || "Report"} - HRM_OPS</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap"><style>
+  const html = `<!DOCTYPE html><html><head><title>${module?.label || "Report"} - Samaki</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap"><style>
     body{font-family:'Aptos', 'Open Sans',Hanuman,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;padding:24px;color:#0f172a}
     h1{font-size:20px;font-weight:700;margin:0 0 4px 0;color:#1e293b}
     p{font-size:12px;color:#64748b;margin:0 0 16px 0}
@@ -65,12 +65,12 @@ export const exportToPDF = (
     .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between}
     @media print{body{padding:0} @page{size:landscape;margin:12mm}}
   </style></head><body>
-    <h1>HRM_OPS — ${module?.label}</h1>
+    <h1>Samaki — ${module?.label}</h1>
     <p>Generated: ${new Date().toLocaleString("en-US")}${dateRange} · <strong>${reportData.length} records</strong></p>
     <table><thead><tr>${reportColumns.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
     <tbody>${tableRows}</tbody></table>
     <div class="footer">
-      <span>HRM_OPS HRMS · Confidential Report</span>
+      <span>Samaki HRMS · Confidential Report</span>
       <span>${new Date().toLocaleDateString("en-US")}</span>
     </div>
   </body></html>`;

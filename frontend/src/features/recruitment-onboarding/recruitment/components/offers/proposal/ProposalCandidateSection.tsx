@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate, HiringRequest } from "../../../types";
@@ -31,7 +32,7 @@ export const ProposalCandidateSection = memo(function ProposalCandidateSection({
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
           <i className="ri-user-star-line text-blue-600" />{$ui("Candidate & Requisition Reference")}</span>
-        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">{$ui("✓ Auto-bound from System")}</span>
+        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-flex items-center gap-1"><CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />{$ui("Auto-bound from System")}</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

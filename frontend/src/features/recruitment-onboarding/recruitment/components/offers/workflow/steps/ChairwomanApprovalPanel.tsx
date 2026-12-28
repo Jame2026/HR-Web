@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { BasePanelProps } from "./types";
@@ -43,15 +44,15 @@ export const ChairwomanApprovalPanel = memo(function ChairwomanApprovalPanel({
       <div className="p-3 bg-white rounded-xl border border-amber-200 text-xs space-y-1.5">
         <div className="flex justify-between items-center text-foreground">
           <span>{$ui("1. BU CEO Sign-off:")}</span>
-          <span className="font-bold text-emerald-700">✓ {sigs.bu_ceo.name || $ui("Approved")}</span>
+          <span className="font-bold text-emerald-700 inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{sigs.bu_ceo.name || $ui("Approved")}</span>
         </div>
         <div className="flex justify-between items-center text-foreground">
           <span>{$ui("2. HR Manager Review:")}</span>
-          <span className="font-bold text-emerald-700">✓ {sigs.hr_manager.name || $ui("Approved")}</span>
+          <span className="font-bold text-emerald-700 inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{sigs.hr_manager.name || $ui("Approved")}</span>
         </div>
         <div className="flex justify-between items-center text-foreground">
           <span>{$ui("3. HR Admin Director:")}</span>
-          <span className="font-bold text-emerald-700">✓ {sigs.hr_director.name || $ui("Approved")}</span>
+          <span className="font-bold text-emerald-700 inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{sigs.hr_director.name || $ui("Approved")}</span>
         </div>
       </div>
 

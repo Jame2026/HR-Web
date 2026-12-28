@@ -133,7 +133,7 @@ export const FinanceFilterBar = memo(function FinanceFilterBar({
           }}
           className="px-2.5 py-1.5 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer font-bold"
         >
-          <option value="all">{$ui("📅 All Dates")}</option>
+          <option value="all">{$ui("All Dates")}</option>
           <option value="this_month">{$ui("This Month")}</option>
           <option value="last_month">{$ui("Last Month")}</option>
           <option value="this_quarter">{$ui("This Quarter")}</option>

@@ -13,7 +13,7 @@ export function buildApprovalEmail(resetLink: string): string {
   </div>
   <div style="background: #f8fafc; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #e2e8f0; border-top: none;">
     <p style="font-size: 16px; margin-top: 0;">Hello,</p>
-    <p style="font-size: 15px; color: #475569;">An administrator has approved your request to reset your HR System password. Click the button below to set a new password:</p>
+    <p style="font-size: 15px; color: #475569;">An administrator has approved your request to reset your Samaki password. Click the button below to set a new password:</p>
     <div style="text-align: center; margin: 30px 0;">
       <a href="${resetLink}" style="display:inline-block;background:#253C7D;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:16px;">Set New Password</a>
     </div>

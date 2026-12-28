@@ -4,11 +4,16 @@ import React from "react";
 export type OverviewTabKey =
   | "personal"
   | "joining"
+  | "payroll"
+  | "documents"
+  | "education"
+  | "experience"
+  | "bank"
+  | "emergency"
+  | "assets"
   | "movement"
   | "complaints"
-  | "warning"
-  | "payroll"
-  | "assets";
+  | "warning";
 
 export interface TabConfig {
   key: OverviewTabKey;
@@ -28,19 +33,24 @@ export const EmployeeOverviewTabs: React.FC<EmployeeOverviewTabsProps> = ({
 }) => {
   const $ui = useAppUiText();
   const allTabs: TabConfig[] = [
-    { key: "personal", label: "Employee Profile" },
-    { key: "joining", label: "Joining Info" },
-    { key: "movement", label: "Employee Movements" },
-    { key: "complaints", label: "Complaint/Suggestion Info" },
-    { key: "warning", label: "Warning Info" },
-    { key: "payroll", label: "Payroll Info" },
-    { key: "assets", label: "Asset" },
+    { key: "personal", label: "Personal" },
+    { key: "joining", label: "Employment" },
+    { key: "payroll", label: "Salary & comp" },
+    { key: "documents", label: "Documents" },
+    { key: "education", label: "Education" },
+    { key: "experience", label: "Experience" },
+    { key: "bank", label: "Bank" },
+    { key: "emergency", label: "Emergency" },
+    { key: "assets", label: "Assets" },
+    { key: "movement", label: "Movements" },
+    { key: "complaints", label: "Complaints" },
+    { key: "warning", label: "Warnings" },
   ];
 
   const tabs = canViewSalary ? allTabs : allTabs.filter((t) => t.key !== "payroll");
 
   return (
-    <div className="flex items-center gap-6 sm:gap-8 border-b border-border overflow-x-auto pb-1 mb-6">
+    <div className="flex items-center gap-6 border-t border-border overflow-x-auto px-5">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.key;
         return (
@@ -48,10 +58,10 @@ export const EmployeeOverviewTabs: React.FC<EmployeeOverviewTabsProps> = ({
             key={tab.key}
             type="button"
             onClick={() => onSelectTab(tab.key)}
-            className={`pb-2.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer relative outline-none focus:outline-none select-none ${
+            className={`py-3 border-b-2 text-[13px] whitespace-nowrap transition-colors cursor-pointer relative outline-none focus:outline-none select-none ${
               isActive
-                ? "text-primary dark:text-blue-400 font-bold border-b-2 border-primary dark:border-blue-400"
-                : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200 font-medium"
+                ? "text-primary dark:text-blue-400 font-semibold border-primary dark:border-blue-400"
+                : "border-transparent text-muted-foreground hover:text-foreground font-medium"
             }`}
           >
             {$ui(tab.label)}

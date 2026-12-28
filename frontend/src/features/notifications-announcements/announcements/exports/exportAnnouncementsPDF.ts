@@ -65,7 +65,7 @@ export function exportAnnouncementsPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Corporate Communications &middot; Company Broadcast Center</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -96,7 +96,7 @@ export function exportAnnouncementsPDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Broadcast Communications</div>
+      <div>Samaki Enterprise HRMS &middot; Broadcast Communications</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

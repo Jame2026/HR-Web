@@ -55,7 +55,10 @@ export function AuthPageLayout({ title, subtitle, children, titleId = "auth-titl
         <main className="w-full max-w-[400px] shrink-0 bg-transparent" style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
           <section ref={cardRef} data-auth-card className="w-full rounded-[24px] border border-slate-200/80 bg-white px-5 py-5 shadow-[0_20px_50px_-28px_rgba(30,86,160,0.28)] dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.6)] sm:px-8 sm:py-6 [@media(max-height:700px)]:py-4" aria-labelledby={titleId}>
             <header className="mb-5 text-center [@media(max-height:700px)]:mb-4">
-              <img src="/logo-mark.png" alt={$ui("HRM-OPS logo")} className="mx-auto mb-2 h-14 w-20 object-contain [@media(max-height:700px)]:h-12" />
+              <div className="mb-3 flex items-center justify-center gap-2.5 [@media(max-height:700px)]:mb-2">
+                <img src="/logo-mark.png" alt="" className="size-12 object-contain [@media(max-height:700px)]:size-10" />
+                <span className="text-2xl font-bold tracking-tight text-[#111827] dark:text-foreground">Samaki</span>
+              </div>
               <h1 id={titleId} className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#152238] dark:text-foreground sm:text-[30px] [@media(max-height:700px)]:text-2xl">{title}</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{subtitle}</p>
               <div className="mx-auto mt-2 h-1 w-12 rounded-full bg-gradient-to-r from-[#2764c9] to-[#1599b5]" aria-hidden="true" />

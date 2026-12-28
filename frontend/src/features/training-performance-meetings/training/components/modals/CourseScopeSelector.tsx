@@ -86,7 +86,7 @@ export const CourseScopeSelector = memo(function CourseScopeSelector({
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
-                🏢 {b.name}
+                {b.name}
               </option>
             ))}
           </select>

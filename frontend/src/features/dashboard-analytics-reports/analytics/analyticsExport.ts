@@ -67,7 +67,7 @@ export function exportAnalyticsPDF(payload: AnalyticsPayload, caption: string) {
     })
     .join("");
 
-  const html = `<!DOCTYPE html><html><head><title>Attendance Analytics - HRM_OPS</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap"><style>
+  const html = `<!DOCTYPE html><html><head><title>Attendance Analytics - Samaki</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap"><style>
     body{font-family:'Aptos', 'Open Sans',Hanuman,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0;padding:24px;color:#0f172a}
     h1{font-size:20px;font-weight:700;margin:0 0 4px}
     p{font-size:12px;color:#64748b;margin:0 0 16px}
@@ -82,7 +82,7 @@ export function exportAnalyticsPDF(payload: AnalyticsPayload, caption: string) {
     .footer{margin-top:20px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between}
     @media print{body{padding:0}@page{size:landscape;margin:12mm}}
   </style></head><body>
-    <h1>HRM_OPS — Attendance Analytics</h1>
+    <h1>Samaki — Attendance Analytics</h1>
     <p>${escapeHtml(caption)} · Generated ${escapeHtml(new Date().toLocaleString("en-US"))} · <strong>${payload.records.length} records</strong></p>
     <div class="kpis">
       <div class="kpi"><span>Total Employees</span><strong>${payload.kpis.totalEmployees}</strong></div>
@@ -95,7 +95,7 @@ export function exportAnalyticsPDF(payload: AnalyticsPayload, caption: string) {
       <thead><tr><th>Employee</th><th>ID</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Late</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="footer"><span>HRM_OPS HRMS · Confidential</span><span>${escapeHtml(new Date().toLocaleDateString("en-US"))}</span></div>
+    <div class="footer"><span>Samaki HRMS · Confidential</span><span>${escapeHtml(new Date().toLocaleDateString("en-US"))}</span></div>
   </body></html>`;
 
   if (!openPrintWindow(html)) window.print();

@@ -45,7 +45,7 @@ export function useFCM() {
           }
 
           unsub = onMessage(msg, (payload) => {
-            const title = payload.notification?.title || "HRM_OPS";
+            const title = payload.notification?.title || "Samaki";
             const body = payload.notification?.body || "";
             const link = payload.data?.link;
             if (Notification.permission === "granted") {

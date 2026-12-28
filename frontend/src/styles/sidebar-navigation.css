@@ -16,7 +16,7 @@
   z-index: 50;
   display: flex;
   flex-direction: column;
-  width: var(--sidebar-width, 236px);
+  width: var(--sidebar-width, 272px);
   height: 100vh;
   overflow: hidden;
   background: #fff;
@@ -27,21 +27,30 @@
 }
 
 .sidebar-brand, .sidebar-navigation {
-  width: 236px;
+  width: 272px;
   border-right: 1px solid #e5e7eb;
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
-  flex: 0 0 64px;
+  flex: 0 0 72px;
   justify-content: center;
+  gap: 12px;
   border-bottom: 1px solid #e5e7eb;
 }
 
 .sidebar-brand img {
-  height: 53px;
-  width: auto;
+  height: 44px;
+  width: 44px;
+  object-fit: contain;
+}
+
+.sidebar-brand-name {
+  color: #111827;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.4px;
 }
 
 .sidebar-navigation {
@@ -51,38 +60,40 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #d9dee6 transparent;
-  padding: 0 11px 20px;
+  padding: 0 15px 20px;
 }
 
 .sidebar-navigation section { padding: 12px 0 9px; }
 .sidebar-navigation section + section { border-top: 1px solid #e5e7eb; }
 
 .sidebar-navigation h2 {
+  --type-section-title-size: 14px;
+  --type-section-title-weight: 700;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 17px;
   min-height: 33px;
   padding-inline: 9px;
   color: #1f3546;
-  font: 700 12px/1.4 Inter, Roboto, sans-serif;
+  font: 700 14px/1.4 Inter, Roboto, sans-serif;
 }
 
-.sidebar-navigation h2 span {
+.sidebar-navigation h2 svg {
+  flex-shrink: 0;
   width: 18px;
-  font-size: 16px;
-  text-align: center;
+  height: 18px;
 }
 
 .sidebar-navigation .sidebar-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 24px;
   min-height: 31px;
   width: 100%;
   padding: 4px 8px 4px 16px;
   border-radius: 5px;
-  color: #374151;
-  font: 400 14px/1.4 Inter, Roboto, sans-serif;
+  color: #111827;
+  font: 400 15px/1.4 Inter, Roboto, sans-serif;
   text-align: left;
   overflow-wrap: anywhere;
   transition: background-color 160ms, color 160ms;
@@ -97,14 +108,13 @@
 }
 
 .sidebar-navigation .sidebar-row:hover { background: #f5f7fa; }
-.sidebar-navigation .sidebar-row[aria-current="page"] { background: #eef0ff; color: #4169a8; font-weight: 500; }
+.sidebar-navigation .sidebar-row[aria-current="page"] { background: #eef0ff; color: #244bb4; font-weight: 500; }
 .workspace-sidebar :focus-visible { outline: 2px solid #4169a8; outline-offset: -2px; }
 .sidebar-row svg { margin-left: auto; flex: none; transition: transform 180ms; }
 .sidebar-row[aria-expanded="true"] svg { transform: rotate(90deg); }
 .sidebar-submenu { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 180ms; }
 .sidebar-submenu:not([inert]) { grid-template-rows: 1fr; }
 .sidebar-submenu > div { min-height: 0; overflow: hidden; padding-left: 12px; }
-.sidebar-submenu .sidebar-row { gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
   .workspace-sidebar, .sidebar-navigation .sidebar-row, .sidebar-row svg, .sidebar-submenu { transition: none; }

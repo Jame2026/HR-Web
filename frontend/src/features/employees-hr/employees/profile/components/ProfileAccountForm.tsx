@@ -43,7 +43,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
   const [subTab, setSubTab] = useState<"personal_info" | "change_password">("personal_info");
   const [firstName, setFirstName] = useState(employee?.first_name || "");
   const [lastName, setLastName] = useState(employee?.last_name || "");
-  const [username, setUsername] = useState(employee?.employee_code || "1");
+  const [username, setUsername] = useState(employee?.employee_code || "");
   const [userEmail, setUserEmail] = useState(email || "");
   const [timezone, setTimezone] = useState("(UTC+07:00) Bangkok, Hanoi, Jakarta");
 
@@ -64,7 +64,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
   const handleDiscard = () => {
     setFirstName(employee?.first_name || "");
     setLastName(employee?.last_name || "");
-    setUsername(employee?.employee_code || "1");
+    setUsername(employee?.employee_code || "");
     setUserEmail(email || "");
   };
 
@@ -86,10 +86,10 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
             type="button"
             onClick={() => setSubTab(tab.id as any)}
             className={`pb-3 text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border-b-2 -mb-px ${
-              subTab === tab.id ? "border-[#0088cc] text-[#0088cc] dark:text-sky-400" : "border-transparent text-muted-foreground hover:text-foreground"
+              subTab === tab.id ? "border-blue-600 text-blue-600 dark:text-blue-400" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <i className={`${tab.icon} text-sm ${subTab === tab.id ? "text-[#0088cc]" : "text-muted-foreground"}`} />
+            <i className={`${tab.icon} text-sm ${subTab === tab.id ? "text-blue-600" : "text-muted-foreground"}`} />
             <span>{$ui(tab.label)}</span>
           </button>
         ))}
@@ -99,10 +99,10 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
         <div className="space-y-6 max-w-2xl text-xs">
           {/* Account Role */}
           <div>
-            <h3 className="text-sm font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Account Info & Roles")}</h3>
+            <h3 className="text-sm font-bold text-foreground mb-3">{$ui("Account Info & Roles")}</h3>
             <div className="flex items-center justify-between p-3 bg-muted border border-border rounded-lg">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-[#0088cc]/10 text-[#0088cc] flex items-center justify-center font-bold">
+                <div className="w-7 h-7 rounded-md bg-blue-600/10 text-blue-600 flex items-center justify-center font-bold">
                   <i className="ri-shield-user-line text-sm" />
                 </div>
                 <div>
@@ -118,7 +118,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
 
           {/* Personal Information */}
           <div>
-            <h3 className="text-sm font-bold text-[#0088cc] dark:text-sky-400 uppercase tracking-wider mb-3">{$ui("Personal Information")}</h3>
+            <h3 className="text-sm font-bold text-foreground mb-3">{$ui("Personal Information")}</h3>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
@@ -192,7 +192,7 @@ export const ProfileAccountForm = memo(function ProfileAccountForm({
 
           {/* Action Buttons */}
           <div className="flex items-center gap-3 pt-1">
-            <button type="button" onClick={handleSave} disabled={savingName} className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#0088cc] hover:bg-[#0077b3] text-white text-xs font-semibold rounded-lg shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
+            <button type="button" onClick={handleSave} disabled={savingName} className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
               <i className="ri-save-line text-sm" /><span>{savingName ? $ui("Saving...") : $ui("Save Changes")}</span>
             </button>
             <button type="button" onClick={handleDiscard} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-muted hover:bg-slate-200 text-foreground text-xs font-semibold rounded-lg cursor-pointer active:scale-95 border border-border">

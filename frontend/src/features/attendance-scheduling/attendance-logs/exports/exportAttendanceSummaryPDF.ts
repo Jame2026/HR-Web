@@ -81,7 +81,7 @@ export function exportAttendanceSummaryPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Workforce Management &middot; Timesheet &amp; Attendance Scorecard</div>
       </div>
       <div class="meta-right">
@@ -107,7 +107,7 @@ export function exportAttendanceSummaryPDF(
       <tbody>${rows}</tbody>
     </table>
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Attendance Scorecard</div>
+      <div>Samaki Enterprise HRMS &middot; Attendance Scorecard</div>
       <div>Confidential &middot; Internal Operational Use Only</div>
     </div>
   </body>

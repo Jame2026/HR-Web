@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useEffect, useCallback } from "react";
 import type { Candidate, OfferLetter } from "../../types";
@@ -153,7 +154,7 @@ export const CandidateContractLifecycleCard = memo(function CandidateContractLif
                   {audit.timestamp ? (
                     <div className="mt-1.5 pt-1 border-t border-emerald-200/80 text-[8.5px] leading-tight text-left">
                       <div className="font-bold text-emerald-900 truncate" title={audit.actor || ""}>
-                        ✓ {audit.actor || $ui("Actioned")}
+                        <CheckIcon className="size-4 shrink-0 inline-block align-text-bottom mr-1" aria-hidden="true" />{audit.actor || $ui("Actioned")}
                       </div>
                       <div className="text-[7.5px] text-emerald-700 font-semibold mt-0.5 flex items-center gap-0.5">
                         <i className="ri-time-line text-[7.5px] shrink-0" />

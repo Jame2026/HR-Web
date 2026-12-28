@@ -40,7 +40,7 @@ export const DocumentUploadModalFields = memo(function DocumentUploadModalFields
             const sub = getSubfolders(rf.id);
             if (sub.length > 0) {
               return (
-                <optgroup key={rf.id} label={$ui("📁 {{value0}}", { value0: (rf.label) })}>
+                <optgroup key={rf.id} label={rf.label}>
                   <option value={rf.id}>{$ui(rf.label)}{" "}{$ui("(Top Level)")}</option>
                   {sub.map((sf) => (
                     <option key={sf.id} value={sf.id}>
@@ -52,7 +52,7 @@ export const DocumentUploadModalFields = memo(function DocumentUploadModalFields
             }
             return (
               <option key={rf.id} value={rf.id}>
-                📁 {$ui(rf.label)}
+                {$ui(rf.label)}
               </option>
             );
           })}
@@ -67,9 +67,9 @@ export const DocumentUploadModalFields = memo(function DocumentUploadModalFields
             onChange={(e) => setForm({ ...form, visibility: e.target.value as any })}
             className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
           >
-            <option value="all">{$ui("🌐 All Employees")}</option>
-            <option value="management">{$ui("🔒 Management Only")}</option>
-            <option value="confidential">{$ui("🛑 Confidential (HR Only)")}</option>
+            <option value="all">{$ui("All Employees")}</option>
+            <option value="management">{$ui("Management Only")}</option>
+            <option value="confidential">{$ui("Confidential (HR Only)")}</option>
           </select>
         </div>
 

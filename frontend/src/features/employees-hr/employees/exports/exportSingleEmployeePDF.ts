@@ -87,7 +87,7 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
   <body>
     <div class="page-header">
       <div>
-        <div class="company-title">HRM_OPS Enterprise</div>
+        <div class="company-title">Samaki Enterprise</div>
         <div class="doc-type">Official Employee Profile Dossier</div>
       </div>
       <div class="meta-right">
@@ -131,7 +131,7 @@ export async function exportSingleEmployeePDF(employee: Employee): Promise<boole
     </div>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Employee Master Form Dossier</div>
+      <div>Samaki Enterprise HRMS &middot; Employee Master Form Dossier</div>
       <div>Strictly Confidential &middot; Authorized Personnel Only</div>
     </div>
   </body>

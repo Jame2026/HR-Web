@@ -75,7 +75,7 @@ export function exportShiftsPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Workforce Shift Planning &amp; Staffing Roster</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -119,7 +119,7 @@ export function exportShiftsPDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Confidential Shift Schedule Record</div>
+      <div>Samaki Enterprise HRMS &middot; Confidential Shift Schedule Record</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

@@ -68,7 +68,7 @@ export function PhonePasswordModal({ user, onClose }: PhonePasswordModalProps) {
   };
 
   const handleCopyCredentials = () => {
-    const text = `Hello ${user.display_name || "Staff"},\n\nYour HR System login details:\nPhone: ${phone}\nPassword: ${newPhonePassword}\n\nPlease sign in at the login page using your phone number and password.`;
+    const text = `Hello ${user.display_name || "Staff"},\n\nYour Samaki login details:\nPhone: ${phone}\nPassword: ${newPhonePassword}\n\nPlease sign in at the login page using your phone number and password.`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);

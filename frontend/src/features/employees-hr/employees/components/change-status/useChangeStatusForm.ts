@@ -18,6 +18,7 @@ interface UseChangeStatusFormParams {
   departments?: string[];
   positions?: string[];
   preselectedEmployeeId?: string;
+  preselectedStatusType?: string;
   onSuccess?: () => void;
   onClose: () => void;
 }
@@ -30,6 +31,7 @@ export function useChangeStatusForm({
   departments = [],
   positions = [],
   preselectedEmployeeId,
+  preselectedStatusType,
   onSuccess,
   onClose,
 }: UseChangeStatusFormParams) {
@@ -56,6 +58,7 @@ export function useChangeStatusForm({
   }
   const {
     resetFields,
+    setStatusType,
     setBu,
     setSite,
     setDivision,
@@ -122,8 +125,9 @@ export function useChangeStatusForm({
         setEmpSearchQuery("");
         resetFields();
       }
+      if (preselectedStatusType) setStatusType(preselectedStatusType);
     }
-  }, [isOpen, preselectedEmployeeId, resetFields]);
+  }, [isOpen, preselectedEmployeeId, preselectedStatusType, resetFields, setStatusType]);
 
   useEffect(() => {
     if (selectedEmployee) {

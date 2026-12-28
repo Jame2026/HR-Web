@@ -1,3 +1,4 @@
+import { MapPinIcon } from "@heroicons/react/24/outline";
 import { useMemo } from "react";
 import { AlertCard, alertStackClasses } from "@/components/alerts";
 import type { CheckInDataReturn } from "../../hooks/useCheckInData";
@@ -10,7 +11,7 @@ interface AttendanceToastProps {
 export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
   const parsed = useMemo(() => {
     const raw = toast.message;
-    const distance = raw.match(/\(📍\s*([^)]+)\)/)?.[1]?.trim() || "";
+    const distance = raw.match(/\((\d+(?:\.\d+)?m from (?:[^()]|\([^()]*\))*)\)/)?.[1]?.trim() || "";
     const late = raw.match(/Late by (\d+)m/i);
     const lateMinutes = late ? Number(late[1]) : undefined;
 
@@ -41,7 +42,7 @@ export function AttendanceToast({ toast, onClose }: AttendanceToastProps) {
       <AlertCard
         variant={toast.type === "success" ? "success" : "error"}
         title={parsed.title || toast.message}
-        message={body}
+        message={parsed.location && body ? <span className="inline-flex items-center gap-1"><MapPinIcon className="size-4 shrink-0" aria-hidden="true" />{body}</span> : body}
         onClose={onClose}
       />
     </div>

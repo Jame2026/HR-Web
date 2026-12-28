@@ -57,7 +57,7 @@ export function buildLeavePdfDocument(requests: LeaveRequest[], title = "Leaves 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title} — HRM_OPS Report</title>
+  <title>${title} — Samaki Report</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -68,7 +68,7 @@ export function buildLeavePdfDocument(requests: LeaveRequest[], title = "Leaves 
 <body>
   <div class="no-print-bar">
     <div class="no-print-title">
-      <span class="brand-logo-badge">HRM_OPS</span>
+      <span class="brand-logo-badge">Samaki</span>
       <span class="brand-doc-name">${title} — Official Records</span>
       <span class="brand-rec-badge">${stats.total} Records</span>
     </div>
@@ -95,7 +95,7 @@ export function buildLeavePdfDocument(requests: LeaveRequest[], title = "Leaves 
       <div class="header-meta">
         <div>Generated: <strong>${nowFormatted}</strong></div>
         <div>Total Filtered Records: <strong>${stats.total}</strong></div>
-        <div>System: <strong>HRM_OPS Monorepo</strong></div>
+        <div>System: <strong>Samaki Monorepo</strong></div>
       </div>
     </div>
 
@@ -163,7 +163,7 @@ export function buildLeavePdfDocument(requests: LeaveRequest[], title = "Leaves 
 
     <!-- Footer -->
     <div class="report-footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Leaves & Time Off Module</div>
+      <div>Samaki Enterprise HRMS &middot; Leaves & Time Off Module</div>
       <div>Showing 1–${stats.total} of ${stats.total} leave records &middot; Page 1 of 1</div>
     </div>
   </div>

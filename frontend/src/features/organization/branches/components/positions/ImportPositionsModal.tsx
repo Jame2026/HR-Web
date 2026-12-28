@@ -1,3 +1,4 @@
+import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useRef, memo } from "react";
@@ -169,7 +170,7 @@ export const ImportPositionsModal = memo(function ImportPositionsModal({
                         <td className="py-1.5 px-3 text-muted-foreground">{r.rowNumber}</td>
                         <td className="py-1.5 px-3 font-medium">{r.name || $ui("Missing")}</td>
                         <td className="py-1.5 px-3"><span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted uppercase">{r.status}</span></td>
-                        <td className="py-1.5 px-3 font-medium">{r.isValid ? <span className="text-emerald-600">{$ui("✓ Valid")}</span> : <span className="text-rose-600">✕ {r.error}</span>}</td>
+                        <td className="py-1.5 px-3 font-medium">{r.isValid ? <span className="text-emerald-600 inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Valid")}</span> : <span className="text-rose-600 inline-flex items-center gap-1"><XMarkIcon className="size-4 shrink-0" aria-hidden="true" />{r.error}</span>}</td>
                       </tr>
                     ))}
                   </tbody>

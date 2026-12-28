@@ -54,7 +54,7 @@ function formatWorkedHoursSuffix(hoursWorkedValue: number | string | null): stri
 
 function formatDistanceSuffix(distance: number | null | undefined, branchName?: string): string {
   if (distance == null) return "";
-  return ` (📍 ${distance}m from ${branchName || "building"})`;
+  return ` (${distance}m from ${branchName || "building"})`;
 }
 
 function buildCheckInPayload(reason?: string, position?: GeolocationPosition): Record<string, unknown> {

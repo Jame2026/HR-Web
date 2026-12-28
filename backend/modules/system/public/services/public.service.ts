@@ -26,7 +26,7 @@ async function getAppearance() {
 export class PublicService {
   async getPublicSystemInfo() {
     return {
-      system: 'HRSystem Enterprise',
+      system: 'Samaki Enterprise',
       version: '1.0.0',
       status: 'operational',
       ...await getAppearance(),

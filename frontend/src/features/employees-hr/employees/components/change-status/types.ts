@@ -14,6 +14,7 @@ export interface CreateChangeStatusModalProps {
   departments?: string[];
   positions?: string[];
   preselectedEmployeeId?: string;
+  preselectedStatusType?: string;
   onSuccess?: () => void;
 }
 

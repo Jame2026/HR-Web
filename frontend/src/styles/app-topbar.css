@@ -1,0 +1,49 @@
+/* Desktop header shared by every page inside AppLayout. */
+.hr-branch, .hr-settings { display: none; }
+
+@media (min-width: 768px) {
+  .app-content > .app-topbar {
+    position: fixed; inset: 0 0 auto var(--sidebar-width); height: 72px; background: hsl(var(--card));
+    border-bottom: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); box-shadow: 0 2px 5px #11182709;
+  }
+  .app-content > .app-main-body { padding-top: 72px; }
+  .app-topbar > div { min-height: 0; height: 100%; padding: 0 18px; gap: 10px; }
+  .app-topbar button[aria-controls="workspace-sidebar"] { border: 1px solid hsl(var(--border)); width: 40px; height: 40px; }
+  .app-topbar .topbar-controls { gap: 12px; }
+  .app-topbar #topbar-profile-btn, .app-topbar #topbar-profile-btn > div {
+    background: #0866f5; border-radius: 13px; color: white; border: none;
+  }
+  .app-topbar #topbar-search-btn {
+    border-radius: 7px; width: clamp(160px,18vw,320px); height: 40px; padding: 0 10px;
+    gap: 8px; color: hsl(var(--muted-foreground)); font-size: 14px; border: 1px solid hsl(var(--border));
+  }
+  .app-topbar #topbar-search-btn > span { width: 17px; }
+  .app-topbar #topbar-search-btn::before { content: "Search"; order: 1; }
+  .app-topbar #topbar-search-btn::after { content: "⌘ K"; order: 2; margin-left: auto; background: hsl(var(--muted)); color: hsl(var(--foreground)); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .hr-branch, .hr-settings { display: flex; align-items: center; height: 42px; border-radius: 7px; }
+  .hr-branch { gap: 7px; border: 1px solid hsl(var(--border)); padding: 0 9px; }
+  .hr-branch select { width: clamp(185px,15vw,250px); height: 40px; background: transparent; font-size: 14px; font-weight: 600; }
+  .hr-branch option { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+  .hr-settings { width: 40px; justify-content: center; background: hsl(var(--muted)); }
+  .hr-branch select:focus-visible, .hr-settings:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+  /* Keep scrolled-to content clear of the fixed header. The asset editor sets its own offset. */
+  html:has(.app-topbar):not(:has([data-asset-editor])) { scroll-padding-top: 72px; }
+}
+
+@media (min-width: 768px) and (max-width: 1050px) {
+  .app-topbar #topbar-search-btn { width: 40px; }
+  .app-topbar #topbar-search-btn::before, .app-topbar #topbar-search-btn::after { display: none; }
+  .app-topbar .topbar-controls { gap: 4px; }
+  .hr-branch select { width: 100px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-ready .app-content > .app-topbar { transition: left 180ms ease; }
+}
+
+/* A fixed header would repeat on every printed page. */
+@media print {
+  .app-content > .app-topbar { position: static; }
+  .app-content > .app-main-body { padding-top: 0; }
+}

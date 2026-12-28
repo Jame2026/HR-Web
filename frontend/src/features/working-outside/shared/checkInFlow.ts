@@ -35,7 +35,7 @@ export const ACCEPTED_FILE_ATTRIBUTE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document," +
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg";
 
-/** Matches the existing document-upload limit used across HRSystem. */
+/** Matches the existing document-upload limit used across Samaki. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 export const REASON_SUGGESTIONS = ["Client meeting", "Site inspection", "Technical support", "Training"] as const;

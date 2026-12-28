@@ -76,7 +76,7 @@ export const FolderModal = memo(function FolderModal({
               onChange={(e) => setFolderForm({ ...folderForm, parentId: e.target.value })}
               className="w-full px-3 py-2 bg-muted border border-border rounded-xl text-xs font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary cursor-pointer"
             >
-              <option value="">{$ui("📁 None (Top-Level Folder)")}</option>
+              <option value="">{$ui("None (Top-Level Folder)")}</option>
               {rootFolders
                 .filter((rf) => !editingFolder || rf.id !== editingFolder.id)
                 .map((rf) => (

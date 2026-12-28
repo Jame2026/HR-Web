@@ -13,6 +13,14 @@ export const fmtDateTime = (iso?: string | null): string =>
       })
     : "—";
 
+/** DD/MM/YYYY; unparseable values are returned unchanged. */
+export const formatProfileDate = (value?: string | null): string => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+};
+
 export const calculateTenure = (joinDate?: string | null): number | null =>
   joinDate
     ? Math.floor((Date.now() - new Date(joinDate).getTime()) / (365.25 * 86400000))

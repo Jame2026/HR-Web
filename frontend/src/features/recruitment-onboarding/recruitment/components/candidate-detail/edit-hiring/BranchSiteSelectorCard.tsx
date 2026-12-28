@@ -64,7 +64,7 @@ export const BranchSiteSelectorCard: React.FC<BranchSiteSelectorCardProps> = ({
               <option value="">{$ui("Main Office (")}{currentBranchName})</option>
               {workSites.map((site) => (
                 <option key={site.id} value={site.id}>
-                  📍 {site.name}{$ui("(Sub-Branch)")}</option>
+                  {site.name}{$ui("(Sub-Branch)")}</option>
               ))}
             </select>
           ) : (

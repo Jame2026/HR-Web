@@ -76,11 +76,11 @@ export const exportPDF = (logs: AuditLog[], setExporting: (f: ExportFormat | nul
     .footer{margin-top:20px;font-size:10px;color:#999;text-align:right}
     @media print{body{padding:0}}
   </style></head><body>
-    <h1>HRM_OPS — Activity Audit Log</h1>
+    <h1>Samaki — Activity Audit Log</h1>
     <p>Generated: ${new Date().toLocaleString("en-US")} · ${rows.length} records</p>
     <table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
     <tbody>${tableRows}</tbody></table>
-    <div class="footer">HRM_OPS HRMS · Confidential</div>
+    <div class="footer">Samaki HRMS · Confidential</div>
   </body></html>`;
 
   openPrintWindow(html);

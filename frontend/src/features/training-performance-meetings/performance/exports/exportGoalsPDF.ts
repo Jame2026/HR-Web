@@ -64,7 +64,7 @@ export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Em
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Talent Development &middot; Objectives &amp; Key Results (OKR) Tracker</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -95,7 +95,7 @@ export function exportGoalsPDF(goals: Goal[], employees: Employee[], title = "Em
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Goals Management</div>
+      <div>Samaki Enterprise HRMS &middot; Goals Management</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

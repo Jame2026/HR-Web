@@ -1,3 +1,4 @@
+import { StarIcon } from "@heroicons/react/24/solid";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Candidate, Interview } from "../../types";
@@ -79,8 +80,8 @@ export const CandidateInterviewsCard = memo(function CandidateInterviewsCard({
               </div>
               <div className="flex items-center gap-2 self-end sm:self-center">
                 {iv.score > 0 && (
-                  <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-sm border border-emerald-200">
-                    ★ {iv.score}/5
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-sm border border-emerald-200 inline-flex items-center gap-1">
+                    <StarIcon className="size-4 shrink-0" aria-hidden="true" />{iv.score}/5
                   </span>
                 )}
                 {(() => {

@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useEffect, useRef, memo } from "react";
@@ -265,7 +266,7 @@ export const ExportHiringRequestModal = memo(function ExportHiringRequestModal({
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-emerald-700 font-semibold px-1">
-                  <span>{$ui("✓ Logo & Title on same line:")}{" "}{fileName || $ui("image.png")}</span>
+                  <span className="inline-flex items-center gap-1"><CheckIcon className="size-4 shrink-0" aria-hidden="true" />{$ui("Logo & Title on same line:")}{" "}{fileName || $ui("image.png")}</span>
                   <span className="text-muted-foreground">{$ui("Header Preview")}</span>
                 </div>
               </div>

@@ -40,7 +40,7 @@ export function buildTelegramInviteMessage({
   name,
   phone,
   inviteLink,
-  appName = "HR System",
+  appName = "Samaki",
 }: TelegramInviteParams): string {
   const formattedPhone = formatPhoneDisplay(phone);
   return `👋 Hello ${name || "there"},

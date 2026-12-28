@@ -5,7 +5,7 @@ import { resolveDocumentBranding } from "@/services/formLogoService";
 export function exportInterviewsPDF(interviews: Interview[], title = "Candidate Interviews Schedule"): boolean {
   const branding = resolveDocumentBranding();
   const logo = branding.logo;
-  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "HRM_OPS";
+  const compName = branding.isHrDivision ? "UNI Holding — HR Division" : "Samaki";
 
   const total = interviews.length;
   const completed = interviews.filter((i) => i.status === "completed").length;
@@ -98,7 +98,7 @@ export function exportInterviewsPDF(interviews: Interview[], title = "Candidate 
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Candidate Evaluation</div>
+      <div>Samaki Enterprise HRMS &middot; Candidate Evaluation</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

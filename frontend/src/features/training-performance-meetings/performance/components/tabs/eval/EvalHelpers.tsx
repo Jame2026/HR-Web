@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { StarIcon } from "@heroicons/react/24/solid";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useState } from "react";
 
@@ -39,13 +40,13 @@ export function StarRating({ value, onChange, showLabel = false }: {
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((star) => (
         <button
-          key={star} type="button"
+          key={star} type="button" aria-label={`${star}/5`}
           onClick={() => onChange(star)}
           onMouseEnter={() => setHover(star)}
           onMouseLeave={() => setHover(0)}
           className="text-[20px] transition-transform hover:scale-115 cursor-pointer leading-none"
           style={{ color: display >= star ? RATING_LABELS[Math.round(display)]?.color ?? "#eab308" : "#e5e7eb" }}
-        >★</button>
+        ><StarIcon className="size-4 shrink-0" aria-hidden="true" /></button>
       ))}
       {showLabel && (
         <span className="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full"

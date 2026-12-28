@@ -72,7 +72,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">IT Infrastructure &middot; Endpoint Equipment Register</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -103,7 +103,7 @@ export function exportITAssetsPDF(assets: ITAsset[], title = "IT Hardware & Equi
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; IT Assets &amp; Infrastructure</div>
+      <div>Samaki Enterprise HRMS &middot; IT Assets &amp; Infrastructure</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

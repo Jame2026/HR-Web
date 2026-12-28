@@ -120,7 +120,7 @@ export async function exportContractWord(contract: EmploymentContract): Promise<
               alignment: AlignmentType.RIGHT,
               children: [
                 new TextRun({
-                  text: `✓ Step 7: Completed & Archived into HR System on ${formatContractDateTime(contract.completed_at)}`,
+                  text: `✓ Step 7: Completed & Archived into Samaki on ${formatContractDateTime(contract.completed_at)}`,
                   bold: true,
                   font: "Calibri",
                   size: 19,

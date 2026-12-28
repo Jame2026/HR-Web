@@ -750,7 +750,7 @@ div:has(> .app-content :is([data-asset-editor], [data-asset-detail])),
     overflow-y: visible;
 }
 :is([data-asset-editor], [data-asset-detail]) {
-    --asset-sticky-top: calc(5rem + 1px + env(safe-area-inset-top, 0px));
+    --asset-sticky-top: var(--app-topbar-height, 72px);
 }
 [data-asset-editor] {
     --asset-editor-top: var(--asset-sticky-top);

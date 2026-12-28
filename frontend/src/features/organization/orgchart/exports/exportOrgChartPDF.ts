@@ -65,7 +65,7 @@ export function exportOrgChartPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Company Hierarchy &middot; ${branchName || "Enterprise Structure"}</div>
       </div>
       <div class="meta" style="text-align:right">
@@ -97,7 +97,7 @@ export function exportOrgChartPDF(
     </table>
 
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Organization Chart Directory</div>
+      <div>Samaki Enterprise HRMS &middot; Organization Chart Directory</div>
       <div>Page 1 of 1</div>
     </div>
   </body>

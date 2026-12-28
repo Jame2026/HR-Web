@@ -47,7 +47,7 @@ export const printPayslip = (p: PayrollRecord): void => {
   <div class="header">
     <div>
       <h1 class="title">OFFICIAL PAYSLIP</h1>
-      <p class="subtitle">HRM_OPS Enterprise HR & Payroll System</p>
+      <p class="subtitle">Samaki Enterprise HR & Payroll System</p>
     </div>
     <span class="badge">${p.status}</span>
   </div>
@@ -66,7 +66,7 @@ export const printPayslip = (p: PayrollRecord): void => {
   <div class="row total"><span>Net Take-Home Pay</span><span>$${Number(p.net_pay).toLocaleString()}</span></div>
 
   <div class="footer">
-    Generated on ${new Date().toLocaleString()} · Confidential Financial Document · HRM_OPS
+    Generated on ${new Date().toLocaleString()} · Confidential Financial Document · Samaki
   </div>
 </body>
 </html>`;

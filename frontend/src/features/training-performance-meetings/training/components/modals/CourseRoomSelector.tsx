@@ -76,7 +76,7 @@ export const CourseRoomSelector = memo(function CourseRoomSelector({
 
             return (
               <option key={room.id} value={room.id}>
-                🏢 {room.name} {details ? $ui("({{value0}})", { value0: (details) }) : ""}
+                {room.name} {details ? $ui("({{value0}})", { value0: (details) }) : ""}
               </option>
             );
           })}

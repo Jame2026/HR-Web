@@ -65,7 +65,7 @@ export async function inviteUser(callerUserId: string, callerEmail: string | und
       await transporter.sendMail({
         from,
         to: email,
-        subject: existingAccount ? 'Your HR System invitation — new setup link' : "You're invited to HR System — Set up your account (link valid 24 hrs)",
+        subject: existingAccount ? 'Your Samaki invitation — new setup link' : "You're invited to Samaki — Set up your account (link valid 24 hrs)",
         html: buildInviteEmail(resolvedName, webLink, mobileBridgeUrl),
       });
     } catch (err: any) {

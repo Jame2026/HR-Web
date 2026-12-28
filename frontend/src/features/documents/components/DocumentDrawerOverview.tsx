@@ -117,7 +117,7 @@ export const DocumentDrawerOverview = memo(function DocumentDrawerOverview({
               const sub = getSubfolders(rf.id);
               if (sub.length > 0) {
                 return (
-                  <optgroup key={rf.id} label={$ui("📁 {{value0}}", { value0: (rf.label) })}>
+                  <optgroup key={rf.id} label={rf.label}>
                     <option value={rf.id}>{$ui(rf.label)}{" "}{$ui("(Top Level)")}</option>
                     {sub.map((sf) => (
                       <option key={sf.id} value={sf.id}>
@@ -129,7 +129,7 @@ export const DocumentDrawerOverview = memo(function DocumentDrawerOverview({
               }
               return (
                 <option key={rf.id} value={rf.id}>
-                  📁 {$ui(rf.label)}
+                  {$ui(rf.label)}
                 </option>
               );
             })}

@@ -77,9 +77,9 @@ async function sendBotOtp(userId: string, userMetadata: any, cleanPhone: string,
   const displayName = await phoneDisplayName(cleanPhone, userMetadata);
   const userChatId = await userTelegramChatId(userId, userMetadata, cleanPhone);
   const personalSent = userChatId ? await sendTelegramMessage(settings.botToken, userChatId,
-    `🔐 <b>HRM_OPS Sign-In Code</b>\n\nYour verification code is: <code>${otp}</code>\n\n⏱ This code expires in ${OTP_EXPIRY_MINUTES} minutes.\n⚠️ Do not share this code with anyone.`) : false;
+    `🔐 <b>Samaki Sign-In Code</b>\n\nYour verification code is: <code>${otp}</code>\n\n⏱ This code expires in ${OTP_EXPIRY_MINUTES} minutes.\n⚠️ Do not share this code with anyone.`) : false;
   const groupSent = settings.otpChatId ? await sendTelegramMessage(settings.botToken, settings.otpChatId,
-    `🔐 <b>HRM_OPS Login Verification Code</b>\n\n👤 <b>User:</b> ${displayName}\n📱 <b>Phone:</b> ${e164Phone}\n🔑 <b>Verification Code:</b> <code>${otp}</code>\n\n⏱ Expires in ${OTP_EXPIRY_MINUTES} minutes.`) : false;
+    `🔐 <b>Samaki Login Verification Code</b>\n\n👤 <b>User:</b> ${displayName}\n📱 <b>Phone:</b> ${e164Phone}\n🔑 <b>Verification Code:</b> <code>${otp}</code>\n\n⏱ Expires in ${OTP_EXPIRY_MINUTES} minutes.`) : false;
   return personalSent || groupSent;
 }
 
@@ -102,7 +102,7 @@ export async function deliverEmailOtp(email: string, otp: string) {
       await transporter.sendMail({
         from,
         to: email,
-        subject: 'Your HRM_OPS Sign-In Code',
+        subject: 'Your Samaki Sign-In Code',
         html: `<p>Your verification code is: <b>${otp}</b></p><p>This code expires in ${OTP_EXPIRY_MINUTES} minutes. Do not share it with anyone.</p>`,
       });
     } catch (err: any) {

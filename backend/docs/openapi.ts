@@ -5,7 +5,7 @@ import { addRuntimeApiExamples } from './runtime-api-examples.js';
 const baseOpenApiDocument = {
   openapi: '3.0.3',
   info: {
-    title: 'HR System API',
+    title: 'Samaki API',
     version: '1.0.0',
     description: 'Express API for the HR system. Protected endpoints use a Bearer access token.',
   },

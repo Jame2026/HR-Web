@@ -1,3 +1,4 @@
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import type { ImportRow } from "./nssfImportParser";
 
@@ -13,7 +14,7 @@ export function NssfImportPreviewTable({ preview }: NssfImportPreviewTableProps)
     <div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-bold text-foreground">{$ui("Preview —")}{preview.length}{" "}{$ui("row")}{preview.length !== 1 ? "s" : ""}{$ui("ready to import")}</p>
-        <span className="text-[11px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">{$ui("✓ Valid")}</span>
+        <span className="text-[11px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1"><CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />{$ui("Valid")}</span>
       </div>
       <div className="overflow-x-auto border border-border rounded-xl">
         <table className="w-full text-xs">

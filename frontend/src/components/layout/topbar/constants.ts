@@ -33,6 +33,7 @@ const CORE_ITEMS: DrawerItem[] = [
     module: "dashboard",
     children: [
       { path: "/dashboard", label: "Dashboard", icon: "ri-dashboard-line", module: "dashboard" },
+      { path: "/core-hr/dashboard", label: "Core HR Dashboard", icon: "ri-team-line", module: "analytics" },
       { path: "/analytics", label: "Analytics", icon: "ri-bar-chart-2-line", module: "analytics" },
     ],
   },
@@ -208,6 +209,7 @@ export const PATH_MODULE_OVERRIDES: Record<string, string> = {
   "/terminal/employee-on-devices": "terminal-employee-on-devices",
   "/terminal/device-identifications": "terminal-device-identifications",
   "/terminal/device-migration": "terminal-device-migration",
+  "/core-hr/dashboard": "analytics",
   "/missions": "missions",
   "/missions/settings": "missions",
   "/working-outside": "working-outside",

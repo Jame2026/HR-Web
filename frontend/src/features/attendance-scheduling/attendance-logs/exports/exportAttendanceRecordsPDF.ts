@@ -100,7 +100,7 @@ export function exportAttendanceRecordsPDF(
   <body>
     <div class="header-box">
       <div>
-        <h1>HRM_OPS — ${title}</h1>
+        <h1>Samaki — ${title}</h1>
         <div class="meta">Workforce Operations &middot; Time &amp; Attendance Report &middot; ${isFourPunchMode ? "4-Punch Multi-Session" : "Standard 2-Punch"}</div>
       </div>
       <div class="meta-right">
@@ -129,7 +129,7 @@ export function exportAttendanceRecordsPDF(
       <tbody>${rowsHtml}</tbody>
     </table>
     <div class="footer">
-      <div>HRM_OPS Enterprise HRMS &middot; Time &amp; Attendance Report</div>
+      <div>Samaki Enterprise HRMS &middot; Time &amp; Attendance Report</div>
       <div>Confidential &middot; Internal Operational Use Only</div>
     </div>
   </body>
