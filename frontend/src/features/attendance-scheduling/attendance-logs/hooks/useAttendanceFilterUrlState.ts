@@ -5,7 +5,7 @@ import type { AttendanceTabKey } from "../types";
 export function useAttendanceFilterUrlState() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubTab = searchParams.get("subTab") as AttendanceTabKey | null;
-  const [activeTab, setActiveTabState] = useState<AttendanceTabKey>(
+  const activeTab: AttendanceTabKey = (
     urlSubTab === "records" || urlSubTab === "live" || urlSubTab === "matrix" || urlSubTab === "summary"
       ? urlSubTab
       : "records"
@@ -13,7 +13,6 @@ export function useAttendanceFilterUrlState() {
 
   const setActiveTab = useCallback(
     (tab: AttendanceTabKey) => {
-      setActiveTabState(tab);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         if (tab === "records") {

@@ -7,6 +7,10 @@ import { ProfileEmergencyAndFamilySection } from "./detail/ProfileEmergencyAndFa
 import { ProfileEducationTrainingAndWorkSection } from "./detail/ProfileEducationTrainingAndWorkSection";
 import { EmployeeMovementAttachmentSection } from "../overview/movements/EmployeeMovementAttachmentSection";
 
+function scrollToFamily(node: HTMLDivElement | null) {
+  if (window.location.hash === "#dependents") node?.scrollIntoView();
+}
+
 interface EmployeeProfileTabProps {
   employee: Employee;
 }
@@ -26,7 +30,9 @@ export const EmployeeProfileTab = memo(function EmployeeProfileTab({
       <ProfileAddressContactSection employee={employee} />
 
       {/* 4. Emergency Contacts and Family Members */}
-      <ProfileEmergencyAndFamilySection employee={employee} />
+      <div id="dependents" className="scroll-mt-24" ref={scrollToFamily}>
+        <ProfileEmergencyAndFamilySection employee={employee} />
+      </div>
 
       {/* 5. Education, Training, and Employment History */}
       <ProfileEducationTrainingAndWorkSection employee={employee} />

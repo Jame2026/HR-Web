@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "@/components/Toast";
 import { uiText } from "@/i18n/ui-text";
 import { useAuth, usePermissions } from "@/features/auth";
@@ -40,8 +41,11 @@ export default function AttendancePage() {
     searchParams, activeMainTab, activeSubView, isTimeRequestForm,
     isTimeRequestDetailOpen, handleSelectSubView, handleTabChange,
   } = navigation;
-  const [showTimeLogForm, setShowTimeLogForm] = useState(false);
-  const [timeLogInitialEmployeeId, setTimeLogInitialEmployeeId] = useState<string | undefined>(undefined);
+  const [, setParams] = useSearchParams();
+  const newLog = searchParams.get("action") === "new-log";
+  const [localTimeLog, setShowTimeLogForm] = useState(false);
+  const showTimeLogForm = newLog || localTimeLog;
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>();
   const scheduleTemplates = useScheduleTemplates(
     activeMainTab === "schedule-templates" ||
     activeMainTab === "attendance" ||
@@ -64,13 +68,9 @@ export default function AttendancePage() {
   });
 
   const handleOpenTimeLog = useCallback((employeeId?: string) => {
-    setTimeLogInitialEmployeeId(employeeId || (canViewAll ? undefined : myEmployee?.id));
+    setSelectedEmployeeId(employeeId);
     setShowTimeLogForm(true);
-  }, [canViewAll, myEmployee?.id]);
-
-  useEffect(() => {
-    if (searchParams.get("action") === "new-log") handleOpenTimeLog();
-  }, [searchParams, handleOpenTimeLog]);
+  }, []);
 
   const handleViewAttendanceLog = useAttendanceLogNavigation({
     handleTabChange,
@@ -93,12 +93,17 @@ export default function AttendancePage() {
       userBranchId={userBranchId}
       showTimeLogForm={showTimeLogForm}
       onCloseTimeLog={() => {
+        if (newLog) {
+          const next = new URLSearchParams(searchParams);
+          next.delete("action");
+          setParams(next, { replace: true });
+        }
         setShowTimeLogForm(false);
-        setTimeLogInitialEmployeeId(undefined);
+        setSelectedEmployeeId(undefined);
       }}
       employees={data.employees}
       workLocations={data.workLocations}
-      timeLogInitialEmployeeId={timeLogInitialEmployeeId}
+      timeLogInitialEmployeeId={canViewAll ? selectedEmployeeId : myEmployee?.id}
       canViewAll={canViewAll}
       myEmployee={data.myEmployee}
       onRefreshData={() => { fetchData().catch(reportUnexpectedError); }}

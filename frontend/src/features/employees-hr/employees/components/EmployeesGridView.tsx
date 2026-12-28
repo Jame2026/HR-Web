@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
 import { memo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { Employee, AccountStatus, VisibleColumns, BiometricDeviceRef } from "../types";
 import { isEmployeeBiometricEligible } from "../types";
 import { getStatusMeta } from "../constants";
@@ -37,6 +37,8 @@ export const EmployeesGridView = memo(function EmployeesGridView({
   onDelete,
 }: EmployeesGridViewProps) {
   const $ui = useAppUiText();
+  const [params] = useSearchParams();
+  const suffix = params.get("view") === "dependents" ? "#dependents" : "";
   const tx = useUiText();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
@@ -55,7 +57,7 @@ export const EmployeesGridView = memo(function EmployeesGridView({
         return (
           <Link
             key={e.id}
-            to={`/employees/${e.id}`}
+            to={`/employees/${e.id}${suffix}`}
             className="bg-white rounded-xl border border-border p-5 hover:shadow-xs hover:border-primary/30 transition-all cursor-pointer"
           >
             <div className="flex items-start justify-between mb-4">

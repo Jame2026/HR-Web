@@ -1,6 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useStatusPreferences } from "./attendanceStatusPreferences";
 import { controlStyle } from "./recordAppearance";
+import { useSearchParams } from "react-router-dom";
 import { memo, useState, useCallback } from "react";
 import { toast } from "@/components/Toast";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -34,6 +35,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
 }: AttendanceHeaderProps) {
   const $ui = useAppUiText();
   const { filters } = useStatusPreferences();
+  const [params, setParams] = useSearchParams();
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSyncClick = useCallback(() => {
@@ -51,6 +53,14 @@ export const AttendanceHeader = memo(function AttendanceHeader({
 
   const hasTimeRequestMenu = Boolean(onOpenCreateTimeRequest || onOpenCreateTimeRequestFor || onOpenCreateNewTimeRequest);
   const hasAttendanceMenu = Boolean(canSyncAttendance && onSyncFromDevice);
+
+  const importing = hasAttendanceMenu && params.get("action") === "import";
+  const closeImport = (open: boolean) => {
+    if (open || !importing) return;
+    const next = new URLSearchParams(params);
+    next.delete("action");
+    setParams(next, { replace: true });
+  };
 
   return (
     <PageHeader
@@ -74,7 +84,8 @@ export const AttendanceHeader = memo(function AttendanceHeader({
             </div>
           )}
           {activeSubView === "records" && (
-            <RequestActions label={$ui("Attendance Logs")} showAddIcon={false}>
+            <RequestActions key={String(importing)} label={$ui("Attendance Logs")} showAddIcon={false}
+              defaultOpen={importing} onOpenChange={closeImport}>
               {hasAttendanceMenu && (
                 <DropdownMenuItem
                   disabled={isSyncing}

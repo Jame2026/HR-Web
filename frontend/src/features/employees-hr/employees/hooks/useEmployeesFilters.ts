@@ -284,7 +284,14 @@ export function useEmployeesFilters({
   const [showFilters, setShowFilters] = useState(false);
   const [showColumnMenu, setShowColumnMenu] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<VisibleColumns>(INITIAL_VISIBLE_COLUMNS);
-  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const view = searchParams.get("view");
+  const viewMode: ViewMode = view === "grid" || view === "dependents" ? "grid" : "table";
+  const setViewMode = (mode: ViewMode) => {
+    const next = new URLSearchParams(searchParams);
+    if (mode === "grid") next.set("view", mode);
+    else next.delete("view");
+    setSearchParams(next);
+  };
 
   const scopedEmployees = useMemo(() => {
     if (isLineManager && currentEmployee) {

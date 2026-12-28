@@ -510,11 +510,11 @@ body:has(> .request-form-panel) .app-topbar {
 /* Match the sidebar's motion for both routed pages and full-screen panels. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   html.sidebar-ready .app-content {
-    transition: margin-left 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: margin-left 180ms ease;
   }
   html.sidebar-ready .sidebar-aware-panel,
   html.sidebar-ready body:has(> .request-form-panel) .app-topbar {
-    transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: left 180ms ease;
   }
 }
 

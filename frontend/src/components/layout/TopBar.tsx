@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { useSidebar } from "./sidebar/useSidebar";
+import { useBranchScope } from "@/context/BranchContext";
+import { AppIcon } from "@/shared/components/ui/app-icon";
+import { Link, useLocation } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
 import { useTopBar } from "./topbar/useTopBar";
 import MobileDrawer from "./topbar/MobileDrawer";
@@ -8,7 +11,23 @@ import NotificationDropdown from "./topbar/NotificationDropdown";
 import LanguageSwitcher from "./topbar/LanguageSwitcher";
 import ProfileDropdown from "./topbar/ProfileDropdown";
 
+function DashboardBranch() {
+  const { selectedBranchId, visibleBranches, setSelectedBranchId, isSuperAdmin, isHrDivision, userBranchId } = useBranchScope();
+  const options = visibleBranches.filter(branch => isSuperAdmin || isHrDivision || branch.id === userBranchId);
+  return (
+    <label className="hr-branch">
+      <AppIcon className="ri-building-line" />
+      <select aria-label="Company and branch" value={selectedBranchId} onChange={event => setSelectedBranchId(event.target.value)}>
+        {!options.some(branch => branch.id === selectedBranchId) && <option value={selectedBranchId} disabled>Select branch</option>}
+        {options.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export default function TopBar() {
+  const dashboard = useLocation().pathname === "/dashboard";
+  const { collapsed, toggle } = useSidebar();
   const $ui = useUiText();
   const headerRef = useRef<HTMLElement>(null);
 
@@ -69,10 +88,16 @@ export default function TopBar() {
 
       <header
         ref={headerRef}
+        data-dashboard={dashboard}
         className="app-topbar sticky top-0 z-40 border-b border-[#eef0f3] bg-card transition-colors duration-200 dark:border-border/70 md:border-border/70"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="flex h-14 items-center gap-2 px-4 py-0 md:h-auto md:min-h-20 md:gap-5 md:px-6 md:py-4 lg:px-8">
+          <button type="button" className="hidden size-9 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 md:flex" aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={$ui(collapsed ? "Expand sidebar" : "Collapse sidebar")} onClick={toggle}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
           {/* Mobile brand (desktop shows the sidebar logo instead) */}
           <Link to="/" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={$ui("HRSystem")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card p-0.5">
@@ -97,6 +122,7 @@ export default function TopBar() {
               onClear={clearSearch}
             />
 
+            {dashboard && <><DashboardBranch /><div className="hidden md:block"><LanguageSwitcher flagOnly /></div></>}
             <NotificationDropdown
               open={notifOpen}
               onOpenChange={setNotifOpen}
@@ -106,15 +132,14 @@ export default function TopBar() {
             />
 
             {/* Below md the switcher moves into the profile menu. */}
-            <div className="hidden md:block">
-              <LanguageSwitcher codeLabel />
-            </div>
+            {!dashboard && <div className="hidden md:block"><LanguageSwitcher codeLabel /></div>}
 
+            {dashboard && can("settings") && <Link to="/settings" aria-label={$ui("Settings")} className="hr-settings"><AppIcon className="ri-settings-3-line" /></Link>}
             <ProfileDropdown
               open={profileOpen}
               onOpenChange={setProfileOpen}
               displayName={displayName}
-              avatarUrl={avatarUrl}
+              avatarUrl={dashboard ? undefined : avatarUrl}
               userEmail={user?.email}
               can={can}
               isAdmin={isAdmin}

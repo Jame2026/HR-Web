@@ -1,3 +1,4 @@
+import { AdminDashboard } from "./AdminDashboard";
 import { MobileFabQuickActions } from "./components/MobileFabQuickActions";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useCompanyDashboard } from "./hooks/useCompanyDashboard";
@@ -27,7 +28,7 @@ export default function CompanyDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Mobile Floating Action Button */}
+      <AdminDashboard />
       <MobileFabQuickActions
         fabOpen={fabOpen}
         setFabOpen={setFabOpen}

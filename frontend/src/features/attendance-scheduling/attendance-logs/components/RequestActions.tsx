@@ -10,6 +10,8 @@ interface RequestActionsProps {
   settings?: ReactNode;
   label?: string;
   showAddIcon?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function RequestActions({
@@ -17,13 +19,15 @@ export function RequestActions({
   settings,
   label,
   showAddIcon = true,
+  defaultOpen,
+  onOpenChange,
 }: Readonly<RequestActionsProps>) {
   const ui = useUiText();
   const buttonLabel = label ?? ui("New request");
   return (
     <div className="flex shrink-0 items-center gap-3">
       {children && (
-        <DropdownMenu modal={false}>
+        <DropdownMenu modal={false} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"

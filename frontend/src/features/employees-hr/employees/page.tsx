@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { EmployeesHeader } from "./components/EmployeesHeader";
@@ -12,6 +14,31 @@ import { useEmployees } from "./hooks/useEmployees";
 import { useEmployeePermission } from "./hooks/useEmployeePermission";
 import { useEmployeesPageState } from "./hooks/useEmployeesPageState";
 import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
+
+function useDirectoryAction(emp: ReturnType<typeof useEmployees>, pageState: ReturnType<typeof useEmployeesPageState>) {
+  const [params, setParams] = useSearchParams();
+  const [opened, setOpened] = useState<string | null>(null);
+  const { handleOpenAddModal, setShowImportModal, showImportModal } = pageState;
+  const { canManage, loading, showAddModal, handleCloseModal } = emp;
+  useEffect(() => {
+    const action = params.get("action");
+    if (opened && opened !== action) {
+      if (opened === "add") handleCloseModal();
+      else setShowImportModal(false);
+      setOpened(null);
+    }
+    if (!canManage || loading || (action !== "add" && action !== "import")) return;
+    if (!opened) {
+      setOpened(action);
+      if (action === "add") handleOpenAddModal();
+      else setShowImportModal(true);
+    } else if (!showAddModal && !showImportModal) {
+      const next = new URLSearchParams(params);
+      next.delete("action");
+      setParams(next, { replace: true });
+    }
+  }, [opened, canManage, loading, handleOpenAddModal, handleCloseModal, showAddModal, showImportModal, params, setParams, setShowImportModal]);
+}
 
 export default function EmployeesPage() {
   const emp = useEmployees();
@@ -29,6 +56,8 @@ export default function EmployeesPage() {
     setEditingEmployeeId: emp.setEditingEmployeeId,
     inviteUser: emp.inviteUser,
   });
+
+  useDirectoryAction(emp, pageState);
 
   if (emp.isPartnerBranchBlocked) {
     return (

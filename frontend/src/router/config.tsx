@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactElement, type ComponentType } from "react";
 import { PageTransition } from "@/shared/components/ui/PageTransition";
 import { type RouteObject, Navigate } from "react-router-dom";
+import { WorkspaceHome } from "./WorkspaceHome";
 import AppLayout from "@/components/layout/AppLayout";
 import PageLoadingSkeleton from "@/components/PageLoadingSkeleton";
 import { LeaveLoadingSkeleton } from "@/features/leave-holidays/leave/components/LeaveLoadingSkeleton";
@@ -126,7 +127,7 @@ const routes: RouteObject[] = [
     path: "/",
     element: <ProtectedRoute><AppLayout /></ProtectedRoute>,
     children: [
-      { index: true, element: <Navigate to="/self-service" replace /> },
+      { index: true, element: <WorkspaceHome /> },
       { path: "dashboard", element: mod("dashboard", <Home />, <DashboardLoadingSkeleton />) },
       { path: "employees", element: mod("employees", <Employees />, <EmployeesLoadingSkeleton />) },
       { path: "employees/settings", element: mod("employees", <EmployeeSettingsPage />) },

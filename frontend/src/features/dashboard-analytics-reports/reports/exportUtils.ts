@@ -7,15 +7,15 @@ import type { ReportRow } from "./types";
 export const exportToExcel = (
   activeModule: string,
   reportColumns: string[],
-  reportData: ReportRow[]
+  reportData: ReportRow[] | Record<string, string | number>[]
 ) => {
-  const module = MODULES.find((m) => m.id === activeModule);
+  const module = activeModule === "dashboard" ? { label: "HR Admin Dashboard" } : MODULES.find((m) => m.id === activeModule);
   const aoa = [
     reportColumns,
     ...reportData.map((row) => reportColumns.map((col) => cellValue(row, col) ?? "")),
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = reportColumns.map((col) => ({ wch: Math.max(col.length + 2, 10) }));
+  ws["!cols"] = reportColumns.map((col) => ({ wch: Math.max((col?.length ?? 0) + 2, 10) }));
   const wb = XLSX.utils.book_new();
   const sheetName = (module?.label || "Report").replace(/[\[\]:*?/\\]/g, "").slice(0, 31);
   XLSX.utils.book_append_sheet(wb, ws, sheetName);
@@ -25,13 +25,13 @@ export const exportToExcel = (
 export const exportToPDF = (
   activeModule: string,
   reportColumns: string[],
-  reportData: ReportRow[],
+  reportData: ReportRow[] | Record<string, string | number>[],
   dateFrom: string,
   dateTo: string,
   isDateScoped: boolean
 ) => {
   reportData = escapeDeep(reportData);
-  const module = MODULES.find((m) => m.id === activeModule);
+  const module = activeModule === "dashboard" ? { label: "HR Admin Dashboard" } : MODULES.find((m) => m.id === activeModule);
   const dateRange =
     isDateScoped && (dateFrom || dateTo) ? ` | ${dateFrom || "—"} to ${dateTo || "—"}` : "";
 
@@ -43,10 +43,7 @@ export const exportToPDF = (
             const v = cellValue(row, col);
             let val = String(v ?? "—");
             if (
-              col.includes("Salary") ||
-              col.includes("Pay") ||
-              col.includes("Bonus") ||
-              col.includes("Deduct") ||
+              /Salary|Pay|Bonus|Deduct/.test(col) ||
               col === "Amount"
             ) {
               val = `$${Number(v || 0).toLocaleString()}`;
