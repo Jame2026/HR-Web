@@ -1,5 +1,6 @@
 import { uiText as arrayUiText } from "@/i18n/ui-text";
 import { useUiText } from "@/hooks/useUiText";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { AppIcon } from "@/shared/components/ui/app-icon";
 import { Input } from "@/shared/components/ui/input";
 import { memo, useRef, useEffect, useState, useCallback } from "react";
@@ -90,16 +91,16 @@ const GlobalSearch = memo(function GlobalSearch({
 
   return (
     <div className="relative" ref={containerRef}>
-      {/* Search icon button — matches notification bell styling */}
+      {/* Icon only, like the notification bell; the input appears in the popover. */}
       <button
         id="topbar-search-btn"
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-[background-color,transform] duration-200 hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
+        className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-[color,transform] duration-200 hover:text-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
         aria-label={tx("Search employees, modules…")}
         aria-expanded={expanded}
       >
-        <AppIcon aria-hidden="true" className="ri-search-line text-[22px]" />
+        <MagnifyingGlassIcon aria-hidden="true" className="size-6" />
       </button>
 
       {/* Expanded search popover */}

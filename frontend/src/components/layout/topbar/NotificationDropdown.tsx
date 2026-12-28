@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useUiText } from "@/hooks/useUiText";
-import { AppIcon } from "@/shared/components/ui/app-icon";
+import { BellIcon } from "@heroicons/react/24/outline";
 import { memo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useClickOutside } from "./useClickOutside";
@@ -52,12 +52,12 @@ const NotificationDropdown = memo(function NotificationDropdown({
         id="topbar-notif-btn"
         type="button"
         onClick={handleButtonClick}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-[background-color,transform] duration-200 hover:bg-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
+        className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-[color,transform] duration-200 hover:text-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
         aria-label={tx("Notifications")}
       >
-        <AppIcon aria-hidden="true" className="ri-notification-3-line text-[22px]" />
+        <BellIcon aria-hidden="true" className="size-6" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold leading-none rounded-full flex items-center justify-center ring-2 ring-card shadow-2xs">
+          <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[9px] font-bold leading-none rounded-full flex items-center justify-center ring-2 ring-card shadow-2xs">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

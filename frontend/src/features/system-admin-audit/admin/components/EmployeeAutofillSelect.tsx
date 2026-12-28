@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect, useMemo } from "react";
+import { ChevronDown, Mail, Phone, Search, UserX, X } from "lucide-react";
 import type { DirectoryEmployee } from "../types";
+import { FIELD, LABEL } from "./addUserStyles";
 
 interface EmployeeAutofillSelectProps {
   employees: DirectoryEmployee[];
@@ -70,17 +72,17 @@ export const EmployeeAutofillSelect = memo(function EmployeeAutofillSelect({
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <label className="text-xs font-semibold text-foreground mb-1 flex items-center justify-between">
-        <span>{$ui("Autofill from Employee")}</span>
-        <span className="text-[11px] font-normal text-muted-foreground">
+      <label className={`${LABEL} mb-2 flex items-center justify-between gap-2`}>
+        <span>{$ui("Autofill from employee")}</span>
+        <span className="text-xs font-normal text-[#64748B] dark:text-muted-foreground">
           ({employees.length} {accountType === "phone" ? $ui("with phone") : $ui("with email")})
         </span>
       </label>
 
       {selectedEmployee ? (
-        <div className="flex items-center justify-between px-3 py-1.5 bg-white border border-primary/30 dark:border-slate-700 rounded-lg text-xs h-[36px]">
+        <div className={`${FIELD} flex items-center justify-between`}>
           <div className="min-w-0 pr-2">
-            <p className="font-semibold text-foreground truncate text-xs">
+            <p className="truncate text-sm font-semibold">
               {selectedEmployee.last_name} {selectedEmployee.first_name}
             </p>
           </div>
@@ -90,12 +92,12 @@ export const EmployeeAutofillSelect = memo(function EmployeeAutofillSelect({
             className="w-5 h-5 flex items-center justify-center rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
             title={$ui("Clear selected employee")}
           >
-            <i className="ri-close-line text-sm" />
+            <X className="size-4" aria-hidden />
           </button>
         </div>
       ) : (
         <div className="relative">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs pointer-events-none" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#64748B]" aria-hidden />
           <input
             type="text"
             value={searchQuery}
@@ -106,30 +108,32 @@ export const EmployeeAutofillSelect = memo(function EmployeeAutofillSelect({
             }}
             placeholder={
               accountType === "phone"
-                ? $ui("Search name, phone, site...")
-                : $ui("Search name, email, branch...")
+                ? $ui("Search by name, phone or site")
+                : $ui("Search by name, email or branch")
             }
-            className="w-full pl-8 pr-7 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
+            className={`${FIELD} pl-9 pr-9`}
           />
           <button
             type="button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+            aria-label={$ui("Autofill from employee")}
+            aria-expanded={isDropdownOpen}
+            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#64748B] hover:text-foreground"
           >
-            <i className={`${isDropdownOpen ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} text-xs`} />
+            <ChevronDown className={`size-4 ${isDropdownOpen ? "rotate-180" : ""}`} aria-hidden />
           </button>
         </div>
       )}
 
       {isDropdownOpen && !selectedEmployee && (
-        <div className="absolute left-0 top-full mt-1.5 w-[380px] max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-border py-2 z-50 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-1.5 w-full bg-white dark:bg-popover rounded-[8px] shadow-lg border border-border py-2 z-50 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           <div className="px-3.5 py-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border mb-1 flex items-center justify-between">
             <span>{$ui("Branch Employees")}</span>
             <span className="text-[10px] text-primary dark:text-sky-300 font-semibold">{filteredEmployees.length}{" "}{$ui("Found")}</span>
           </div>
           {filteredEmployees.length === 0 ? (
             <div className="px-4 py-6 text-center text-xs text-muted-foreground">
-              <i className="ri-user-unfollow-line text-2xl text-gray-300 dark:text-foreground mb-1 block" />
+              <UserX className="mx-auto mb-1 size-6 text-muted-foreground" aria-hidden />
               {accountType === "phone"
                 ? $ui("No branch employees with a valid phone number")
                 : $ui("No branch employees with a valid email")}
@@ -156,17 +160,17 @@ export const EmployeeAutofillSelect = memo(function EmployeeAutofillSelect({
                   <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                     {accountType === "phone" && emp.phone ? (
                       <span className="text-foreground font-semibold inline-flex items-center gap-1 bg-blue-50/80 dark:bg-sky-950/60 border border-blue-100/80 dark:border-sky-800/60 px-2 py-0.5 rounded-md text-[11px]">
-                        <i className="ri-phone-fill text-primary dark:text-sky-300 text-[10px]" />
+                        <Phone className="size-3 text-primary" aria-hidden />
                         {emp.phone}
                       </span>
                     ) : emp.email ? (
                       <span className="text-foreground inline-flex items-center gap-1">
-                        <i className="ri-mail-line text-muted-foreground text-[10px]" />
+                        <Mail className="size-3 text-muted-foreground" aria-hidden />
                         {emp.email}
                       </span>
                     ) : emp.phone ? (
                       <span className="text-foreground font-medium inline-flex items-center gap-1">
-                        <i className="ri-phone-line text-[10px] text-muted-foreground" />
+                        <Phone className="size-3 text-muted-foreground" aria-hidden />
                         {emp.phone}
                       </span>
                     ) : (

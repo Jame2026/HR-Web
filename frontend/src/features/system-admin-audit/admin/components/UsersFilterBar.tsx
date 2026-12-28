@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect, useMemo } from "react";
+import { Building2, ChevronDown, ListFilter, RotateCcw, Search, X } from "lucide-react";
 
 interface BranchOption {
   id: string;
@@ -17,6 +18,8 @@ interface UsersFilterBarProps {
   branches: BranchOption[];
   branchCounts: Record<string, number>;
   scopedTotal: number;
+  /** Buttons placed at the end of the search row. */
+  actions?: React.ReactNode;
 }
 
 // ── Flyout checkbox panel (mirrors EmployeesFilterFlyoutPanel) ───────────────
@@ -54,7 +57,7 @@ function UsersFilterFlyoutPanel({ items, selectedValues, onApply, onReset }: Fly
   };
 
   return (
-    <div className="w-56 py-2 px-2.5 flex flex-col bg-white border-r border-border">
+    <div className="flex w-56 flex-col bg-popover px-2.5 py-2">
       <div className="max-h-64 overflow-y-auto space-y-1 pr-1 text-xs text-foreground">
         <label className="flex items-center gap-2 px-1.5 py-1 hover:bg-accent rounded cursor-pointer select-none">
           <input
@@ -91,9 +94,9 @@ function UsersFilterFlyoutPanel({ items, selectedValues, onApply, onReset }: Fly
         <button
           type="button"
           onClick={() => onApply(allSelected ? [] : Array.from(pending))}
-          className="flex-1 px-3 py-1.5 bg-primary hover:bg-[#1E3066] text-primary-foreground text-xs font-semibold rounded flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          className="flex-1 px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <i className="ri-filter-3-fill text-xs" />
+          <ListFilter className="size-3.5" aria-hidden />
           <span>{$ui("Apply")}</span>
         </button>
         <button
@@ -101,7 +104,7 @@ function UsersFilterFlyoutPanel({ items, selectedValues, onApply, onReset }: Fly
           onClick={() => { setPending(new Set()); onReset(); }}
           className="px-3 py-1.5 bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-foreground text-xs font-medium rounded flex items-center justify-center gap-1 transition-colors cursor-pointer"
         >
-          <i className="ri-refresh-line text-xs" />
+          <RotateCcw className="size-3.5" aria-hidden />
           <span>{$ui("Reset")}</span>
         </button>
       </div>
@@ -117,6 +120,7 @@ export const UsersFilterBar = memo(function UsersFilterBar({
   setFilterBranch,
   isSuperAdmin,
   branches,
+  actions,
 }: UsersFilterBarProps) {
   const $ui = useAppUiText();
   const [flyoutOpen, setFlyoutOpen] = useState(false);
@@ -166,65 +170,62 @@ export const UsersFilterBar = memo(function UsersFilterBar({
       const found = flyoutItems.find((x) => x.id === selectedIds[0]);
       return found ? found.label : selectedIds[0];
     }
-    return `${selectedIds.length} selected`;
-  }, [hasActiveFilter, selectedIds, flyoutItems]);
+    return $ui("{{value0}} selected", { value0: selectedIds.length });
+  }, [hasActiveFilter, selectedIds, flyoutItems, $ui]);
 
   return (
-    <div className="bg-white border border-border rounded-2xl p-3.5 shadow-2xs">
-      {/* Search + Filter flyout button */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        {/* Search */}
-        <div className="relative flex-1 w-full">
-          <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm" />
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative w-full flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={$ui("Search user by name, email, role, or branch...")}
-            className="w-full pl-9 pr-8 py-2 border border-border rounded-xl text-xs bg-white text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 dark:focus:ring-sky-500/20 focus:border-primary dark:focus:border-sky-500 transition-all"
+            className="h-10 w-full rounded-[8px] border border-slate-300 bg-background pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-border"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 p-0.5"
+              aria-label={$ui("Clear search")}
+              className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
             >
-              <i className="ri-close-line text-sm" />
+              <X className="size-3.5" aria-hidden />
             </button>
           )}
         </div>
 
         {/* Flyout filter button (Super Admin only) */}
         {isSuperAdmin && branches.length > 0 && (
-          <div className="relative flex-shrink-0" ref={flyoutRef}>
-            <button
-              type="button"
-              onClick={() => setFlyoutOpen((o) => !o)}
-              className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-                flyoutOpen || hasActiveFilter
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-primary/40 text-primary dark:text-sky-400 bg-white hover:bg-primary/5 dark:hover:bg-slate-700"
-              }`}
-            >
-              <i className="ri-building-line text-xs" />
-              <span>{hasActiveFilter ? (activePillLabel ?? $ui("Filter")) : $ui("Filter by BU / Site")}</span>
-              {hasActiveFilter ? (
+          <div className="relative shrink-0" ref={flyoutRef}>
+            <div className={`flex h-10 items-center rounded-lg border bg-background ${flyoutOpen || hasActiveFilter ? "border-primary text-primary" : "border-border text-foreground"}`}>
+              <button
+                type="button"
+                onClick={() => setFlyoutOpen((o) => !o)}
+                aria-expanded={flyoutOpen}
+                className="flex h-full min-w-0 flex-1 items-center gap-2 px-4 text-sm font-medium"
+              >
+                <Building2 className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">{hasActiveFilter ? activePillLabel : $ui("Filter by BU / Site")}</span>
+                {!hasActiveFilter && <ChevronDown className="ml-auto size-4 shrink-0" aria-hidden />}
+              </button>
+              {hasActiveFilter && (
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); setFilterBranch("all"); }}
-                  className="ml-0.5 opacity-80 hover:opacity-100"
+                  onClick={() => setFilterBranch("all")}
+                  aria-label={$ui("Clear filter")}
+                  className="flex h-full items-center pr-3"
                 >
-                  <i className="ri-close-line text-xs" />
+                  <X className="size-4" aria-hidden />
                 </button>
-              ) : (
-                <i className="ri-arrow-down-s-line text-xs opacity-90" />
               )}
-            </button>
+            </div>
 
             {flyoutOpen && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 top-10 bg-white border border-border rounded shadow-xl z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+                className="absolute left-0 top-11 z-50 overflow-hidden rounded-lg border border-border bg-popover text-xs sm:left-auto sm:right-0"
               >
                 <UsersFilterFlyoutPanel
                   items={flyoutItems}
@@ -242,7 +243,7 @@ export const UsersFilterBar = memo(function UsersFilterBar({
             )}
           </div>
         )}
-      </div>
+        {actions}
     </div>
   );
 });

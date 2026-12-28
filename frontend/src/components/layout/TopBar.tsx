@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useSidebar } from "./sidebar/useSidebar";
 import { useBranchScope } from "@/context/BranchContext";
-import { AppIcon } from "@/shared/components/ui/app-icon";
+import { BuildingOfficeIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
 import { useTopBar } from "./topbar/useTopBar";
@@ -10,6 +10,10 @@ import GlobalSearch from "./topbar/GlobalSearch";
 import NotificationDropdown from "./topbar/NotificationDropdown";
 import LanguageSwitcher from "./topbar/LanguageSwitcher";
 import ProfileDropdown from "./topbar/ProfileDropdown";
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem,
+} from "@/shared/components/ui/dropdown-menu";
 
 function BranchSelector() {
   const $ui = useUiText();
@@ -17,15 +21,37 @@ function BranchSelector() {
   const allBranches = isSuperAdmin || isHrDivision;
   const options = visibleBranches.filter(branch => allBranches || branch.id === userBranchId);
   const listed = (allBranches && selectedBranchId === "all") || options.some(branch => branch.id === selectedBranchId);
+  const choices = [
+    ...(allBranches ? [{ id: "all", name: $ui("All Departments") }] : []),
+    ...options,
+  ];
+  const selectedName = listed ? choices.find(choice => choice.id === selectedBranchId)?.name : $ui("Select department");
+  // "All" keeps the top bar to the icon alone; a specific choice shows its name beside it.
+  const shownName = listed && selectedBranchId !== "all" ? selectedName : undefined;
   return (
-    <label className="hr-branch">
-      <AppIcon className="ri-building-line" />
-      <select aria-label="Company and branch" value={selectedBranchId} onChange={event => setSelectedBranchId(event.target.value)}>
-        {!listed && <option value={selectedBranchId} disabled>Select branch</option>}
-        {allBranches && <option value="all">{$ui("All Branches")}</option>}
-        {options.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-      </select>
-    </label>
+    <div className="hr-branch">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 hover:text-primary focus-visible:outline-2" aria-label={`${$ui("Department")}: ${selectedName}`} title={selectedName}>
+            <BuildingOfficeIcon className="size-6 shrink-0" aria-hidden="true" />
+            {shownName && <span className="max-w-40 truncate text-sm font-semibold">{shownName}</span>}
+          </button>
+        </DropdownMenuTrigger>
+        {/* Above full-screen form panels (z-[60]), like the language menu. */}
+        <DropdownMenuContent align="end" sideOffset={8} className="z-[70] w-72 rounded-xl p-1.5">
+          <DropdownMenuLabel>{$ui("Department")}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup value={selectedBranchId} onValueChange={setSelectedBranchId} className="max-h-80 overflow-y-auto">
+            {choices.map(choice => (
+              <DropdownMenuRadioItem key={choice.id} value={choice.id} className="gap-2.5 rounded-lg py-2">
+                <BuildingOfficeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0 truncate">{choice.name}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
@@ -124,7 +150,7 @@ export default function TopBar() {
 
             <BranchSelector />
             {/* Below md the switcher moves into the profile menu. */}
-            <div className="hidden md:block"><LanguageSwitcher flagOnly /></div>
+            <div className="hidden md:block"><LanguageSwitcher /></div>
             <NotificationDropdown
               open={notifOpen}
               onOpenChange={setNotifOpen}
@@ -133,7 +159,6 @@ export default function TopBar() {
               onOpen={openNotification}
             />
 
-            {can("settings") && <Link to="/settings" aria-label={$ui("Settings")} className="hr-settings"><AppIcon className="ri-settings-3-line" /></Link>}
             <ProfileDropdown
               open={profileOpen}
               onOpenChange={setProfileOpen}

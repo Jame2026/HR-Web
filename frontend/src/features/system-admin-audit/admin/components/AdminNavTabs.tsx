@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { Lock, Shield, Users } from "lucide-react";
 import type { AdminTab } from "../types";
 
 interface AdminNavTabsProps {
@@ -15,43 +16,35 @@ export const AdminNavTabs = memo(function AdminNavTabs({
 }: AdminNavTabsProps) {
   const $ui = useAppUiText();
   const tabs = [
-    { id: "roles", label: "Roles & Permissions", icon: "ri-shield-user-line" },
-    { id: "users", label: "User Management", icon: "ri-team-line" },
-    {
-      id: "password-resets",
-      label: "Password Resets",
-      icon: "ri-lock-password-line",
-      count: pendingResetCount,
-    },
-  ];
+    { id: "roles", label: "Roles & Permissions", icon: Shield, count: 0 },
+    { id: "users", label: "User Management", icon: Users, count: 0 },
+    { id: "password-resets", label: "Password Resets", icon: Lock, count: pendingResetCount },
+  ] as const;
 
   return (
-    <div className="flex items-center gap-1 bg-white border border-border rounded-xl p-1 mb-6 w-fit max-w-full overflow-x-auto shadow-2xs">
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => setActiveTab(t.id as AdminTab)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === t.id
-              ? "bg-gray-900 dark:bg-slate-800 text-white shadow-xs font-semibold"
-              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent"
-          }`}
-        >
-          <i className={t.icon} />
-          {$ui(t.label)}
-          {"count" in t && (t.count ?? 0) > 0 && (
-            <span
-              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                activeTab === t.id
-                  ? "bg-white text-foreground"
-                  : "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300"
-              }`}
-            >
-              {t.count}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className="mb-5 flex max-w-full gap-2 overflow-x-auto border-b border-border">
+      {tabs.map(({ id, label, icon: Icon, count }) => {
+        const active = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setActiveTab(id)}
+            aria-current={active ? "page" : undefined}
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm transition-colors ${
+              active
+                ? "border-primary font-medium text-primary"
+                : "border-transparent font-normal text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Icon className="size-4" strokeWidth={1.5} aria-hidden />
+            {$ui(label)}
+            {count > 0 && (
+              <span className="d-badge d-badge-sm d-badge-outline d-badge-error rounded-full font-medium">{count}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 });

@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { MapPin, UserRoundCog } from "lucide-react";
 
 interface AdminHeaderProps {
   isSuperAdmin: boolean;
@@ -12,29 +13,27 @@ export const AdminHeader = memo(function AdminHeader({
 }: AdminHeaderProps) {
   const $ui = useAppUiText();
   return (
-    <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-xs">
-          <i className="ri-admin-line text-white text-lg" />
+    <div className="mb-4 flex items-center gap-4">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <UserRoundCog className="size-6" strokeWidth={1.5} aria-hidden />
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-medium text-foreground">
+            {isSuperAdmin ? $ui("Super Admin Portal") : $ui("Branch Admin Portal")}
+          </h1>
+          {!isSuperAdmin && userBranchName && (
+            <span className="d-badge d-badge-outline h-auto min-h-5 gap-1 rounded-full border-primary text-xs font-medium text-primary">
+              <MapPin className="size-3" aria-hidden />
+              {userBranchName}
+            </span>
+          )}
         </div>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold text-foreground">
-              {isSuperAdmin ? $ui("Super Admin Portal") : $ui("Branch Admin Portal")}
-            </h1>
-            {!isSuperAdmin && userBranchName && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 dark:bg-sky-950/60 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-800/50 flex items-center gap-1">
-                <i className="ri-map-pin-2-fill text-xs" />
-                {userBranchName}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {isSuperAdmin
-              ? $ui("Manage organizational roles, system permissions, and user accounts across all branches")
-              : $ui("Manage and invite staff accounts, assign roles, and review password resets for {{value0}}", { value0: (userBranchName || "your branch") })}
-          </p>
-        </div>
+        <p className="text-[13px] text-muted-foreground">
+          {isSuperAdmin
+            ? $ui("Manage roles, permissions and user accounts across all branches.")
+            : $ui("Manage and invite staff accounts, assign roles, and review password resets for {{value0}}", { value0: (userBranchName || "your branch") })}
+        </p>
       </div>
     </div>
   );

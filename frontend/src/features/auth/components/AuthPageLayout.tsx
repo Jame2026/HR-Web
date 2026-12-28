@@ -47,7 +47,7 @@ export function AuthPageLayout({ title, subtitle, children, titleId = "auth-titl
 
       <div className="relative z-20 ml-auto flex shrink-0 items-center gap-2">
         <ThemeToggle />
-        <LanguageSwitcher flagOnly />
+        <LanguageSwitcher />
       </div>
 
       <div ref={viewportRef} className="relative z-10 flex min-h-0 flex-1 items-center justify-center">

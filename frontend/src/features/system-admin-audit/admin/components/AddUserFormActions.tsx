@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { LoaderCircle, MailPlus, Send, UserPlus } from "lucide-react";
 import type { NewUserState } from "../types";
 
 interface AddUserFormActionsProps {
@@ -10,6 +11,17 @@ interface AddUserFormActionsProps {
   onSaveUser: () => void;
 }
 
+function submitAction(accountType: "email" | "phone", sendInvite: boolean) {
+  if (accountType === "phone") {
+    return sendInvite
+      ? { label: "Send Telegram setup link", icon: Send }
+      : { label: "Create phone account", icon: UserPlus };
+  }
+  return sendInvite
+    ? { label: "Send invitation & save", icon: MailPlus }
+    : { label: "Create user", icon: UserPlus };
+}
+
 export function AddUserFormActions({
   savingUser,
   accountType,
@@ -17,37 +29,29 @@ export function AddUserFormActions({
   isSubmitDisabled,
   onClose,
   onSaveUser,
-}: AddUserFormActionsProps) {
+}: Readonly<AddUserFormActionsProps>) {
   const $ui = useAppUiText();
+  const { label, icon } = submitAction(accountType, Boolean(newUser.sendInvite));
+  const Icon = savingUser ? LoaderCircle : icon;
+
   return (
-    <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+    <div className="flex flex-col-reverse gap-2 border-t border-[#E2E8F0] pt-5 sm:flex-row sm:justify-end sm:gap-3 dark:border-border">
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 text-xs font-semibold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-colors"
-      >{$ui("Cancel")}</button>
+        className="h-11 cursor-pointer rounded-[8px] px-5 text-sm font-semibold text-[#0F172A] hover:bg-accent dark:text-foreground"
+      >
+        {$ui("Cancel")}
+      </button>
       <button
         type="button"
         onClick={onSaveUser}
         disabled={isSubmitDisabled}
-        className="flex items-center gap-1.5 px-4 py-2 bg-primary dark:bg-blue-600 text-primary-foreground rounded-lg text-xs font-bold hover:bg-[#1F336A] dark:hover:bg-blue-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-xs transition-colors"
+        aria-busy={savingUser}
+        className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {savingUser ? (
-          <>
-            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            <span>{$ui("Saving...")}</span>
-          </>
-        ) : accountType === "phone" ? (
-          newUser.sendInvite ? (
-            <span>{$ui("Send Telegram Setup Link")}</span>
-          ) : (
-            <span>{$ui("Create Phone Account")}</span>
-          )
-        ) : newUser.sendInvite ? (
-          <span>{$ui("Send Invitation & Save")}</span>
-        ) : (
-          <span>{$ui("Create User")}</span>
-        )}
+        <Icon className={`size-4 ${savingUser ? "animate-spin" : ""}`} aria-hidden />
+        {savingUser ? $ui("Saving...") : $ui(label)}
       </button>
     </div>
   );

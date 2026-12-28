@@ -43,9 +43,7 @@ export function desktopSections(access: Access): MenuSection[] {
     { label: "Core HR", icon: UserGroupIcon, items: [
       ...link("Dashboard", "/core-hr/dashboard"),
       ...link("Employee List", "/employees"),
-      ...link("Directory", "/employees?view=grid"),
       ...link("Org Chart", "/org-chart"),
-      ...link("Bulk Import", "/employees?action=import", "employees", access.manageEmployees),
       ...link("Reports", "/reports?module=headcount"),
       ...link("Add Employee", "/employees?action=add", "employees", access.manageEmployees),
       { label: "Employee Profile", path: "/profile" },

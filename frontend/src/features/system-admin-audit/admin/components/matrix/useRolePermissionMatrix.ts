@@ -1,19 +1,17 @@
 import { useState, useMemo, useCallback } from "react";
 import type { AppRole, UserAssignment } from "../../types";
-import { ALL_MODULES, MODULE_GROUPS, getModulePermissionActions } from "../../modulesConfig";
+import { ALL_MODULES, getModulePermissionActions } from "../../modulesConfig";
 import { invalidatePermissionsCache } from "@/features/auth";
 import type { CategoryGroup } from "./types";
 import {
-  GRANT_SEPARATOR,
   actionGrantKey,
   buildCheckedGrants,
   countPermissionDiff,
-  moduleKeyOf,
   type ModuleCatalogEntry,
 } from "./permissionGrants";
 import { useReasonPolicyDraft } from "./useReasonPolicyDraft";
 import { saveMatrixChanges } from "./matrixSave";
-import { buildCategoryGroups, buildDisplayedColumns, filterModulesByGroup } from "./matrixColumns";
+import { buildCategoryGroups, buildDisplayedColumns } from "./matrixColumns";
 
 interface UseRolePermissionMatrixOptions {
   roles: AppRole[];
@@ -45,10 +43,7 @@ export function useRolePermissionMatrix({
   showToast,
   onRefresh,
 }: UseRolePermissionMatrixOptions) {
-  const [searchPermission, setSearchPermission] = useState("");
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>("all");
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const [activeMenuKey, setActiveMenuKey] = useState<string | number | null>(null);
 
   // Draft checkboxes. Only roles the admin actually touched are stored, so the
   // diff against the server snapshot stays cheap on large role lists.
@@ -59,8 +54,6 @@ export function useRolePermissionMatrix({
     useReasonPolicyDraft(roles, canManageRoles);
   const [isSaving, setIsSaving] = useState(false);
 
-  const totalSystemModules = ALL_MODULES.length;
-
   /** What the server currently has, recomputed whenever the role list reloads. */
   const savedGrants = useMemo(
     () => snapshotGrants(roles),
@@ -68,9 +61,14 @@ export function useRolePermissionMatrix({
     [roles],
   );
 
+  const savedGrantsFor = useCallback(
+    (role: AppRole): Set<string> => savedGrants.get(role.id) ?? new Set<string>(),
+    [savedGrants],
+  );
+
   const checkedGrantsFor = useCallback(
-    (role: AppRole): Set<string> => draftGrants.get(role.id) ?? savedGrants.get(role.id) ?? new Set<string>(),
-    [draftGrants, savedGrants],
+    (role: AppRole): Set<string> => draftGrants.get(role.id) ?? savedGrantsFor(role),
+    [draftGrants, savedGrantsFor],
   );
 
   const categoryGroups: CategoryGroup[] = useMemo(
@@ -83,33 +81,6 @@ export function useRolePermissionMatrix({
     [categoryGroups, selectedCategoryKey],
   );
 
-  const filteredModulesByGroup = useMemo(
-    () => filterModulesByGroup(searchPermission),
-    [searchPermission],
-  );
-
-  /** Modules still visible after the search, for the "2 of 40" count. */
-  const visibleModuleCount = useMemo(
-    () => Object.values(filteredModulesByGroup).reduce((total, list) => total + list.length, 0),
-    [filteredModulesByGroup],
-  );
-
-  const toggleGroupCollapse = (group: string) => {
-    setCollapsedGroups((prev) => ({
-      ...prev,
-      [group]: !prev[group],
-    }));
-  };
-
-  const expandAllGroups = () => setCollapsedGroups({});
-  const collapseAllGroups = () => {
-    const all: Record<string, boolean> = {};
-    MODULE_GROUPS.forEach((g) => {
-      all[g] = true;
-    });
-    setCollapsedGroups(all);
-  };
-
   /**
    * Toggles exactly one (role, module:action) pair. A role that already holds
    * the module outright is expanded into its individual grants first, so
@@ -120,65 +91,9 @@ export function useRolePermissionMatrix({
       if (!canManageRoles) return;
 
       const permissionKey = actionGrantKey(moduleKey, action);
-      const current = checkedGrantsFor(role);
-      const next = new Set(current);
+      const next = new Set(checkedGrantsFor(role));
       if (next.has(permissionKey)) next.delete(permissionKey);
       else next.add(permissionKey);
-
-      setDraftGrants((prev) => {
-        const map = new Map(prev);
-        map.set(role.id, next);
-        return map;
-      });
-    },
-    [canManageRoles, checkedGrantsFor],
-  );
-
-  /** Row-level control: every column of one module for one role. */
-  const handleToggleModule = useCallback(
-    (role: AppRole, moduleKey: string) => {
-      if (!canManageRoles) return;
-
-      const mod = ALL_MODULES.find((m) => m.key === moduleKey);
-      if (!mod) return;
-      const actions = getModuleActions(mod.key);
-      const current = checkedGrantsFor(role);
-      const allOn = actions.every((action) => current.has(actionGrantKey(mod.key, action)));
-      const next = new Set(current);
-      for (const action of actions) {
-        const key = actionGrantKey(mod.key, action);
-        if (allOn) next.delete(key);
-        else next.add(key);
-      }
-
-      setDraftGrants((prev) => {
-        const map = new Map(prev);
-        map.set(role.id, next);
-        return map;
-      });
-    },
-    [canManageRoles, checkedGrantsFor],
-  );
-
-  /** Bulk control: every column of every module in one group, for one role. */
-  const handleToggleGroup = useCallback(
-    (role: AppRole, groupName: string) => {
-      if (!canManageRoles) return;
-
-      const groupModules = ALL_MODULES.filter((m) => m.group === groupName);
-      const current = checkedGrantsFor(role);
-      const allOn = groupModules.every((m) =>
-        getModuleActions(m.key).every((action) => current.has(actionGrantKey(m.key, action))),
-      );
-
-      const next = new Set(current);
-      for (const mod of groupModules) {
-        for (const action of getModuleActions(mod.key)) {
-          const key = actionGrantKey(mod.key, action);
-          if (allOn) next.delete(key);
-          else next.add(key);
-        }
-      }
 
       setDraftGrants((prev) => {
         const map = new Map(prev);
@@ -240,40 +155,17 @@ export function useRolePermissionMatrix({
   };
 
   return {
-    searchPermission,
-    setSearchPermission,
     selectedCategoryKey,
     setSelectedCategoryKey,
-    collapsedGroups,
-    activeMenuKey,
-    setActiveMenuKey,
     isSaving,
-    totalSystemModules,
-    visibleModuleCount,
     checkedGrantsFor,
+    savedGrantsFor,
     reasonPolicyFor,
     handleToggleReason,
-    changedReasonRoles,
-    savedGrantsFor: (role: AppRole) => savedGrants.get(role.id) ?? new Set<string>(),
-    categoryGroups,
     displayedColumns,
-    filteredModulesByGroup,
-    toggleGroupCollapse,
-    expandAllGroups,
-    collapseAllGroups,
     handleTogglePermission,
-    handleToggleModule,
-    handleToggleGroup,
     dirtyCount,
     handleSaveChanges,
     handleDiscardChanges,
   };
 }
-
-/** Action columns for a module key. */
-function getModuleActions(moduleKey: string): string[] {
-  return MODULE_CATALOG.find((m) => m.key === moduleKey)?.actions ?? [];
-}
-
-/** Re-exported so callers can inspect a role without the hook. */
-export { moduleKeyOf, GRANT_SEPARATOR };

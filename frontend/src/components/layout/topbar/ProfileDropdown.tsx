@@ -150,7 +150,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
                         : "border-border text-foreground hover:bg-accent"
                     }`}
                   >
-                    <LanguageFlagIcon code={code} className="h-3 w-[1.125rem]" />
+                    <LanguageFlagIcon code={code} className="size-4" />
                     {code === "km" ? <span lang="km" className="font-khmer">ខ្មែរ</span> : <span lang="en">English</span>}
                   </button>
                 ))}

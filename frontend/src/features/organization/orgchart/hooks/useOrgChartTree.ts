@@ -4,6 +4,22 @@ import type { Employee, TreeNode } from "../types";
 import { buildTree, subtreeMatchesFilters } from "../orgChartUtils";
 import { toast } from "@/components/Toast";
 
+const DEFAULT_DEPTH = 3;
+
+/** IDs to expand so that `levels` rows are visible; 0 expands everything. */
+function expandedForDepth(employees: Employee[], levels: number): Set<string> {
+  const ids = new Set<string>();
+  const visit = (nodes: TreeNode[]) => {
+    for (const node of nodes) {
+      if (levels > 0 && node.depth >= levels - 1) continue;
+      if (node.children.length > 0) ids.add(node.id);
+      visit(node.children);
+    }
+  };
+  visit(buildTree(employees));
+  return ids;
+}
+
 export function useOrgChartTree(
   employees: Employee[],
   deptFilter: string,
@@ -11,6 +27,7 @@ export function useOrgChartTree(
 ) {
   const [tree, setTree] = useState<TreeNode[]>([]);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [depth, setDepth] = useState(DEFAULT_DEPTH);
 
   // Check whether any employee in the current branch has subordinates
   const hasExpandableNodes = useMemo(() => {
@@ -18,16 +35,10 @@ export function useOrgChartTree(
     return employees.some((e) => e.reports_to && ids.has(e.reports_to));
   }, [employees]);
 
-  // Initial setup: on load or branch change, start with roots expanded
+  // On load, branch change or a new depth choice, show that many levels.
   useEffect(() => {
-    if (employees.length > 0) {
-      const empIds = new Set(employees.map((e) => e.id));
-      const topLevel = employees.filter((e) => !e.reports_to || !empIds.has(e.reports_to));
-      setExpandedIds(new Set(topLevel.map((e) => e.id)));
-    } else {
-      setExpandedIds(new Set());
-    }
-  }, [employees]);
+    setExpandedIds(expandedForDepth(employees, depth));
+  }, [employees, depth]);
 
   useEffect(() => {
     const t = buildTree(employees);
@@ -101,5 +112,7 @@ export function useOrgChartTree(
     expandAll,
     collapseAll,
     hasExpandableNodes,
+    depth,
+    setDepth,
   };
 }

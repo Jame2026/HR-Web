@@ -1,5 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { CircleAlert, Plus } from "lucide-react";
 import type { AppRole, DirectoryEmployee, NewUserState, UserAssignment } from "../types";
 import { AddUserForm } from "./AddUserForm";
 import { UsersFilterBar } from "./UsersFilterBar";
@@ -33,7 +34,6 @@ interface UsersTabProps {
   setSelectedEmployeeEmail: (email: string) => void;
   savingUser: boolean;
   isSuperAdmin?: boolean;
-  onAddCurrentUser: () => void;
   onSaveNewUser: () => void;
   onResendInvite: (user: UserAssignment) => void;
   onUpdateUserRole: (user: UserAssignment, roleId: number | null) => void;
@@ -60,7 +60,6 @@ export const UsersTab = memo(function UsersTab({
   setSelectedEmployeeEmail,
   savingUser,
   isSuperAdmin = true,
-  onAddCurrentUser,
   onSaveNewUser,
   onResendInvite,
   onUpdateUserRole,
@@ -82,27 +81,12 @@ export const UsersTab = memo(function UsersTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-foreground">
-            {displayedUsers.length} {displayedUsers.length === 1 ? $ui("User") : $ui("Users")}{$ui("Listed")}{isSuperAdmin && filterBranch !== "all" && (
-              <span className="text-xs font-normal text-muted-foreground ml-1.5">{$ui("(filtered from")}{scopedTotal}{$ui("total)")}</span>
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onAddCurrentUser}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-muted text-foreground rounded-xl text-xs font-semibold hover:bg-accent transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <i className="ri-user-add-line" />{$ui("Add Me")}</button>
-          <button
-            type="button"
-            onClick={() => setShowAddUser(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
-          >
-            <i className="ri-add-line" />{$ui("Add User")}</button>
-        </div>
+        <h2 className="text-lg font-bold text-foreground">
+          {displayedUsers.length} {displayedUsers.length === 1 ? $ui("User") : $ui("Users")}
+          {isSuperAdmin && filterBranch !== "all" && (
+            <span className="ml-2 text-xs font-normal text-muted-foreground">{$ui("(filtered from")} {scopedTotal} {$ui("total)")}</span>
+          )}
+        </h2>
       </div>
 
       <UsersFilterBar
@@ -114,11 +98,20 @@ export const UsersTab = memo(function UsersTab({
         branches={branches}
         branchCounts={branchCounts}
         scopedTotal={scopedTotal}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowAddUser(true)}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="size-4 shrink-0" aria-hidden />{$ui("Add user")}
+          </button>
+        }
       />
 
       {userLoadError && (
-        <div className="bg-red-50 dark:bg-rose-950/40 border border-red-100 dark:border-rose-900/50 rounded-xl p-4 flex gap-3 text-red-700 dark:text-rose-300">
-          <i className="ri-error-warning-line text-lg shrink-0 mt-0.5" />
+        <div className="bg-red-50 dark:bg-rose-950/40 border border-red-100 dark:border-rose-900/50 rounded-lg p-4 flex gap-3 text-red-700 dark:text-rose-300">
+          <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div>
             <p className="text-sm font-semibold">{$ui("Could not fetch user accounts")}</p>
             <p className="text-xs mt-1 text-red-600 dark:text-rose-400">{userLoadError}</p>
@@ -153,14 +146,6 @@ export const UsersTab = memo(function UsersTab({
         onResendInvite={onResendInvite}
         onRemoveUser={onRemoveUser}
       />
-
-      <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/50 rounded-xl p-4 flex gap-3 shadow-2xs">
-        <i className="ri-information-line text-amber-500 dark:text-amber-400 text-lg shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">{$ui("Branch & Role Management")}</p>
-          <p className="text-xs text-amber-750 dark:text-amber-300/80 mt-1 leading-relaxed">{$ui("Super Admins can view and manage users across all branches or filter by a specific branch. Users are matched by their email and automatically inherit their assigned branch from the Employee Directory.")}</p>
-        </div>
-      </div>
     </div>
   );
 });

@@ -2,7 +2,7 @@ type LanguageCode = "en" | "km";
 
 function UnitedKingdomFlag() {
   return (
-    <svg viewBox="0 0 60 40" className="h-full w-full">
+    <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
       <rect width="60" height="40" fill="#01247B" />
       <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" strokeWidth="8" />
       <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" strokeWidth="3" />
@@ -14,7 +14,7 @@ function UnitedKingdomFlag() {
 
 function CambodiaFlag() {
   return (
-    <svg viewBox="0 0 60 40" className="h-full w-full">
+    <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
       <rect width="60" height="40" fill="#032EA1" />
       <rect y="10" width="60" height="20" fill="#E00025" />
       <g fill="#FFFFFF">
@@ -30,11 +30,11 @@ function CambodiaFlag() {
   );
 }
 
-export default function LanguageFlagIcon({ code, className }: { code: LanguageCode; className?: string }) {
+export default function LanguageFlagIcon({ code, className = "size-5" }: { code: LanguageCode; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex h-4 w-6 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-border/60 ${className ?? ""}`}
+      className={`inline-flex shrink-0 overflow-hidden rounded-full ring-1 ring-border/60 ${className}`}
     >
       {code === "km" ? <CambodiaFlag /> : <UnitedKingdomFlag />}
     </span>

@@ -1,8 +1,21 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { Ellipsis, KeyRound, LoaderCircle, MailCheck, MailPlus, Send, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import type { UserAssignment } from "../types";
 
 interface UserRowActionsProps {
   user: UserAssignment;
+  name: string;
+  /** Full, unmasked phone number or email address. */
+  contact: string;
+  canModify: boolean;
   isUnconfirmed: boolean;
   isPhoneUser: boolean;
   invitingUserId: number | null;
@@ -13,6 +26,9 @@ interface UserRowActionsProps {
 
 export function UserRowActions({
   user,
+  name,
+  contact,
+  canModify,
   isUnconfirmed,
   isPhoneUser,
   invitingUserId,
@@ -21,48 +37,50 @@ export function UserRowActions({
   onRemoveUser,
 }: UserRowActionsProps) {
   const $ui = useAppUiText();
+  const inviting = invitingUserId === user.id;
+  const InviteIcon = inviting ? LoaderCircle : isPhoneUser ? Send : isUnconfirmed ? MailPlus : MailCheck;
+
   return (
-    <>
-      {isPhoneUser ? (
-        <>
-          <button
-            type="button"
-            onClick={() => onResendInvite(user)}
-            disabled={invitingUserId === user.id}
-            title={$ui("Telegram invite & setup link")}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#229ED9] dark:text-sky-400 transition-colors cursor-pointer shrink-0 shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <i className={`ri-${invitingUserId === user.id ? "loader-4-line animate-spin" : "telegram-fill"} text-base`} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenPhoneModal(user)}
-            title={$ui("Reset or set phone account password manually")}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-primary dark:text-indigo-300 transition-colors cursor-pointer shrink-0 shadow-2xs"
-          >
-            <i className="ri-key-2-line text-base" />
-          </button>
-        </>
-      ) : (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <button
           type="button"
-          onClick={() => onResendInvite(user)}
-          disabled={invitingUserId === user.id}
-          title={isUnconfirmed ? $ui("Resend invitation email link") : $ui("User already confirmed their account")}
-          className="w-8 h-8 flex items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 shadow-2xs"
+          aria-label={$ui("Open actions for {{value0}}", { value0: name })}
+          className="d-btn d-btn-ghost d-btn-square d-btn-sm"
         >
-          <i className={`ri-${invitingUserId === user.id ? "loader-4-line animate-spin" : isUnconfirmed ? "mail-send-line" : "mail-check-line"} text-base`} />
+          {inviting ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
         </button>
-      )}
-
-      <button
-        type="button"
-        onClick={() => onRemoveUser(user)}
-        title={$ui("Remove user assignment")}
-        className="w-8 h-8 flex items-center justify-center rounded-xl bg-red-50 dark:bg-rose-950/60 hover:bg-red-100 dark:hover:bg-rose-900/60 text-red-500 dark:text-rose-400 cursor-pointer shrink-0 transition-colors shadow-2xs"
-      >
-        <i className="ri-delete-bin-line text-base" />
-      </button>
-    </>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-w-[18rem]">
+        <DropdownMenuLabel className="select-text break-all">{contact}</DropdownMenuLabel>
+        {canModify && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={inviting} onSelect={() => onResendInvite(user)}>
+              <InviteIcon className={inviting ? "animate-spin" : undefined} aria-hidden />
+              {isPhoneUser
+                ? $ui("Telegram invite & setup link")
+                : isUnconfirmed
+                  ? $ui("Resend invitation email link")
+                  : $ui("User already confirmed their account")}
+            </DropdownMenuItem>
+            {isPhoneUser && (
+              <DropdownMenuItem onSelect={() => onOpenPhoneModal(user)}>
+                <KeyRound aria-hidden />
+                {$ui("Reset or set phone account password manually")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => onRemoveUser(user)}
+              className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
+            >
+              <Trash2 aria-hidden />
+              {$ui("Remove user assignment")}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

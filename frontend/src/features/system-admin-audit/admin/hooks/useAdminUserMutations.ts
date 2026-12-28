@@ -44,11 +44,6 @@ export function useAdminUserMutations({
   const [invitingUserId, setInvitingUserId] = useState<number | null>(null);
   const [telegramInviteModal, setTelegramInviteModal] = useState<TelegramInviteModalState | null>(null);
 
-  const addCurrentUser = useCallback(async () => {
-    // Accounts are added through an invite; self-adding wrote role assignments directly and is no longer allowed.
-    showToast("Ask an administrator to invite your account", "err");
-  }, [showToast]);
-
   const saveNewUser = useCallback(async () => {
     const isPhoneAccount = newUser.accountType === "phone" || (!newUser.email && Boolean(newUser.phone));
 
@@ -197,7 +192,6 @@ export function useAdminUserMutations({
     setSelectedEmployeeEmail,
     savingUser,
     invitingUserId,
-    addCurrentUser,
     saveNewUser,
     resendInvite,
     updateUserRole,

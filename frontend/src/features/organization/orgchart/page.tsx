@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { OrgChartHeader } from "./components/OrgChartHeader";
 import { OrgChartFilterBar } from "./components/OrgChartFilterBar";
 import { OrgChartView } from "./components/tree/OrgChartView";
@@ -20,7 +20,9 @@ export default function OrgChart() {
     branches,
     loading,
     tree,
-    hasExpandableNodes,
+    depth,
+    setDepth,
+    loadEmployees,
     toggleNode,
     expandAll,
     collapseAll,
@@ -43,6 +45,8 @@ export default function OrgChart() {
     openEditManager,
   } = useOrgChart();
 
+  const [zoom, setZoom] = useState(100);
+
   const getDirectReports = useCallback(
     (id: string) => employees.filter((e) => e.reports_to === id),
     [employees]
@@ -63,13 +67,10 @@ export default function OrgChart() {
     return (
       <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
         <OrgChartHeader
-          employeeCount={0}
-          deptCount={0}
           viewMode={viewMode}
           setViewMode={setViewMode}
           onExpandAll={() => {}}
           onCollapseAll={() => {}}
-          hasExpandableNodes={false}
         />
         <PartnerBranchPrivacyShield
           moduleName="Organization Chart"
@@ -84,37 +85,37 @@ export default function OrgChart() {
     <div className="p-3 sm:p-4 lg:p-5 min-h-screen bg-[#F8F9FB] dark:bg-slate-950 font-sans transition-colors">
       {/* Header */}
       <OrgChartHeader
-        employeeCount={employees.length}
-        deptCount={departments.length}
         branchName={activeBranchName}
+        onRefresh={() => { void loadEmployees(); }}
         viewMode={viewMode}
         setViewMode={setViewMode}
         onExpandAll={expandAll}
         onCollapseAll={collapseAll}
-        hasExpandableNodes={hasExpandableNodes}
         employees={employees}
       />
 
-      {/* Search, Filter & Legend Bar */}
+      {/* Search, filter, depth and zoom */}
       <OrgChartFilterBar
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
         deptFilter={deptFilter}
         setDeptFilter={setDeptFilter}
         departments={departments}
-        viewMode={viewMode}
+        tree={viewMode === "tree" ? { depth, onDepthChange: setDepth, zoom, onZoomChange: setZoom } : undefined}
       />
 
       {/* View 1: Tree View */}
       {viewMode === "tree" && (
-        <div className="bg-white rounded-3xl border border-border p-6 sm:p-8 shadow-2xs transition-colors">
-          <OrgChartView
-            tree={tree}
-            searchTerm={searchTerm}
-            deptFilter={deptFilter}
-            onToggleNode={toggleNode}
-            onSelectEmployee={setSelectedEmployee}
-          />
+        <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+          <div style={{ zoom: zoom / 100 }}>
+            <OrgChartView
+              tree={tree}
+              searchTerm={searchTerm}
+              deptFilter={deptFilter}
+              onToggleNode={toggleNode}
+              onSelectEmployee={setSelectedEmployee}
+            />
+          </div>
         </div>
       )}
 

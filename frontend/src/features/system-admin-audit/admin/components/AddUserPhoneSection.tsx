@@ -1,5 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useState } from "react";
+import { Clock, Eye, EyeOff } from "lucide-react";
 import type { NewUserState } from "../types";
+import { FIELD, FIELD_ERROR, HELPER, LABEL } from "./addUserStyles";
 
 interface AddUserPhoneSectionProps {
   newUser: NewUserState;
@@ -15,43 +18,53 @@ export function AddUserPhoneSection({
   showPassword,
   setShowPassword,
   onGeneratePassword,
-}: AddUserPhoneSectionProps) {
+}: Readonly<AddUserPhoneSectionProps>) {
   const $ui = useAppUiText();
+  const [touched, setTouched] = useState(false);
+  const password = newUser.password || "";
+  const tooShort = touched && password.length < 6;
+
   if (newUser.sendInvite) {
     return (
-      <div className="p-3 bg-muted border border-border rounded-lg text-xs text-foreground">
-        <p>{$ui("A secure 24-hour setup link will be generated. You can share it directly to")}{" "}
-          <strong className="text-foreground">{newUser.phone || $ui("the employee")}</strong>{$ui("on Telegram so they can create their own password.")}</p>
+      <div className="flex items-center gap-3 rounded-[10px] bg-[#EFF6FF] p-3.5 text-sm text-[#334155] dark:bg-blue-950/50 dark:text-foreground">
+        <Clock className="size-5 shrink-0 text-primary" aria-hidden />
+        <p>{$ui("Share the link on Telegram. It expires in 24 hours.")}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2 pt-1 border-t border-border">
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-foreground">{$ui("Initial Password")}<span className="text-red-500">*</span>
-        </label>
-        <button
-          type="button"
-          onClick={onGeneratePassword}
-          className="text-[11px] font-medium text-primary dark:text-sky-400 hover:underline cursor-pointer"
-        >{$ui("Auto-Generate Password")}</button>
-      </div>
-      <div className="relative max-w-sm">
-        <input
-          type={showPassword ? "text" : "password"}
-          value={newUser.password || ""}
-          onChange={(e) => setNewUser((p) => ({ ...p, password: e.target.value }))}
-          placeholder={$ui("Minimum 6 characters")}
-          className="w-full pl-3 pr-8 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
-        >
-          <i className={showPassword ? "ri-eye-off-line text-xs" : "ri-eye-line text-xs"} />
-        </button>
+    <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <label htmlFor="add-user-password" className={LABEL}>
+            {$ui("Initial password")} <span className="text-red-500">*</span>
+          </label>
+          <button type="button" onClick={onGeneratePassword} className="cursor-pointer text-xs font-medium text-primary hover:underline">
+            {$ui("Auto-generate password")}
+          </button>
+        </div>
+        <div className="relative">
+          <input
+            id="add-user-password"
+            type={showPassword ? "text" : "password"}
+            value={password}
+            required
+            aria-invalid={tooShort}
+            onBlur={() => setTouched(true)}
+            onChange={(e) => setNewUser((p) => ({ ...p, password: e.target.value }))}
+            className={`${FIELD} pr-11 ${tooShort ? FIELD_ERROR : ""}`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? $ui("Hide password") : $ui("Show password")}
+            className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[6px] text-[#64748B] hover:bg-accent"
+          >
+            {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          </button>
+        </div>
+        <p className={tooShort ? "mt-1.5 text-xs text-red-600 dark:text-red-400" : HELPER}>{$ui("Minimum 6 characters")}</p>
       </div>
     </div>
   );

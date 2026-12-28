@@ -1,7 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { useState } from "react";
 import type { AppRole, DirectoryEmployee, NewUserState } from "../types";
 import { EmployeeAutofillSelect } from "./EmployeeAutofillSelect";
-import { formatRoleOptionLabel } from "../constants";
+import { RoleSelect } from "./RoleSelect";
+import { FIELD, FIELD_ERROR, HELPER, LABEL } from "./addUserStyles";
 
 interface AddUserInputFieldsProps {
   accountType: "email" | "phone";
@@ -29,11 +31,16 @@ export function AddUserInputFields({
   formGlobalRoles,
   onSelectEmployee,
   onClearSelection,
-}: AddUserInputFieldsProps) {
+}: Readonly<AddUserInputFieldsProps>) {
   const $ui = useAppUiText();
+  // The required message only appears after the field has been left empty.
+  const [contactTouched, setContactTouched] = useState(false);
+  const isEmail = accountType === "email";
+  const contact = (isEmail ? newUser.email : newUser.phone) || "";
+  const contactMissing = contactTouched && !contact.trim();
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-      {/* Autofill Employee */}
+    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
       <EmployeeAutofillSelect
         employees={filteredEmployees}
         selectedEmployeeEmail={selectedEmployeeEmail}
@@ -42,75 +49,62 @@ export function AddUserInputFields({
         onClearSelection={onClearSelection}
       />
 
-      {/* Email / Phone */}
       <div>
-        <label className="text-xs font-semibold text-foreground mb-1 block">
-          {accountType === "email" ? $ui("Email Address") : $ui("Phone Number")} <span className="text-red-500">*</span>
+        <label htmlFor="add-user-contact" className={`${LABEL} mb-2 block`}>
+          {isEmail ? $ui("Email address") : $ui("Phone number")} <span className="text-red-500">*</span>
         </label>
         <input
-          value={(accountType === "email" ? newUser.email : newUser.phone) || ""}
+          id="add-user-contact"
+          value={contact}
+          required
+          aria-invalid={contactMissing}
+          onBlur={() => setContactTouched(true)}
           onChange={(e) =>
-            setNewUser((p) =>
-              accountType === "email" ? { ...p, email: e.target.value } : { ...p, phone: e.target.value }
-            )
+            setNewUser((p) => (isEmail ? { ...p, email: e.target.value } : { ...p, phone: e.target.value }))
           }
-          placeholder={accountType === "email" ? "user@company.com" : "012 345 678"}
-          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
+          placeholder={isEmail ? "user@company.com" : "012 345 678"}
+          className={`${FIELD} ${contactMissing ? FIELD_ERROR : ""}`}
         />
+        {contactMissing && (
+          <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+            {isEmail ? $ui("Email address is required.") : $ui("Phone number is required.")}
+          </p>
+        )}
       </div>
 
-      {/* Display Name */}
       <div>
-        <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Display Name")}</label>
+        <label htmlFor="add-user-name" className={`${LABEL} mb-2 block`}>{$ui("Display name")}</label>
         <input
+          id="add-user-name"
           value={newUser.display_name || ""}
           onChange={(e) => setNewUser((p) => ({ ...p, display_name: e.target.value }))}
-          placeholder={$ui("Full Name")}
-          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary h-[36px]"
+          placeholder={$ui("Full name")}
+          className={FIELD}
         />
       </div>
 
-      {/* Role Selector */}
       <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-xs font-semibold text-foreground block">{$ui("Assign Role Position")}</label>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className={LABEL}>{$ui("Role")}</span>
           {selectedEmpObj?.branch_name && (
-            <span className="text-[10px] text-primary dark:text-sky-400 font-medium truncate max-w-[150px]">{$ui("Filtered:")}{selectedEmpObj.branch_name}
+            <span className="truncate text-xs font-medium text-primary">
+              {$ui("Filtered:")} {selectedEmpObj.branch_name}
             </span>
           )}
         </div>
-        <select
-          value={newUser.role_id || ""}
-          onChange={(e) => setNewUser((p) => ({ ...p, role_id: e.target.value }))}
-          className="w-full px-3 py-2 bg-white border border-border rounded-lg text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer h-[36px]"
-        >
-          <option value="">{$ui("No role (no access until assigned)")}</option>
-          {formBuRoles.length > 0 && (
-            <optgroup label={$ui("{{value0}} Roles", { value0: (selectedEmpObj?.branch_name || "Business Unit") })}>
-              {formBuRoles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {formatRoleOptionLabel(r)}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {formSiteRoles.length > 0 && (
-            <optgroup label={$ui("{{value0}} Roles", { value0: (selectedEmpObj?.site_name || "Site") })}>
-              {formSiteRoles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  ↳ {formatRoleOptionLabel(r)}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          <optgroup label={$ui("Global Roles")}>
-            {formGlobalRoles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {formatRoleOptionLabel(r)}
-              </option>
-            ))}
-          </optgroup>
-        </select>
+        <RoleSelect
+          value={newUser.role_id ? Number(newUser.role_id) : null}
+          ariaLabel={$ui("Role")}
+          noRoleLabel={$ui("No role")}
+          className="h-11 max-w-none border-[#E2E8F0] bg-white text-sm font-normal dark:border-border dark:bg-background"
+          onChange={(roleId) => setNewUser((p) => ({ ...p, role_id: roleId ? String(roleId) : "" }))}
+          groups={[
+            { label: $ui("{{value0}} Roles", { value0: (selectedEmpObj?.branch_name || "Business Unit") }), roles: formBuRoles },
+            { label: $ui("{{value0}} Roles", { value0: (selectedEmpObj?.site_name || "Site") }), roles: formSiteRoles },
+            { label: $ui("Global Roles"), roles: formGlobalRoles },
+          ]}
+        />
+        {!newUser.role_id && <p className={HELPER}>{$ui("No access until a role is assigned.")}</p>}
       </div>
     </div>
   );

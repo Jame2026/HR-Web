@@ -1,4 +1,5 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { KeyRound, Mail, Phone, Send } from "lucide-react";
 import type { NewUserState } from "../types";
 
 interface AddUserAccountTypeBarProps {
@@ -8,78 +9,71 @@ interface AddUserAccountTypeBarProps {
   onSwitchAccountType: (type: "email" | "phone") => void;
 }
 
+const ACCOUNT_TYPES = [
+  { type: "email", label: "Email account", icon: Mail },
+  { type: "phone", label: "Phone account", icon: Phone },
+] as const;
+
+const PHONE_MODES = [
+  { sendInvite: true, label: "Telegram invite", icon: Send },
+  { sendInvite: false, label: "Manual password", icon: KeyRound },
+] as const;
+
+const OPTION = "flex cursor-pointer select-none items-center gap-2 text-sm font-medium text-[#334155] dark:text-foreground";
+
 export function AddUserAccountTypeBar({
   accountType,
   newUser,
   setNewUser,
   onSwitchAccountType,
-}: AddUserAccountTypeBarProps) {
+}: Readonly<AddUserAccountTypeBarProps>) {
   const $ui = useAppUiText();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
-      {/* Segmented Account Type Tabs */}
-      <div className="flex items-center gap-1.5 p-0.5 bg-muted rounded-lg border border-border">
-        <button
-          type="button"
-          onClick={() => onSwitchAccountType("email")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-            accountType === "email"
-              ? "bg-white text-primary dark:text-sky-400 shadow-xs"
-              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
-          }`}
-        >
-          <i className="ri-mail-line text-xs" />
-          <span>{$ui("Email Account")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSwitchAccountType("phone")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-            accountType === "phone"
-              ? "bg-white text-primary dark:text-sky-400 shadow-xs"
-              : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
-          }`}
-        >
-          <i className="ri-phone-line text-xs" />
-          <span>{$ui("Phone Account")}</span>
-        </button>
+    <div className="grid grid-cols-1 items-center gap-x-6 gap-y-3 sm:grid-cols-2">
+      <div className="flex w-full gap-1 rounded-[10px] border border-[#E2E8F0] bg-slate-100 p-1 sm:w-fit dark:border-border dark:bg-muted">
+        {ACCOUNT_TYPES.map(({ type, label, icon: Icon }) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={accountType === type}
+            onClick={() => onSwitchAccountType(type)}
+            className={`flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-4 text-sm font-semibold transition-colors sm:flex-none ${
+              accountType === type
+                ? "bg-white text-primary shadow-sm dark:bg-background"
+                : "text-[#64748B] hover:text-[#0F172A] dark:text-muted-foreground dark:hover:text-foreground"
+            }`}
+          >
+            <Icon className="size-4" aria-hidden />
+            {$ui(label)}
+          </button>
+        ))}
       </div>
 
-      {/* Invite Delivery Option */}
       {accountType === "email" ? (
-        <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-foreground">
+        <label className={`${OPTION} sm:justify-end`}>
           <input
             type="checkbox"
-            id="sendInvite"
             checked={newUser.sendInvite}
             onChange={(e) => setNewUser((p) => ({ ...p, sendInvite: e.target.checked }))}
-            className="rounded border-input text-primary focus:ring-0 cursor-pointer"
+            className="size-4 cursor-pointer accent-primary"
           />
-          <span>{$ui("Send invitation email to set password")}</span>
+          {$ui("Send invitation email to set password")}
         </label>
       ) : (
-        <div className="flex items-center gap-4 text-xs text-foreground">
-          <label className="flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="radio"
-              name="phoneAccountMode"
-              checked={newUser.sendInvite}
-              onChange={() => setNewUser((p) => ({ ...p, sendInvite: true }))}
-              className="text-primary focus:ring-0 cursor-pointer"
-            />
-            <span>{$ui("Invite via Telegram link")}</span>
-          </label>
-          <label className="flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="radio"
-              name="phoneAccountMode"
-              checked={!newUser.sendInvite}
-              onChange={() => setNewUser((p) => ({ ...p, sendInvite: false }))}
-              className="text-primary focus:ring-0 cursor-pointer"
-            />
-            <span>{$ui("Set password manually")}</span>
-          </label>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:justify-end">
+          {PHONE_MODES.map(({ sendInvite, label, icon: Icon }) => (
+            <label key={label} className={OPTION}>
+              <input
+                type="radio"
+                name="phoneAccountMode"
+                checked={Boolean(newUser.sendInvite) === sendInvite}
+                onChange={() => setNewUser((p) => ({ ...p, sendInvite }))}
+                className="size-4 cursor-pointer accent-primary"
+              />
+              <Icon className={`size-4 ${Boolean(newUser.sendInvite) === sendInvite ? "text-primary" : ""}`} aria-hidden />
+              {$ui(label)}
+            </label>
+          ))}
         </div>
       )}
     </div>

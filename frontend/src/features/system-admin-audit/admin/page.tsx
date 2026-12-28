@@ -8,11 +8,21 @@ import { RoleFormModal } from "./components/RoleFormModal";
 import { TelegramInviteModal } from "@/components/modals/TelegramInviteModal";
 import { FloatingAlert } from "@/components/alerts";
 
+// Page-scoped look: Inter (with the app's Khmer fallbacks) and, in light mode only, a blue/slate palette.
+const PAGE_THEME = [
+  "font-sans [--app-font-sans:Inter,'Hanuman','Noto_Sans_Khmer',sans-serif]",
+  "[--app-font-khmer:Inter,'Hanuman','Noto_Sans_Khmer',sans-serif]",
+  "[html:not(.dark)_&]:[--primary:221_83%_53%] [html:not(.dark)_&]:[--foreground:222_47%_11%]",
+].join(" ");
+
 export default function AdminPortal() {
   const admin = useAdmin();
+  // Once roles have loaded, the matrix stays mounted through tab switches and reloads,
+  // so unsaved permission changes and the selected module are not lost.
+  const keepRolesTab = admin.data.roles.length > 0;
 
   return (
-    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-3 sm:p-4 lg:p-5">
+    <div className={`min-h-screen bg-slate-50 p-3 dark:bg-slate-950 sm:p-4 lg:p-5 ${PAGE_THEME}`}>
       {/* Toast Notification */}
       {admin.toast && <FloatingAlert variant={admin.toast.type === "ok" ? "success" : "error"} message={admin.toast.msg} />}
 
@@ -29,13 +39,8 @@ export default function AdminPortal() {
         pendingResetCount={admin.resets.pendingResetCount}
       />
 
-      {admin.data.loading ? (
-        <div className="flex items-center justify-center h-60">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : (
-        <>
-          {admin.activeTab === "roles" && (
+      {keepRolesTab && (
+        <div hidden={admin.activeTab !== "roles"}>
             <RolesTab
               roles={admin.data.roles}
               users={admin.data.users}
@@ -56,8 +61,18 @@ export default function AdminPortal() {
               showToast={admin.showToast}
               onRefresh={admin.data.loadData}
             />
-          )}
+        </div>
+      )}
 
+      {admin.data.loading && !(keepRolesTab && admin.activeTab === "roles") && (
+        <div className="grid animate-pulse gap-4 md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]" aria-busy="true">
+          <div className="h-96 rounded-[12px] border border-border bg-muted" />
+          <div className="h-96 rounded-[12px] border border-border bg-muted" />
+        </div>
+      )}
+
+      {!admin.data.loading && (
+        <>
           {admin.activeTab === "users" && (
             <UsersTab
               users={admin.data.users}
@@ -79,7 +94,6 @@ export default function AdminPortal() {
               setSelectedEmployeeEmail={admin.users.setSelectedEmployeeEmail}
               savingUser={admin.users.savingUser}
               isSuperAdmin={admin.isSuperAdmin}
-              onAddCurrentUser={admin.users.addCurrentUser}
               onSaveNewUser={admin.users.saveNewUser}
               onResendInvite={admin.users.resendInvite}
               onUpdateUserRole={admin.users.updateUserRole}

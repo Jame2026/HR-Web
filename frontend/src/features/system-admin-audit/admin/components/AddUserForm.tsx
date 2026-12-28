@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { UserPlus, X } from "lucide-react";
 import type { AppRole, DirectoryEmployee, NewUserState } from "../types";
 import { AddUserAccountTypeBar } from "./AddUserAccountTypeBar";
 import { AddUserInputFields } from "./AddUserInputFields";
@@ -71,8 +73,6 @@ export const AddUserForm = memo(function AddUserForm({
     setShowPassword,
   });
 
-  if (!isOpen) return null;
-
   const isSubmitDisabled =
     savingUser ||
     (accountType === "email" && !newUser.email?.trim()) ||
@@ -80,61 +80,79 @@ export const AddUserForm = memo(function AddUserForm({
       (!newUser.phone?.trim() || (!newUser.sendInvite && (newUser.password || "").length < 6)));
 
   return (
-    <div className="bg-white border border-border rounded-xl p-5 shadow-sm space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-border">
-        <div>
-          <h4 className="text-sm font-bold text-foreground">{$ui("Provision User Account")}</h4>
-          <p className="text-xs text-muted-foreground mt-0.5">{$ui("Select an employee from the directory or manually assign login credentials and roles.")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-slate-200 hover:bg-accent transition-colors cursor-pointer"
+    <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay data-motion="overlay" className="fixed inset-0 z-50 bg-slate-900/45" />
+        {/* A click outside must not throw away what was typed. */}
+        <Dialog.Content
+          data-motion="dialog"
+          onInteractOutside={(event) => event.preventDefault()}
+          className="fixed left-1/2 top-1/2 z-50 max-h-[92vh] w-[calc(100%-2rem)] max-w-[900px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overflow-x-hidden rounded-[16px] border border-[#E2E8F0] bg-white p-6 font-sans shadow-lg [--app-font-sans:Inter,'Hanuman','Noto_Sans_Khmer',sans-serif] focus:outline-none dark:border-border dark:bg-background [html:not(.dark)_&]:[--primary:221_83%_53%]"
         >
-          <i className="ri-close-line text-lg" />
-        </button>
-      </div>
+          <div className="flex items-start gap-4 border-b border-[#E2E8F0] pb-5 dark:border-border">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-primary dark:bg-blue-950">
+              <UserPlus className="size-6" aria-hidden />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-[22px] font-bold leading-tight text-[#0F172A] dark:text-foreground">
+                {$ui("Provision user account")}
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 text-sm text-[#64748B] dark:text-muted-foreground">
+                {$ui("Find an employee or enter their details manually.")}
+              </Dialog.Description>
+            </div>
+            <Dialog.Close
+              aria-label={$ui("Close")}
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[#334155] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-foreground"
+            >
+              <X className="size-5" aria-hidden />
+            </Dialog.Close>
+          </div>
 
-      <AddUserAccountTypeBar
-        accountType={accountType}
-        newUser={newUser}
-        setNewUser={setNewUser}
-        onSwitchAccountType={handleSwitchAccountType}
-      />
+          <div className="space-y-5 py-5">
+            <AddUserAccountTypeBar
+              accountType={accountType}
+              newUser={newUser}
+              setNewUser={setNewUser}
+              onSwitchAccountType={handleSwitchAccountType}
+            />
 
-      <AddUserInputFields
-        accountType={accountType}
-        newUser={newUser}
-        setNewUser={setNewUser}
-        filteredEmployees={filteredEmployeesForAutofill}
-        selectedEmployeeEmail={selectedEmployeeEmail}
-        selectedEmpObj={selectedEmpObj}
-        formBuRoles={formBuRoles}
-        formSiteRoles={formSiteRoles}
-        formGlobalRoles={formGlobalRoles}
-        onSelectEmployee={handleSelectEmployee}
-        onClearSelection={handleClearSelection}
-      />
+            <AddUserInputFields
+              key={accountType}
+              accountType={accountType}
+              newUser={newUser}
+              setNewUser={setNewUser}
+              filteredEmployees={filteredEmployeesForAutofill}
+              selectedEmployeeEmail={selectedEmployeeEmail}
+              selectedEmpObj={selectedEmpObj}
+              formBuRoles={formBuRoles}
+              formSiteRoles={formSiteRoles}
+              formGlobalRoles={formGlobalRoles}
+              onSelectEmployee={handleSelectEmployee}
+              onClearSelection={handleClearSelection}
+            />
 
-      {accountType === "phone" && (
-        <AddUserPhoneSection
-          newUser={newUser}
-          setNewUser={setNewUser}
-          showPassword={showPassword}
-          setShowPassword={setShowPassword}
-          onGeneratePassword={generateRandomPassword}
-        />
-      )}
+            {accountType === "phone" && (
+              <AddUserPhoneSection
+                newUser={newUser}
+                setNewUser={setNewUser}
+                showPassword={showPassword}
+                setShowPassword={setShowPassword}
+                onGeneratePassword={generateRandomPassword}
+              />
+            )}
+          </div>
 
-      <AddUserFormActions
-        savingUser={savingUser}
-        accountType={accountType}
-        newUser={newUser}
-        isSubmitDisabled={isSubmitDisabled}
-        onClose={onClose}
-        onSaveUser={onSaveUser}
-      />
-    </div>
+          <AddUserFormActions
+            savingUser={savingUser}
+            accountType={accountType}
+            newUser={newUser}
+            isSubmitDisabled={isSubmitDisabled}
+            onClose={onClose}
+            onSaveUser={onSaveUser}
+          />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 });

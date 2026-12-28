@@ -1,5 +1,62 @@
 /** @type {import('tailwindcss').Config} */
 import animate from "tailwindcss-animate";
+import daisyui from "daisyui";
+import daisyTheming from "daisyui/src/theming/functions.js";
+import plugin from "tailwindcss/plugin";
+
+// daisyUI themes: hex copies of the :root and .dark variables in src/index.css.
+// Keep them in sync when a palette value changes there.
+const daisyRadius = {
+  "--rounded-box": "var(--radius)",
+  "--rounded-btn": "var(--radius)",
+  "--rounded-badge": "var(--radius)",
+};
+const daisyLight = {
+  "primary": "#2f57da", // --primary
+  "primary-content": "#ffffff", // --primary-foreground
+  "secondary": "#eff1f5", // --secondary
+  "secondary-content": "#2f364c", // --secondary-foreground
+  "accent": "#ebefff", // --accent
+  "accent-content": "#1f40ad", // --accent-foreground
+  "neutral": "#2f364c", // --secondary-foreground
+  "neutral-content": "#eff1f5", // --secondary
+  "base-100": "#ffffff", // --card
+  "base-200": "#f9fafb", // --background
+  "base-300": "#e1e4ea", // --border
+  "base-content": "#1f2433", // --foreground
+  "info": "#0a82c2", // --info
+  "info-content": "#ffffff", // --info-foreground
+  "success": "#298e5f", // --success
+  "success-content": "#ffffff", // --success-foreground
+  "warning": "#c76c05", // --warning
+  "warning-content": "#ffffff", // --warning-foreground
+  "error": "#c91d39", // --destructive
+  "error-content": "#ffffff", // --destructive-foreground
+  ...daisyRadius,
+};
+const daisyDark = {
+  "primary": "#8ba4f9", // --primary
+  "primary-content": "#161f3b", // --primary-foreground
+  "secondary": "#272b34", // --secondary
+  "secondary-content": "#e7e9ef", // --secondary-foreground
+  "accent": "#272e45", // --accent
+  "accent-content": "#b1c3fb", // --accent-foreground
+  "neutral": "#e7e9ef", // --secondary-foreground
+  "neutral-content": "#272b34", // --secondary
+  "base-100": "#1a1c23", // --card
+  "base-200": "#13151b", // --background
+  "base-300": "#31353f", // --border
+  "base-content": "#ffffff", // --foreground
+  "info": "#47b8f5", // --info
+  "info-content": "#0b2232", // --info-foreground
+  "success": "#4ebc88", // --success
+  "success-content": "#0e251d", // --success-foreground
+  "warning": "#f6ae31", // --warning
+  "warning-content": "#311f0c", // --warning-foreground
+  "error": "#c91d39", // --destructive
+  "error-content": "#ffffff", // --destructive-foreground
+  ...daisyRadius,
+};
 
 export default {
   darkMode: "class",
@@ -114,5 +171,20 @@ export default {
       },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    daisyui,
+    // daisyUI v4 only keys themes by [data-theme]; this app toggles `.dark`.
+    plugin(({ addBase }) => addBase({ ".dark": daisyTheming.convertColorFormat(daisyDark) })),
+  ],
+  // The d- prefix keeps daisyUI classes clear of existing class names. The app
+  // colours in theme.extend above take precedence over daisyUI's same names.
+  daisyui: {
+    themes: [{ hrms: daisyLight }],
+    prefix: "d-",
+    base: false,
+    styled: true,
+    logs: false,
+    darkTheme: false,
+  },
 };
