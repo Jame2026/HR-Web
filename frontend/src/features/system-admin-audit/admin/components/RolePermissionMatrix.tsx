@@ -184,7 +184,7 @@ export const RolePermissionMatrix = memo(function RolePermissionMatrix({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <SelectedIcon className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden />
-                  <h3 className="text-lg font-medium text-foreground">{$ui(selected.label)}</h3>
+                  <h3 className="!text-lg !font-medium text-foreground">{$ui(selected.label)}</h3>
                 </div>
                 {/* Which roles are listed: all of them, or one category with its sub roles. */}
                 <div className="relative">

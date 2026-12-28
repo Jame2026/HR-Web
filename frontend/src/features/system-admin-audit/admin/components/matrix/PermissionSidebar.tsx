@@ -33,8 +33,8 @@ export function PermissionSidebar({
   return (
     <aside className="flex min-h-0 flex-col gap-3 rounded-[12px] border border-border bg-background p-4">
       <div className="flex items-center gap-3">
-        <h3 className="text-lg font-medium text-foreground">{$ui("Modules")}</h3>
-        <span className="rounded-full bg-muted px-3 py-0.5 text-[13px] text-muted-foreground">
+        <h3 className="!text-lg !font-medium text-foreground">{$ui("Modules")}</h3>
+        <span className="rounded-full bg-muted px-3 py-0.5 text-xs text-muted-foreground">
           {$ui("{{value0}} modules", { value0: totalModules })}
         </span>
       </div>

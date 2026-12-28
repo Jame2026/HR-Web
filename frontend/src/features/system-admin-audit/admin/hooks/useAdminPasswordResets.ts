@@ -32,7 +32,12 @@ export function useAdminPasswordResets({
   }, [showToast, loadData]);
 
   const deleteResetRequest = useCallback(async (request: PasswordResetRequest) => {
-    if (!await confirmAction(appUiText("Move the password reset request for \"{{value0}}\" to the Recycle Bin?", { value0: (request.email) }))) return;
+    const confirmed = await confirmAction({
+      message: appUiText("Are you sure you want to delete this request? It will be moved to the Recycle Bin."),
+      confirmLabel: "Confirm",
+      tone: "danger",
+    });
+    if (!confirmed) return;
     setActingResetId(request.id);
     try {
       await api.delete(`/auth/admin/password-reset-requests/${request.id}`);

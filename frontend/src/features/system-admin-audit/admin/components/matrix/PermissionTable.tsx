@@ -35,7 +35,8 @@ function initials(name: string) {
   return letters.toUpperCase();
 }
 
-const HEAD = "sticky top-0 h-12 border-b border-border bg-slate-50 px-4 text-sm font-medium text-foreground dark:bg-slate-900";
+// "!" sizes: the global th/td rules use !important. These match the User Management table.
+const HEAD = "sticky top-0 h-12 border-b border-border bg-slate-50 px-4 !text-xs !font-semibold text-foreground dark:bg-slate-900";
 const CELL = "h-14 border-b border-border px-4 group-last:border-b-0 group-hover:bg-slate-100 dark:group-hover:bg-slate-800";
 
 export function PermissionTable({ module, roles, parentOf, disabled, getCell, onToggle, onEditRole }: Readonly<PermissionTableProps>) {
@@ -57,7 +58,7 @@ export function PermissionTable({ module, roles, parentOf, disabled, getCell, on
             const parent = parentOf(role);
             return (
             <tr key={role.id} className="group">
-              <th scope="row" className={`${CELL} sticky left-0 z-10 bg-background text-left font-normal`}>
+              <th scope="row" className={`${CELL} sticky left-0 z-10 bg-background text-left !text-sm !font-normal`}>
                 <span className={`flex items-center gap-3 ${parent ? "pl-6" : ""}`}>
                   <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-medium ${AVATAR_TONES[rowIndex % AVATAR_TONES.length]}`} aria-hidden>
                     {initials(role.name)}
@@ -65,7 +66,7 @@ export function PermissionTable({ module, roles, parentOf, disabled, getCell, on
                   <span className="min-w-0">
                     <span className="block text-sm text-foreground">{role.name}</span>
                     {parent && (
-                      <span className="block text-[13px] text-muted-foreground">{$ui("Sub role of {{value0}}", { value0: parent })}</span>
+                      <span className="block text-xs text-muted-foreground">{$ui("Sub role of {{value0}}", { value0: parent })}</span>
                     )}
                   </span>
                   {onEditRole && (

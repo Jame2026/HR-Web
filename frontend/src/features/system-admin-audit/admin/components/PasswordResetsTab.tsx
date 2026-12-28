@@ -1,205 +1,167 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useMemo, useState } from "react";
+import { Inbox, RefreshCw } from "lucide-react";
+import { confirmAction, type ConfirmationTone } from "@/shared/components/ui/confirmation";
 import type { PasswordResetRequest } from "../types";
-import { StatusBadge } from "@/shared/components/ui/StatusBadge";
-import { Button } from "@/shared/components/ui/button";
+import { PAGE_SIZES } from "../utils/pagination";
+import { TablePagination } from "./TablePagination";
+import { PasswordResetRow, type PasswordResetActions } from "./passwordResets/PasswordResetRow";
 import { PasswordResetFiltersBar } from "./passwordResets/PasswordResetFiltersBar";
 import { PasswordResetExportMenu } from "./passwordResets/PasswordResetExportMenu";
-import {
-  applyResetFilters, getResetContact,
-  RESET_PAGE_SIZE, type ResetFilters,
-} from "./passwordResets/passwordResetTabUtils";
+import { applyResetFilters, type ResetFilters } from "./passwordResets/passwordResetTabUtils";
 
 interface PasswordResetsTabProps {
   passwordResetRequests: PasswordResetRequest[];
+  loading: boolean;
   actingResetId: string | null;
   onRefresh: () => void;
   onDeleteRequest: (request: PasswordResetRequest) => void;
   onPasswordResetAction: (requestId: string, action: "approve" | "reject") => void;
 }
 
-const formatDateTime = (value?: string | null): string => {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-};
+const NO_FILTERS: ResetFilters = { status: "all", query: "", type: "all", date: "all" };
+
+const COLUMNS = ["User", "Status", "Requested", "Reviewed", "Actions"];
+
+interface RequestTableProps extends PasswordResetActions {
+  rows: PasswordResetRequest[];
+  actingResetId: string | null;
+}
+
+function RequestTable({ rows, actingResetId, ...actions }: Readonly<RequestTableProps>) {
+  const $ui = useAppUiText();
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
+        <thead>
+          <tr>
+            {COLUMNS.map((column) => (
+              <th key={column} scope="col" className={`h-14 border-b border-border bg-slate-50 px-4 !text-sm !font-normal text-foreground sm:px-6 dark:bg-slate-900 ${column === "Actions" ? "text-right" : ""}`}>
+                {$ui(column)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((request) => (
+            <PasswordResetRow key={request.id} request={request} acting={actingResetId === request.id} {...actions} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export const PasswordResetsTab = memo(function PasswordResetsTab({
   passwordResetRequests,
+  loading,
   actingResetId,
   onRefresh,
   onDeleteRequest,
   onPasswordResetAction,
 }: PasswordResetsTabProps) {
   const $ui = useAppUiText();
-  const [filters, setFilters] = useState<ResetFilters>({ status: "all", query: "", type: "all", date: "all" });
+  const [filters, setFilters] = useState<ResetFilters>(NO_FILTERS);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
-  const filtered = useMemo(() => applyResetFilters(passwordResetRequests, filters), [passwordResetRequests, filters]);
+  const filtered = useMemo(
+    () => applyResetFilters(passwordResetRequests, filters),
+    [passwordResetRequests, filters],
+  );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / RESET_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * RESET_PAGE_SIZE;
-  const pageRows = filtered.slice(startIndex, startIndex + RESET_PAGE_SIZE);
-  const showingFrom = filtered.length === 0 ? 0 : startIndex + 1;
-  const showingTo = Math.min(startIndex + RESET_PAGE_SIZE, filtered.length);
+  const startIndex = (currentPage - 1) * pageSize;
+  const pageRows = filtered.slice(startIndex, startIndex + pageSize);
+  const hasFilters = filters.status !== "all" || filters.type !== "all" || filters.date !== "all" || filters.query !== "";
 
-  const handleFiltersChange = (next: ResetFilters) => {
+  const changeFilters = (next: ResetFilters) => {
     setFilters(next);
     setPage(1);
   };
 
+  const confirmThen = async (message: string, tone: ConfirmationTone, run: () => void) => {
+    const confirmed = await confirmAction({ message, tone, confirmLabel: "Confirm" });
+    if (confirmed) run();
+  };
+
+  const actions: PasswordResetActions = {
+    onApprove: (request) =>
+      void confirmThen($ui("Are you sure you want to approve this password reset request?"), "standard", () => onPasswordResetAction(request.id, "approve")),
+    onReject: (request) =>
+      void confirmThen($ui("Are you sure you want to reject this password reset request?"), "danger", () => onPasswordResetAction(request.id, "reject")),
+    onResend: (request) =>
+      void confirmThen($ui("Send the password reset link to this user again?"), "standard", () => onPasswordResetAction(request.id, "approve")),
+    // Delete asks for confirmation itself.
+    onDelete: onDeleteRequest,
+  };
+
   return (
-    <div className="space-y-4">
-      <section aria-label={$ui("Password Reset Requests")} className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">{$ui("Password Reset Requests")}</h2>
-            <p className="text-xs text-muted-foreground">{$ui("Approve a request to let the user set a new password.")}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <p className="text-xs font-medium text-muted-foreground tabular-nums">{$ui("{{count}} requests", { count: filtered.length })}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRefresh}
-              className="gap-1.5 rounded-[8px]"
-            >
-              <i className="ri-refresh-line text-xs" aria-hidden="true" />
-              {$ui("Refresh")}
-            </Button>
-          </div>
+    <section aria-label={$ui("Password reset requests")} className="overflow-hidden rounded-[12px] border border-border bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:px-6 sm:py-5">
+        <div>
+          <h2 className="!text-lg !font-medium text-foreground">{$ui("Password reset requests")}</h2>
+          <p className="text-sm text-muted-foreground">{$ui("Approve a request to let the user set a new password.")}</p>
         </div>
-        <PasswordResetFiltersBar
-          filters={filters}
-          onChange={handleFiltersChange}
-          endSlot={<PasswordResetExportMenu requests={filtered} />}
-        />
-      </section>
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        {pageRows.length === 0 ? (
-          <div className="p-10 text-center text-muted-foreground">
-            <i className="ri-lock-password-line text-3xl" aria-hidden="true" />
-            <p className="text-sm mt-2">{$ui("No requests match your filters.")}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-4 py-3">{$ui("User")}</th>
-                  <th scope="col" className="px-4 py-3">{$ui("Status")}</th>
-                  <th scope="col" className="px-4 py-3">{$ui("Requested")}</th>
-                  <th scope="col" className="px-4 py-3">{$ui("Acted")}</th>
-                  <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">{$ui("Actions")}</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {pageRows.map((request) => {
-                  const contact = getResetContact(request);
-                  const isActing = actingResetId === request.id;
-                  return (
-                    <tr key={request.id} className="hover:bg-accent/60 transition-colors">
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-bold text-foreground">{contact.display}</p>
-                        <p className="text-xs text-muted-foreground">{$ui(contact.isPhone ? "Phone" : "Email")}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={request.status} label={$ui(request.status.charAt(0).toUpperCase() + request.status.slice(1))} size="sm" />
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDateTime(request.requested_at)}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDateTime(request.acted_at)}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {request.status === "pending" && (
-                            <>
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={isActing}
-                                onClick={() => onPasswordResetAction(request.id, "approve")}
-                                className="rounded-[8px] px-3 font-semibold"
-                              >
-                                {isActing ? $ui("Working...") : $ui("Approve")}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={isActing}
-                                onClick={() => onPasswordResetAction(request.id, "reject")}
-                                className="rounded-[8px] border-destructive/40 px-3 font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                {$ui("Reject")}
-                              </Button>
-                            </>
-                          )}
-                          {request.status === "approved" && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={isActing}
-                              onClick={() => onPasswordResetAction(request.id, "approve")}
-                              className="rounded-[8px] px-3 font-semibold"
-                            >
-                              {isActing ? $ui("Working...") : $ui("Resend")}
-                            </Button>
-                          )}
-                          {request.status !== "pending" && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={isActing}
-                              onClick={() => onDeleteRequest(request)}
-                              title={$ui("Move to Recycle Bin")}
-                              className="rounded-[8px] px-3 font-semibold text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                            >
-                              {$ui("Delete")}
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {$ui("Showing {{start}}–{{end}} of {{total}} requests", { start: showingFrom, end: showingTo, total: filtered.length })}
-          </p>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage <= 1}
-              className="rounded-[8px] font-semibold"
-            >
-              ‹ {$ui("Prev")}
-            </Button>
-            <span className="px-2 text-xs font-bold text-foreground tabular-nums">{currentPage}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage >= totalPages}
-              className="rounded-[8px] font-semibold"
-            >
-              {$ui("Next")} ›
-            </Button>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="mr-2 text-sm tabular-nums text-muted-foreground">
+            {filtered.length === 1 ? $ui("1 request") : $ui("{{value0}} requests", { value0: filtered.length })}
+          </span>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[8px] border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent disabled:cursor-wait disabled:opacity-50"
+          >
+            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} aria-hidden />
+            {$ui("Refresh")}
+          </button>
+          <PasswordResetExportMenu requests={filtered} />
         </div>
       </div>
-    </div>
+
+      <div className="border-b border-border p-4 sm:px-6">
+        <PasswordResetFiltersBar filters={filters} onChange={changeFilters} />
+      </div>
+
+      {loading && (
+        <div className="animate-pulse space-y-3 p-4 sm:px-6" aria-busy="true">
+          {[0, 1, 2].map((key) => <div key={key} className="h-14 rounded-[8px] bg-muted" />)}
+        </div>
+      )}
+
+      {!loading && pageRows.length === 0 && (
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <Inbox className="size-9 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+          <p className="text-sm text-muted-foreground">{$ui("No password reset requests found")}</p>
+          {hasFilters && (
+            <button type="button" onClick={() => changeFilters(NO_FILTERS)} className="cursor-pointer text-sm font-medium text-primary hover:underline">
+              {$ui("Clear filters")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!loading && pageRows.length > 0 && (
+        <RequestTable rows={pageRows} actingResetId={actingResetId} {...actions} />
+      )}
+
+      {!loading && filtered.length > 0 && (
+        <div className="border-t border-border p-4 pb-16 sm:px-6">
+          <TablePagination
+            page={currentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
+    </section>
   );
 });

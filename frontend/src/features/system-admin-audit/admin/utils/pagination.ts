@@ -1,3 +1,5 @@
+export const PAGE_SIZES = [10, 25, 50, 100];
+
 export type PageItem = number | "start-gap" | "end-gap";
 
 /** Page buttons to show: first, last and a window around the current page (7 slots at most). */

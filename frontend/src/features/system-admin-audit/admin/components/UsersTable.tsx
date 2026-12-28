@@ -1,14 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useCallback } from "react";
 import type { AppRole, UserAssignment } from "../types";
-import { ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { USER_ROW_GRID, UserRowItem } from "./UserRowItem";
-import { getPageItems } from "../utils/pagination";
+import { PAGE_SIZES } from "../utils/pagination";
+import { TablePagination } from "./TablePagination";
 import { PhonePasswordModal } from "./PhonePasswordModal";
-
-const PAGE_SIZES = [10, 25, 50, 100];
-const PAGE_BUTTON =
-  "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm font-medium disabled:cursor-default disabled:opacity-40";
 
 interface UsersTableProps {
   displayedUsers: UserAssignment[];
@@ -107,43 +104,14 @@ export const UsersTable = memo(function UsersTable({
       </div>
 
       {/* Bottom space keeps the floating scroll-to-top button off the page numbers. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-16">
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          {$ui("Rows per page:")}
-          <select
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            className="h-9 w-20 cursor-pointer rounded-lg border border-border bg-background px-3 text-sm"
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </label>
-        <nav className="flex flex-wrap items-center gap-2">
-          <button type="button" className={`${PAGE_BUTTON} hover:bg-accent`} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label={$ui("Previous page")}>
-            <ChevronLeft className="size-4" aria-hidden />
-          </button>
-          {getPageItems(currentPage, totalPages).map((item) =>
-            typeof item === "number" ? (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setPage(item)}
-                aria-label={$ui("Page {{value0}}", { value0: item })}
-                aria-current={item === currentPage ? "page" : undefined}
-                className={`${PAGE_BUTTON} ${item === currentPage ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
-              >
-                {item}
-              </button>
-            ) : (
-              <span key={item} className="inline-flex size-9 items-center justify-center text-muted-foreground">…</span>
-            ),
-          )}
-          <button type="button" className={`${PAGE_BUTTON} hover:bg-accent`} disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} aria-label={$ui("Next page")}>
-            <ChevronRight className="size-4" aria-hidden />
-          </button>
-        </nav>
+      <div className="pb-16">
+        <TablePagination
+          page={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          onPage={setPage}
+          onPageSize={setPageSize}
+        />
       </div>
 
       <PhonePasswordModal

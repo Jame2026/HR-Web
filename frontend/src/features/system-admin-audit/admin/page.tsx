@@ -64,7 +64,19 @@ export default function AdminPortal() {
         </div>
       )}
 
-      {admin.data.loading && !(keepRolesTab && admin.activeTab === "roles") && (
+      {/* Stays mounted while reloading, so its filters are kept. */}
+      {admin.activeTab === "password-resets" && (
+        <PasswordResetsTab
+          passwordResetRequests={admin.data.passwordResetRequests}
+          loading={admin.data.loading}
+          actingResetId={admin.resets.actingResetId}
+          onRefresh={admin.data.loadData}
+          onDeleteRequest={admin.resets.deleteResetRequest}
+          onPasswordResetAction={admin.resets.handlePasswordResetAction}
+        />
+      )}
+
+      {admin.data.loading && admin.activeTab !== "password-resets" && !(keepRolesTab && admin.activeTab === "roles") && (
         <div className="grid animate-pulse gap-4 md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]" aria-busy="true">
           <div className="h-96 rounded-[12px] border border-border bg-muted" />
           <div className="h-96 rounded-[12px] border border-border bg-muted" />
@@ -98,16 +110,6 @@ export default function AdminPortal() {
               onResendInvite={admin.users.resendInvite}
               onUpdateUserRole={admin.users.updateUserRole}
               onRemoveUser={admin.users.removeUser}
-            />
-          )}
-
-          {admin.activeTab === "password-resets" && (
-            <PasswordResetsTab
-              passwordResetRequests={admin.data.passwordResetRequests}
-              actingResetId={admin.resets.actingResetId}
-              onRefresh={admin.data.loadData}
-              onDeleteRequest={admin.resets.deleteResetRequest}
-              onPasswordResetAction={admin.resets.handlePasswordResetAction}
             />
           )}
 
