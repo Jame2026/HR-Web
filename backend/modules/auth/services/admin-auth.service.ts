@@ -12,16 +12,17 @@ export class AdminAuthService {
     const role = await callerRole(callerUserId, callerEmail);
     assertUserManager(role);
 
-    const users = await prisma.users.findMany({
-      where: { deleted_at: null },
-      select: { id: true, email: true, raw_user_meta_data: true, created_at: true, email_confirmed_at: true, confirmed_at: true },
-      orderBy: { created_at: 'desc' },
-    });
-
-    const allAssignments = await prisma.user_role_assignments.findMany({
-      include: { app_roles: { select: { id: true, name: true, color: true } } },
-      orderBy: { created_at: 'desc' },
-    });
+    const [users, allAssignments] = await Promise.all([
+      prisma.users.findMany({
+        where: { deleted_at: null },
+        select: { id: true, email: true, raw_user_meta_data: true, created_at: true, email_confirmed_at: true, confirmed_at: true },
+        orderBy: { created_at: 'desc' },
+      }),
+      prisma.user_role_assignments.findMany({
+        include: { app_roles: { select: { id: true, name: true, color: true } } },
+        orderBy: { created_at: 'desc' },
+      }),
+    ]);
 
     const mappedUsers = users.map((u) => {
       const meta = (u.raw_user_meta_data as Record<string, any>) || {};

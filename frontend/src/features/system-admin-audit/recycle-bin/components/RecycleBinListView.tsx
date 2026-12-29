@@ -1,143 +1,85 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { memo } from "react";
+import { memo, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Trash2 } from "lucide-react";
+import { useUiText } from "@/hooks/useUiText";
+import { isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
+import { recordKey, timelineDays, timelineRecords } from "../timeline";
 import type { BinItem } from "../types";
 import { RecycleBinItemRow } from "./RecycleBinItemRow";
 
 interface RecycleBinListViewProps {
-  loading: boolean;
   items: BinItem[];
-  isAdmin: boolean;
+  loading: boolean;
   working: boolean;
-  selectedIds: Set<string>;
-  onToggleSelect: (item: BinItem) => void;
-  onToggleSelectAll: () => void;
-  onClearSelection: () => void;
+  deletingKey?: string | null;
+  isAdmin: boolean;
   onView: (item: BinItem) => void;
   onRestore: (item: BinItem) => void;
-  onBulkRestore: () => void;
   onConfirmDelete: (item: BinItem) => void;
-  onConfirmBulkDelete: () => void;
 }
 
+const PAGE_SIZE = 20;
+
 export const RecycleBinListView = memo(function RecycleBinListView({
-  loading,
-  items,
-  isAdmin,
-  working,
-  selectedIds,
-  onToggleSelect,
-  onToggleSelectAll,
-  onClearSelection,
-  onView,
-  onRestore,
-  onBulkRestore,
-  onConfirmDelete,
-  onConfirmBulkDelete,
+  items, loading, deletingKey, ...rowProps
 }: RecycleBinListViewProps) {
-  const $ui = useAppUiText();
-  if (loading) {
-    return (
-      <div className="bg-white rounded-xl border border-border p-12 text-center text-muted-foreground text-xs shadow-2xs">
-        <div className="w-5 h-5 border-2 border-[#0088cc] border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />{$ui("Scanning soft-deleted records across modules...")}</div>
-    );
-  }
+  const $ui = useUiText();
+  const { i18n } = useTranslation();
+  const locale = i18n.language?.startsWith("km") ? "km-KH" : "en-GB";
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const records = useMemo(() => timelineRecords(items), [items]);
+  const days = useMemo(() => timelineDays(records, limit, locale), [records, limit, locale]);
 
-  if (items.length === 0) {
-    return (
-      <div className="bg-white rounded-xl border border-border p-16 text-center shadow-2xs">
-        <div className="w-12 h-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto mb-3 text-2xl">
-          <i className="ri-delete-bin-line" />
-        </div>
-        <h3 className="text-sm font-semibold text-foreground">{$ui("Recycle Bin is empty")}</h3>
-        <p className="text-xs text-muted-foreground mt-1">{$ui("There are no soft-deleted records available to restore.")}</p>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div role="status" className="space-y-4">
+      <span className="sr-only">{$ui("Scanning soft-deleted records across modules...")}</span>
+      {[1, 2, 3].map(n => <div key={n} className="d-skeleton h-28 rounded-[14px]" />)}
+    </div>
+  );
 
-  const allSelected = items.length > 0 && items.every((i) => selectedIds.has(`${i.table}-${i.id}`));
-  const isIndeterminate = selectedIds.size > 0 && !allSelected;
-  const selectedCount = selectedIds.size;
+  if (!records.length) return (
+    <div className="rounded-[14px] border border-[#dfe3ec] bg-white p-10 text-center">
+      <Trash2 aria-hidden className="mx-auto mb-3 text-muted-foreground" />
+      <h3 className="text-sm font-semibold">{$ui("Recycle Bin is empty")}</h3>
+      <p className="mt-1 text-xs text-muted-foreground">{$ui("There are no soft-deleted records available to restore.")}</p>
+    </div>
+  );
 
   return (
-    <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
-      {/* Selection Control & Bulk Toolbar Header */}
-      <div className="px-5 py-3 border-b border-border bg-muted flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2.5 text-xs font-semibold text-foreground cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            ref={(el) => { if (el) el.indeterminate = isIndeterminate; }}
-            onChange={onToggleSelectAll}
-            disabled={working}
-            className="w-3.5 h-3.5 rounded border-input text-[#0088cc] cursor-pointer"
-          />
-          <span>{allSelected ? $ui("All items selected") : selectedCount > 0 ? $ui("{{value0}} item(s) selected", { value0: (selectedCount) }) : $ui("Select all")}</span>
-        </label>
-
-        {selectedCount > 0 && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onBulkRestore}
-              disabled={working}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded shadow-2xs cursor-pointer transition-colors"
-            >
-              <i className="ri-refresh-line text-xs" />
-              <span>{$ui("Restore Selected (")}{selectedCount})</span>
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onConfirmBulkDelete}
-                disabled={working}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded shadow-2xs cursor-pointer transition-colors"
-              >
-                <i className="ri-delete-bin-line text-xs" />
-                <span>{$ui("Delete Forever (")}{selectedCount})</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClearSelection}
-              disabled={working}
-              className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded cursor-pointer transition-colors"
-            >{$ui("Deselect")}</button>
-          </div>
-        )}
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-border text-foreground font-semibold bg-muted">
-              <th className="py-2.5 px-4 w-10 text-center" />
-              <th className="py-2.5 px-4">{$ui("Record Details")}</th>
-              <th className="py-2.5 px-4 w-48">{$ui("Module")}</th>
-              <th className="py-2.5 px-4 w-56">{$ui("Deleted Info")}</th>
-              <th className="py-2.5 px-4 text-right w-24">{$ui("Actions")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border text-foreground">
-            {items.map((item) => {
-              const key = `${item.table}-${item.id}`;
+    <div className="min-w-0 space-y-6 text-sm text-[#1f2433] [overflow-wrap:anywhere]">
+      {days.map(({ heading, groups }) => (
+        <section key={heading}>
+          <h3 className="mb-3 font-semibold">{heading || $ui("Unknown date")}</h3>
+          <div className="divide-y divide-[#dfe3ec] overflow-hidden rounded-xl border border-[#dfe3ec] bg-white">
+            {groups.map(group => {
+              const { items: visible, user: actor } = group;
+              const n = visible.length;
+              const user = !actor ? $ui("Unknown user") : isPhoneSyntheticEmail(actor) ? syntheticEmailToPhone(actor) : actor;
               return (
-                <RecycleBinItemRow
-                  key={key}
-                  item={item}
-                  isAdmin={isAdmin}
-                  working={working}
-                  selected={selectedIds.has(key)}
-                  onToggleSelect={onToggleSelect}
-                  onView={onView}
-                  onRestore={onRestore}
-                  onConfirmDelete={onConfirmDelete}
-                />
+                <article key={group.key}>
+                  <header className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 bg-slate-50 px-3 py-2 text-xs text-muted-foreground sm:px-5">
+                    <strong className="tabular-nums">{group.time}</strong>
+                    <span>{n === 1 ? $ui("{{user}} deleted {{n}} record", { user, n }) : $ui("{{user}} deleted {{n}} records", { user, n })}</span>
+                  </header>
+                  <ul className="divide-y divide-slate-100">
+                    {visible.map(item => {
+                      const key = recordKey(item);
+                      const canView = !rowProps.working || (!!deletingKey && key !== deletingKey);
+                      return <RecycleBinItemRow key={key} item={item} deleting={key === deletingKey} canView={canView} {...rowProps} />;
+                    })}
+                  </ul>
+                </article>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        </section>
+      ))}
+      {records.length > limit && (
+        <button type="button" onClick={() => setLimit(current => current + PAGE_SIZE)}
+          className="mx-auto block rounded-lg border border-[#dfe3ec] bg-white px-4 py-2 font-semibold text-[#2b52d1] hover:bg-blue-50">
+          {$ui("Show older deletions")}
+        </button>
+      )}
     </div>
   );
 });

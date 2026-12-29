@@ -4,7 +4,6 @@ import { prisma } from '../../../../config/database.js';
 import { NotFoundError } from '../../../../utils/http-error.js';
 import { BIN_TABLES, binScopeWhere, canPurge } from './recycle-bin-registry.js';
 import { isBranchAdmin } from '../../../auth/policies/role-grant-policy.js';
-import { actorDisplayName } from '../../../../services/actor-name.js';
 import { resolveModuleAccess, type ModuleRole } from '../../../../services/module-access-policy.js';
 
 type Delegate = {
@@ -89,15 +88,15 @@ export class RecycleBinService {
     return delegate(prisma, table).findFirst({ where: { AND: [where, { id }] }, select: { id: true, deleted_at: true } });
   }
 
-  private async audit(tx: Tx, req: Request, action: string, table: string, id: BinId) {
+  private async audit(tx: Tx, req: Request, action: string, table: string, id: BinId, actorName: string) {
     const module = BIN_TABLES[table]?.module ?? 'settings';
     await tx.audit_logs.create({ data: {
-      module: AUDIT_MODULE_ALIASES[module] ?? module, action: action === 'restored' ? 'updated' : 'deleted', entity_type: table, entity_id: String(id), actor_name: await actorDisplayName(req),
+      module: AUDIT_MODULE_ALIASES[module] ?? module, action: action === 'restored' ? 'updated' : 'deleted', entity_type: table, entity_id: String(id), actor_name: actorName,
       actor_role: req.user?.role || 'Staff', description: `${action === 'restored' ? 'Restored' : 'Permanently deleted'} ${table} ${id}`,
     } });
   }
 
-  restore(req: Request, table: string, id: BinId, deletedAt: Date) {
+  restore(req: Request, table: string, id: BinId, deletedAt: Date, actorName: string) {
     const since = new Date(deletedAt.getTime() - CASCADE_WINDOW_MS);
     const cleared = BIN_TABLES[table]?.noDeletedBy ? { deleted_at: null } : { deleted_at: null, deleted_by: null };
     return prisma.$transaction(async (tx) => {
@@ -114,11 +113,11 @@ export class RecycleBinService {
         if (emails.length) await tx.user_role_assignments.updateMany({ where: { email: { in: emails, mode: 'insensitive' }, deleted_at: { gte: since } }, data: cleared });
         await tx.work_locations.updateMany({ where: { branch_id: id as string, deleted_at: { gte: since } }, data: { deleted_at: null } });
       }
-      await this.audit(tx, req, 'restored', table, id);
+      await this.audit(tx, req, 'restored', table, id, actorName);
     });
   }
 
-  purge(req: Request, table: string, id: BinId) {
+  purge(req: Request, table: string, id: BinId, actorName: string) {
     return prisma.$transaction(async (tx) => {
       if (table === 'leave_requests') {
         await tx.$executeRaw`DELETE FROM public.leave_decision_events WHERE leave_request_id = ${id}::uuid`;
@@ -137,7 +136,7 @@ export class RecycleBinService {
       }
       const result = await delegate(tx, table).deleteMany({ where: { id, deleted_at: { not: null } } });
       if (result.count !== 1) throw new NotFoundError('Item not found in the recycle bin');
-      await this.audit(tx, req, 'deleted', table, id);
+      await this.audit(tx, req, 'deleted', table, id, actorName);
     });
   }
 }

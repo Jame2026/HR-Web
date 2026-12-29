@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
+import { useSnapshotResource } from "@/shared/hooks/useSnapshotResource";
+import { useBranchScope } from "@/context/BranchContext";
 import { useUiText } from "@/hooks/useUiText";
 import { usePermissions } from "@/features/auth";
 import { confirmAction } from "@/shared/components/ui/confirmation";
@@ -21,9 +23,14 @@ const tabs: [SettingsTab, string][] = [["flows", "Flows"], ["assignments", "Assi
 
 function ApprovalFlowsSettings() {
   const $ui = useUiText();
-  const [settings, setSettings] = useState<ApprovalSettings>();
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadError, setLoadError] = useState<string>();
+  const { userBranchId } = useBranchScope();
+  const { data: settings, reload, setData: setSettings } = useSnapshotResource<ApprovalSettings>({
+    name: "approval-settings",
+    scope: userBranchId,
+    fetcher: async () => ({ data: await approvalApi.getSettings(), complete: true }),
+    onError: cause => setLoadError(cause instanceof Error ? cause.message : ""),
+  });
   const url = useApprovalSettingsUrl(settings);
   const [choosingCondition, setChoosingCondition] = useState(false);
   const [stepDialog, setStepDialog] = useState<StepDialogTarget>();
@@ -35,16 +42,6 @@ function ApprovalFlowsSettings() {
   const flowSteps = stepDialog ? numberApprovalSteps(stepDialog.flow.steps) : [];
   const editingStep = stepDialog?.step;
   const editingIndex = stepDialog?.reviewerIndex;
-
-  useEffect(() => {
-    let active = true;
-    void approvalApi.getSettings().then(value => {
-      if (active) setSettings(value);
-    }).catch((cause: unknown) => {
-      if (active) setLoadError(cause instanceof Error ? cause.message : "");
-    });
-    return () => { active = false; };
-  }, [loadAttempt]);
 
   /** Clears the error and status messages before the user moves on. */
   function clearMessages() {
@@ -82,7 +79,8 @@ function ApprovalFlowsSettings() {
       onSaved?.();
       url.closeEditors();
       setStatus(message);
-      setSettings(await approvalApi.getSettings());
+      const saved = await approvalApi.getSettings();
+      setSettings(() => saved);
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : $ui("Unable to save changes"));
@@ -147,7 +145,7 @@ function ApprovalFlowsSettings() {
       <div role="alert" className="flex flex-wrap items-center gap-3 text-destructive">
         <p className="[overflow-wrap:anywhere]">{loadError || $ui("Unable to load approval settings")}</p>
         <button type="button" className="min-h-11 rounded-[10px] border border-[#dfe3ec] bg-white px-4 font-semibold text-[#2b52d1]"
-          onClick={() => { setLoadError(undefined); setLoadAttempt(attempt => attempt + 1); }}>
+          onClick={() => { setLoadError(undefined); void reload(); }}>
           {$ui("Retry")}
         </button>
       </div>

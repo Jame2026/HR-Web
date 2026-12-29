@@ -97,13 +97,14 @@ export function useAdmin() {
   }, [data.branches, isSuperAdmin, userBranchId, selectedBranchId]);
 
   // Refresh password reset requests periodically
+  const { loadData } = data;
   useEffect(() => {
     // Poll instead of subscribing to Supabase Realtime.
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") data.loadData();
+      if (document.visibilityState === "visible") loadData();
     }, 60_000);
     return () => window.clearInterval(timer);
-  }, [data]);
+  }, [loadData]);
 
   return {
     isSuperAdmin,

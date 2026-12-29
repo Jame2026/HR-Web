@@ -1,10 +1,10 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { useUiText } from "@/hooks/useUiText";
 import type { ModuleCount } from "../types";
 
 interface RecycleBinFilterChipsProps {
   filter: string;
-  setFilter: (f: string) => void;
+  setFilter: (filter: string) => void;
   totalCount: number;
   counts: ModuleCount[];
 }
@@ -15,49 +15,30 @@ export const RecycleBinFilterChips = memo(function RecycleBinFilterChips({
   totalCount,
   counts,
 }: RecycleBinFilterChipsProps) {
-  const $ui = useAppUiText();
-  return (
-    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-      <button
-        type="button"
-        onClick={() => setFilter("all")}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          filter === "all"
-            ? "bg-primary text-primary-foreground shadow-2xs"
-            : "bg-white hover:bg-accent text-foreground border border-border"
-        }`}
-      >
-        <span>{$ui("All")}</span>
-        <span
-          className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-            filter === "all" ? "bg-white/20 text-white" : "bg-muted text-foreground"
-          }`}
-        >
-          {totalCount}
-        </span>
-      </button>
+  const $ui = useUiText();
+  const tabs = [{ table: "all", name: "All", count: totalCount }, ...counts];
 
-      {counts.map((m) => {
-        const isSelected = filter === m.table;
+  return (
+    <div className="flex w-fit min-w-0 max-w-full gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-[#dfe3ec] bg-[#edf0f6] p-1">
+      {tabs.map(({ table, name, count }) => {
+        const active = filter === table;
         return (
           <button
-            key={m.table}
+            key={table}
             type="button"
-            onClick={() => setFilter(m.table)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              isSelected
-                ? "bg-primary text-primary-foreground shadow-2xs"
-                : "bg-white hover:bg-accent text-foreground border border-border"
+            aria-pressed={active}
+            onClick={() => setFilter(table)}
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b52d1] ${
+              active ? "bg-white text-[#2b52d1] shadow-sm" : "text-slate-600 hover:bg-white/60"
             }`}
           >
-            <i className={`${m.icon} text-xs`} />
-            <span>{m.name}</span>
+            {$ui(name)}
             <span
-              className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                isSelected ? "bg-white/20 text-white" : "bg-muted text-foreground"
+              className={`min-w-5 rounded-full px-1.5 text-xs font-semibold tabular-nums leading-5 ${
+                active ? "bg-[#2b52d1] text-white" : "bg-slate-200 text-slate-600"
               }`}
             >
-              {m.count}
+              {count}
             </span>
           </button>
         );

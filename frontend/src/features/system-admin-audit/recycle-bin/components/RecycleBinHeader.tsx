@@ -1,45 +1,48 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { useUiText } from "@/hooks/useUiText";
 
 interface RecycleBinHeaderProps {
+  totalCount: number;
+  moduleCount: number;
+  loading: boolean;
   working: boolean;
-  totalCount?: number;
   onRefresh: () => void;
 }
 
 export const RecycleBinHeader = memo(function RecycleBinHeader({
+  totalCount,
+  moduleCount,
+  loading,
   working,
-  totalCount = 0,
   onRefresh,
 }: RecycleBinHeaderProps) {
-  const $ui = useAppUiText();
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-      <div>
-        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
-          <span>{$ui("WORKSPACE")}</span>
-          <span className="text-slate-300">/</span>
-          <span className="text-foreground">{$ui("SYSTEM ADMIN")}</span>
-        </div>
-        <div className="flex items-center gap-2.5 mt-1.5 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{$ui("Recycle Bin")}</h1>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-muted text-foreground border border-border">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            {totalCount}{" "}{$ui("deleted item")}{totalCount === 1 ? "" : "s"}
-          </span>
-        </div>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1">{$ui("Review, restore, or permanently purge soft-deleted records across all organization modules.")}</p>
-      </div>
+  const $ui = useUiText();
+  const busy = loading || working;
+  const refreshLabel = $ui("Refresh");
 
+  return (
+    <header className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{$ui("Recycle Bin")}</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          {$ui("{{total}} deleted items from {{n}} modules. Restore them or delete them forever.", {
+            total: totalCount,
+            n: moduleCount,
+          })}
+        </p>
+      </div>
       <button
+        id="recycle-bin-refresh"
         type="button"
-        onClick={onRefresh}
-        disabled={working}
-        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white text-foreground hover:text-foreground hover:bg-accent border border-input text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+        title={refreshLabel}
+        aria-label={refreshLabel}
+        aria-disabled={busy}
+        onClick={busy ? undefined : onRefresh}
+        className="d-btn h-10 min-h-10 shrink-0 gap-2 px-3 text-sm normal-case rounded-lg border-[#dfe3ec] bg-white text-[#2b52d1] shadow-sm hover:border-[#2b52d1] hover:bg-blue-50 focus-visible:outline-[#2b52d1] aria-disabled:cursor-wait aria-disabled:opacity-60"
       >
-        <i className={`ri-refresh-line text-sm ${working ? "animate-spin text-[#0088cc]" : ""}`} />
-        <span>{$ui("Refresh")}</span>
+        <i aria-hidden="true" className={`ri-refresh-line text-lg ${loading ? "motion-safe:animate-spin" : ""}`} />
+        <span className="hidden sm:inline">{refreshLabel}</span>
       </button>
-    </div>
+    </header>
   );
 });

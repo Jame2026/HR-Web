@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback } from "react";
+import { useSnapshotResource } from "@/shared/hooks/useSnapshotResource";
 import { api } from "@/shared/lib/apiClient";
-import { asResult } from "@/shared/api/recordLookups";
 import { useAuth } from "@/features/auth";
 import { useBranchScope } from "@/context/BranchContext";
 import { listAuthAccounts } from "../api";
@@ -18,50 +18,70 @@ import {
 } from "./adminDataProcessors";
 import type { AppRole, DirectoryEmployee, PasswordResetRequest, UserAssignment, AuthAccountsResult } from "../types";
 
+interface AdminData {
+  roles: AppRole[];
+  users: UserAssignment[];
+  branches: { id: string; name: string; is_site?: boolean; branch_id?: string }[];
+  passwordResetRequests: PasswordResetRequest[];
+  employees: DirectoryEmployee[];
+  unconfirmedEmails: Set<string>;
+  userLoadError: string | null;
+}
+
+const EMPTY: AdminData = {
+  roles: [],
+  users: [],
+  branches: [],
+  passwordResetRequests: [],
+  employees: [],
+  unconfirmedEmails: new Set(),
+  userLoadError: null,
+};
+
 export function useAdminData() {
   const { user } = useAuth();
   const { isSuperAdmin, userBranchId, targetBranch } = useBranchScope();
+  const effectiveBranch = targetBranch || userBranchId || null;
 
-  const [roles, setRoles] = useState<AppRole[]>([]);
-  const [users, setUsers] = useState<UserAssignment[]>([]);
-  const [branches, setBranches] = useState<{ id: string; name: string; is_site?: boolean; branch_id?: string }[]>([]);
-  const [passwordResetRequests, setPasswordResetRequests] = useState<PasswordResetRequest[]>([]);
-  const [employees, setEmployees] = useState<DirectoryEmployee[]>([]);
-  const [unconfirmedEmails, setUnconfirmedEmails] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
-  const [userLoadError, setUserLoadError] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setUserLoadError(null);
-
-    const effectiveBranch = targetBranch || userBranchId || null;
+  const fetcher = useCallback(async () => {
+    let complete = true;
+    let userLoadError: string | null = null;
+    // A 403 is a stable answer for this caller, not a failed refresh.
+    const failed = (err: any) => {
+      if (err?.status !== 403) complete = false;
+    };
+    const list = (endpoint: string) =>
+      api.get<any[]>(endpoint).then(
+        (data) => ({ data }),
+        (err) => {
+          failed(err);
+          return { data: null };
+        }
+      );
 
     const authAccountsPromise: Promise<AuthAccountsResult> = listAuthAccounts().catch((err) => {
-      const msg = err instanceof Error ? err.message : "Failed to load auth accounts";
-      setUserLoadError(msg);
+      failed(err);
+      userLoadError = err instanceof Error ? err.message : "Failed to load auth accounts";
       return { accounts: [], assignments: null, deleted_assignments: null };
     });
 
     // Branch admins see their branch; the server also limits what each caller can see.
     const branchParam = !isSuperAdmin && effectiveBranch ? `?branchId=${encodeURIComponent(effectiveBranch)}` : "";
-    const empQuery = asResult(api.get<any[]>(`/employees/directory${branchParam}`));
+    const empQuery = list(`/employees/directory${branchParam}`);
 
     const [rolesRes, usersRes, employeesRes, resetRequestsRes, authAccountsResult, branchesRes, locationsRes] =
       await Promise.all([
-        asResult(api.get<any[]>("/auth/admin/app-roles")),
-        asResult(api.get<any[]>("/auth/admin/assignments")),
+        list("/auth/admin/app-roles"),
+        list("/auth/admin/assignments"),
         empQuery,
-        asResult(api.get<any[]>("/auth/admin/password-reset-requests")),
+        list("/auth/admin/password-reset-requests"),
         authAccountsPromise,
-        asResult(api.get<any[]>("/reference/branches")),
-        asResult(api.get<any[]>("/reference/work-locations")),
+        list("/reference/branches"),
+        list("/reference/work-locations"),
       ]);
 
     const locationsMap = new Map(((locationsRes.data || []) as any[]).map((loc) => [loc.id, loc]));
     const branchesList = (branchesRes.data || []) as any[];
-
-    setBranches(buildCombinedBranches(branchesList, locationsRes.data || []));
 
     const enrichedRoles = buildEnrichedRoles(rolesRes.data || [], branchesList, locationsMap);
     const visibleRoles = filterVisibleRoles(enrichedRoles, isSuperAdmin, effectiveBranch);
@@ -100,28 +120,32 @@ export function useAdminData() {
     // Filter employees for autofill to those with contact info (email or phone)
     const actionableEmployees = (employeesRes.data || []).filter((e: any) => Boolean(e.email || e.phone));
 
-    setRoles(visibleRoles);
-    setUsers(filteredUsers);
-    setUnconfirmedEmails(unconfirmed);
-    setEmployees(buildEnrichedEmployees(actionableEmployees, locationsMap, branchesList));
-    setPasswordResetRequests(filteredResets);
-    setLoading(false);
-  }, [isSuperAdmin, userBranchId, targetBranch, user?.email]);
+    const data: AdminData = {
+      roles: visibleRoles,
+      users: filteredUsers,
+      branches: buildCombinedBranches(branchesList, locationsRes.data || []),
+      passwordResetRequests: filteredResets,
+      employees: buildEnrichedEmployees(actionableEmployees, locationsMap, branchesList),
+      unconfirmedEmails: unconfirmed,
+      userLoadError,
+    };
+    return { data, complete };
+  }, [isSuperAdmin, effectiveBranch, user?.email]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const { data, loading, reload, setData } = useSnapshotResource<AdminData>({
+    name: "admin",
+    scope: `${isSuperAdmin}:${effectiveBranch}`,
+    fetcher,
+  });
 
-  return {
-    roles,
-    users,
-    setUsers,
-    branches,
-    passwordResetRequests,
-    employees,
-    unconfirmedEmails,
-    loading,
-    userLoadError,
-    loadData,
-  };
+  const setUsers = useCallback(
+    (update: React.SetStateAction<UserAssignment[]>) =>
+      setData((current) => ({
+        ...current,
+        users: typeof update === "function" ? update(current.users) : update,
+      })),
+    [setData]
+  );
+
+  return { ...(data ?? EMPTY), setUsers, loading, loadData: reload };
 }

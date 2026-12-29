@@ -17,9 +17,9 @@ export function useEntranceAnimation(key: string, selector?: string) {
         const targets = selector ? Array.from(root.querySelectorAll(selector)).slice(0, 12) : [root];
         if (!targets.length) return;
         gsap.from(targets, {
-          opacity: 0,
+          opacity: selector ? 0 : 0.85,
           ...(selector ? { y: 16 } : {}),
-          duration: selector ? 0.45 : 0.3,
+          duration: selector ? 0.45 : 0.12,
           stagger: selector ? 0.035 : 0,
           ease: 'power2.out',
           clearProps: selector ? 'opacity,transform' : 'opacity',

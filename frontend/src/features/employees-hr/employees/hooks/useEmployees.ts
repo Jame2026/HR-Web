@@ -38,8 +38,7 @@ export function useEmployees() {
 
   const data = useEmployeesData({
     isPartnerBranchBlocked,
-    targetBranch,
-    selectedSiteId,
+    referenceScope: user?.id && role ? JSON.stringify([user.id, role, targetBranch, selectedSiteId]) : null,
     workSites: workSitesFromBranchScope,
   });
 

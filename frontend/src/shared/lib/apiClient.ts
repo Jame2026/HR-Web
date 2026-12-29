@@ -20,18 +20,23 @@ export class ApiClientError extends Error {
 // on the same page don't fire the same network call twice.
 const inFlight = new Map<string, Promise<any>>();
 
-function inFlightKey(endpoint: string, options: RequestInit): string {
-  return `${options.method || 'GET'}:${endpoint}`;
+type GetOptions = RequestInit & { inFlightScope?: string };
+
+// A successful write can invalidate reads made through a different endpoint.
+let mutationVersion = 0;
+export function getMutationVersion() {
+  return mutationVersion;
 }
 
 async function executeRequest<T>(
   endpoint: string,
-  options: RequestInit,
+  { inFlightScope, ...options }: GetOptions,
   accessToken: string | null,
   allowNoContent = false
 ): Promise<T> {
-  const key = inFlightKey(endpoint, options);
-  const isGet = (options.method || 'GET').toUpperCase() === 'GET';
+  const method = (options.method || 'GET').toUpperCase();
+  const key = JSON.stringify([inFlightScope, method, endpoint]);
+  const isGet = method === 'GET';
 
   if (isGet && inFlight.has(key)) {
     return inFlight.get(key) as Promise<T>;
@@ -55,6 +60,7 @@ async function executeRequest<T>(
 
   const promise = fetch(url, { ...options, headers })
     .then(async (response) => {
+      if (response.ok && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) mutationVersion++;
       if (allowNoContent && (response.status === 204 || response.status === 304)) {
         return undefined as T;
       }
@@ -119,7 +125,7 @@ export async function request<T>(
 }
 
 export const api = {
-  get: <T>(url: string, options?: RequestInit, allowNoContent = false) =>
+  get: <T>(url: string, options?: GetOptions, allowNoContent = false) =>
     request<T>(url, { method: 'GET', ...options }, allowNoContent),
   post: <T>(url: string, body?: any, options?: RequestInit) =>
     request<T>(url, { method: 'POST', body: JSON.stringify(body), ...options }),

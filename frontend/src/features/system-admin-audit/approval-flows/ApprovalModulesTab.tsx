@@ -28,6 +28,13 @@ export function ApprovalModulesTab({ renderHeaderAction, editing, setEditing, mo
   return (
     <div className="space-y-3">
       {renderHeaderAction($ui("Create Module"), () => setEditing("new"), !available.length)}
+      {!available.length && (
+        <p role="status" className="text-sm text-muted-foreground sm:text-right">
+          {moduleChoices.length
+            ? $ui("All available modules have already been added.")
+            : $ui("No modules are available to add right now.")}
+        </p>
+      )}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50">

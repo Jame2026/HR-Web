@@ -1,24 +1,24 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { RecycleBinHeader } from "./components/RecycleBinHeader";
-import { RecycleBinStatsRow } from "./components/RecycleBinStatsRow";
-import { RecycleBinFilterChips } from "./components/RecycleBinFilterChips";
-import { RecycleBinListView } from "./components/RecycleBinListView";
-import { RecycleBinConfirmModal } from "./components/RecycleBinConfirmModal";
+import { useCallback, useMemo, useState } from "react";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { useUiText } from "@/hooks/useUiText";
+import { RecycleBinBranchSelect } from "./components/RecycleBinBranchSelect";
+import { RecycleBinConfirmModal } from "./components/RecycleBinConfirmModal";
+import { RecycleBinDetailDrawer } from "./components/RecycleBinDetailDrawer";
+import { RecycleBinFilterChips } from "./components/RecycleBinFilterChips";
+import { RecycleBinHeader } from "./components/RecycleBinHeader";
+import { RecycleBinListView } from "./components/RecycleBinListView";
 import { useRecycleBin } from "./hooks/useRecycleBin";
 import { ALL_BRANCHES } from "./hooks/useRecycleBinData";
-import { RecycleBinBranchSelect } from "./components/RecycleBinBranchSelect";
-import { RecycleBinDetailDrawer } from "./components/RecycleBinDetailDrawer";
-import { useCallback, useMemo, useState } from "react";
 import type { BinItem } from "./types";
 
+const TABLE_LIMIT = 500;
+const pageClassName = "min-h-screen min-w-0 max-w-full space-y-4 bg-[#f5f7fb] p-3 font-sans text-[#1a2233] sm:space-y-5 sm:p-4 lg:p-5";
+
 export default function RecycleBinPage() {
-  const $ui = useAppUiText();
+  const $ui = useUiText();
   const {
-    isAdmin, items, loading, filter, setFilter, filteredItems,
-    counts, loadItems, confirming, setConfirming, working,
-    restore, selectedIds, toggleSelectItem, toggleSelectAll,
-    clearSelection, handleBulkRestore, handleConfirmBulkDelete,
+    isAdmin, items, loading, loadError, announcement, filter, setFilter, filteredItems,
+    counts, loadItems, confirming, setConfirming, working, deletingKey, restore,
     handleConfirmDeleteSingle, handleExecuteDelete, isPartnerBranchBlocked,
     userBranchName, userBranchId, canPickBranch, binBranch, setBinBranch, branchOptions,
   } = useRecycleBin();
@@ -28,93 +28,100 @@ export default function RecycleBinPage() {
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] p-3 sm:p-4 lg:p-5 font-sans">
-        <div className="space-y-5">
-          <RecycleBinHeader working={false} onRefresh={() => {}} totalCount={0} />
-          <PartnerBranchPrivacyShield
-            moduleName="Recycle Bin"
-            userBranchName={userBranchName}
-            hasNoBranch={!userBranchId}
-          />
-        </div>
+      <div className={pageClassName}>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{$ui("Recycle Bin")}</h1>
+        <PartnerBranchPrivacyShield
+          moduleName="Recycle Bin"
+          userBranchName={userBranchName}
+          hasNoBranch={!userBranchId}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
-      <div className="flex-1 min-w-0">
-        <div className="p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5">
-          {/* 1. Header */}
-          <RecycleBinHeader
-            working={working}
-            totalCount={items.length}
-            onRefresh={loadItems}
-          />
+    <div className={pageClassName}>
+      <RecycleBinHeader
+        totalCount={items.length}
+        moduleCount={counts.length}
+        loading={loading}
+        working={working}
+        onRefresh={loadItems}
+      />
 
-          {/* 2. Stats Row */}
-          <RecycleBinStatsRow
-            totalItems={items.length}
-            activeModulesCount={counts.length}
-          />
-
-          {/* 3. Module Filter Chips */}
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <RecycleBinFilterChips
-              filter={filter}
-              setFilter={setFilter}
-              totalCount={items.length}
-              counts={counts}
+      <div className="flex min-w-0 flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <RecycleBinFilterChips
+          filter={filter}
+          setFilter={setFilter}
+          totalCount={items.length}
+          counts={counts}
+        />
+        {canPickBranch && (
+          <fieldset disabled={working} className="flex min-w-0 max-w-full shrink-0 [&>label]:max-w-full [&_select]:min-w-0 [&_select]:border-[#dfe3ec] [&_select]:text-[#1a2233]">
+            <RecycleBinBranchSelect
+              value={binBranch ?? ALL_BRANCHES}
+              allValue={ALL_BRANCHES}
+              branches={branchOptions}
+              onChange={setBinBranch}
             />
-            {canPickBranch && (
-              <RecycleBinBranchSelect
-                value={binBranch ?? ALL_BRANCHES}
-                allValue={ALL_BRANCHES}
-                branches={branchOptions}
-                onChange={(branchId) => { clearSelection(); setBinBranch(branchId); }}
-              />
-            )}
-          </div>
-
-          {/* 4. Unified Data Table View */}
-          <RecycleBinListView
-            loading={loading}
-            items={filteredItems}
-            isAdmin={isAdmin}
-            working={working}
-            selectedIds={selectedIds}
-            onToggleSelect={toggleSelectItem}
-            onToggleSelectAll={toggleSelectAll}
-            onClearSelection={clearSelection}
-            onView={setViewing}
-            onRestore={restore}
-            onBulkRestore={handleBulkRestore}
-            onConfirmDelete={handleConfirmDeleteSingle}
-            onConfirmBulkDelete={handleConfirmBulkDelete}
-          />
-
-          {/* 5. Detail panel from the right */}
-          <RecycleBinDetailDrawer
-            item={viewing}
-            isAdmin={isAdmin}
-            working={working}
-            branchNames={branchNames}
-            onClose={closeDetail}
-            onRestore={restore}
-            onConfirmDelete={handleConfirmDeleteSingle}
-          />
-
-          {/* 6. Delete Confirm Dialog */}
-          <RecycleBinConfirmModal
-            confirming={confirming}
-            working={working}
-            onCancel={() => setConfirming(null)}
-            onConfirm={handleExecuteDelete}
-          />
-
-          <p className="text-[11px] text-muted-foreground text-center pt-2">{$ui("Personal notifications and system configuration records are permanently purged by design and do not appear in Recycle Bin.")}</p>
-        </div>
+          </fieldset>
+        )}
       </div>
+
+      {counts.some(({ count }) => count >= TABLE_LIMIT) && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <i aria-hidden="true" className="ri-alert-line" />
+          <p>{$ui("Only {{limit}} deleted items per module are shown. Some items may be missing.", { limit: TABLE_LIMIT })}</p>
+        </div>
+      )}
+
+      <div role="status" className="sr-only">{announcement}</div>
+      {loadError && !loading && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dfe3ec] bg-white p-4">
+          <p className="min-w-0 break-words text-sm text-red-700">{loadError}</p>
+          <button
+            type="button"
+            disabled={working}
+            onClick={loadItems}
+            className="d-btn d-btn-sm border-[#2b52d1] bg-[#2b52d1] text-white hover:border-blue-800 hover:bg-blue-800"
+          >
+            {$ui("Retry")}
+          </button>
+        </div>
+      )}
+      {(!loadError || filteredItems.length > 0) && (
+        <RecycleBinListView
+          key={`${binBranch}:${filter}`}
+          items={filteredItems}
+          loading={loading}
+          working={working}
+          deletingKey={deletingKey}
+          isAdmin={isAdmin}
+          onView={setViewing}
+          onRestore={restore}
+          onConfirmDelete={handleConfirmDeleteSingle}
+        />
+      )}
+
+      <RecycleBinDetailDrawer
+        item={viewing}
+        isAdmin={isAdmin}
+        working={working}
+        branchNames={branchNames}
+        onClose={closeDetail}
+        onRestore={restore}
+        onConfirmDelete={handleConfirmDeleteSingle}
+      />
+      <RecycleBinConfirmModal
+        confirming={confirming}
+        working={working}
+        onCancel={() => setConfirming(null)}
+        onConfirm={handleExecuteDelete}
+      />
+
+      <p className="pt-2 text-center text-xs text-slate-600">
+        {$ui("Personal notifications and system configuration records are permanently purged by design and do not appear in Recycle Bin.")}
+      </p>
     </div>
   );
 }

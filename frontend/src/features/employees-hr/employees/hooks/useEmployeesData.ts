@@ -4,22 +4,22 @@ import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { phoneToSyntheticEmail, isPhoneSyntheticEmail, syntheticEmailToPhone } from "@/lib/phoneUtils";
 import { compareBiometricIds } from "@/lib/biometricUtils";
+import { invalidateEmployeeReferenceNames, loadEmployeeReferenceNames, type NameList } from "./employeeReferenceNames";
 import type { Employee, Branch, AppRole, AccountStatus, BiometricDeviceRef } from "../types";
 
 interface UseEmployeesDataProps {
   isPartnerBranchBlocked: boolean;
-  targetBranch: string | null;
-  selectedSiteId: string | null;
+  referenceScope: string | null;
   workSites: { id: string; name: string; branch_id: string; is_default?: boolean }[];
 }
 
 export function useEmployeesData({
   isPartnerBranchBlocked,
-  workSites: initialWorkSites = [],
+  referenceScope,
+  workSites,
 }: UseEmployeesDataProps) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [workSites] = useState<{ id: string; name: string; branch_id: string; is_default?: boolean }[]>(initialWorkSites);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [contractTypes, setContractTypes] = useState<string[]>([]);
   const [jobStatuses, setJobStatuses] = useState<string[]>([]);
@@ -70,28 +70,7 @@ export function useEmployeesData({
     api.get<Branch[]>("/reference/branches").then(setBranches).catch(() => setBranches([]));
     // Work sites come from the branch scope via props (useEmployees).
 
-    const loadRealTable = async (tbl: string, setter: (vals: string[]) => void, fallback: string[] = []) => {
-      try {
-        const endpoint = `/reference/${tbl.replaceAll("_", "-")}`;
-        const data = await api.get<any[]>(endpoint);
-        if (data) {
-          const vals = Array.from(new Set(data.map((d: any) => d.name).filter(Boolean)));
-          setter(vals.length > 0 ? vals : fallback);
-        } else if (fallback.length > 0) {
-          setter(fallback);
-        }
-      } catch {
-        if (fallback.length > 0) setter(fallback);
-      }
-    };
-
-    loadRealTable("departments", setDepartments);
-    loadRealTable("divisions", setDivisions);
-    loadRealTable("positions", setPositions);
     setEmployeeTypes(["FULL-TIME", "HOD", "INTERNSHIP", "PART-TIME"]);
-    loadRealTable("employee_levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
-    loadRealTable("contract_types", setContractTypes);
-    loadRealTable("job_statuses", setJobStatuses);
 
     api.get<any>("/employees/directory-metadata").then((metadata) => {
       setRoles(metadata.roles || []);
@@ -101,6 +80,25 @@ export function useEmployeesData({
     api.get<BiometricDeviceRef[]>("/reference/biometric-devices")
       .then(setBiometricDevices).catch(() => setBiometricDevices([]));
   }, [loadEmployees, isPartnerBranchBlocked]);
+
+  useEffect(() => {
+    let current = true;
+    if (isPartnerBranchBlocked) invalidateEmployeeReferenceNames();
+    function loadNames(list: NameList, setNames: (names: string[]) => void, fallback: string[] = []) {
+      setNames(fallback);
+      if (isPartnerBranchBlocked) return;
+      void loadEmployeeReferenceNames(list, referenceScope).then(names => {
+        if (current && names.length) setNames(names);
+      }).catch(() => { /* Keep the fallback; failed reads are not cached. */ });
+    }
+    loadNames("departments", setDepartments);
+    loadNames("divisions", setDivisions);
+    loadNames("positions", setPositions);
+    loadNames("employee-levels", setEmployeeLevels, ["Intern", "Junior", "Mid-level", "Senior", "Lead", "Manager", "Director", "Executive"]);
+    loadNames("contract-types", setContractTypes);
+    loadNames("job-statuses", setJobStatuses);
+    return () => { current = false; };
+  }, [isPartnerBranchBlocked, referenceScope]);
 
   useEffect(() => {
     const identifiers = employees

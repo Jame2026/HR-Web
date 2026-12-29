@@ -48,6 +48,8 @@ export function formatBiometricId(rawId?: string | null, _branchName?: string | 
   return paddedPin;
 }
 
+const biometricIdCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 /**
  * Natural comparison for sorting BU Biometric IDs:
  * "001" comes before "002", "010", "100".
@@ -79,5 +81,5 @@ export function compareBiometricIds(
     return 1;
   }
 
-  return aStr.localeCompare(bStr, undefined, { numeric: true, sensitivity: "base" });
+  return biometricIdCollator.compare(aStr, bStr);
 }
