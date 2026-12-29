@@ -1,9 +1,8 @@
 import { useUiText } from "@/hooks/useUiText";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { approvalApi } from "./api";
-import type { RemoveAction, SaveAction } from "./settingsActions";
+import type { RemoveAction, RenderHeaderAction, SaveAction } from "./settingsActions";
 import { approvalModuleName } from "./settingsNames";
-import { primaryClass } from "./styles";
 import type { ApprovalAssignment, ApprovalSettings } from "./types";
 
 const approvalConditionChipClasses = {
@@ -12,6 +11,7 @@ const approvalConditionChipClasses = {
 };
 
 type Props = {
+  renderHeaderAction: RenderHeaderAction;
   settings: ApprovalSettings;
   busy: boolean;
   onCreate: () => void;
@@ -22,13 +22,13 @@ type Props = {
 };
 
 /** Assignments tab: which flow each module uses, for which scope and in which order, with row actions. */
-export function AssignmentsTab({ settings, busy, onCreate, onView, onEdit, mutate, remove }: Props) {
+export function AssignmentsTab({ renderHeaderAction, settings, busy, onCreate, onView, onEdit, mutate, remove }: Props) {
   const $ui = useUiText();
   const canCreate = settings.flows.some(row => row.is_active) && Object.keys(settings.modules).length > 0;
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><button type="button" className={primaryClass} disabled={!canCreate} onClick={onCreate}>{$ui("Assign Approval Flow")}</button></div>
+      {renderHeaderAction($ui("Assign Approval Flow"), onCreate, !canCreate)}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[50rem] table-fixed text-left text-sm">
           <colgroup>

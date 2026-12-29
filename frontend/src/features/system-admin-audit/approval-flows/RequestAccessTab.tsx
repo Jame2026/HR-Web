@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
 import { api } from "@/shared/lib/apiClient";
+import type { SearchableSelectHandle } from "@/components/SearchableSelect";
 import { confirmAction } from "@/shared/components/ui/confirmation";
+import type { RenderHeaderAction } from "./settingsActions";
 import { EmployeeSelect } from "./EmployeeSelect";
 import { primaryClass, secondaryClass } from "./styles";
 
@@ -14,7 +16,8 @@ type Module = typeof modules[number];
 type Person = { id: string; name: string; code: string | null };
 type Row = Person & { viewer: Module[]; cc: Module[]; legacyLeave: boolean };
 
-export function RequestAccessTab() {
+export function RequestAccessTab({ renderHeaderAction }: Readonly<{ renderHeaderAction: RenderHeaderAction }>) {
+  const picker = useRef<SearchableSelectHandle>(null);
   const ui = useUiText();
   const [role, setRole] = useState<Role>("viewer");
   const [rows, setRows] = useState<Row[]>();
@@ -63,6 +66,9 @@ export function RequestAccessTab() {
     { ...selected, viewer: [], cc: [], legacyLeave: false });
 
   return <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+    {renderHeaderAction(role === "viewer" ? ui("Add Viewer") : ui("Add HR Reviewer (CC)"), () => {
+      picker.current?.open();
+    }, saving || !rows || !!error)}
     <div className="flex flex-wrap gap-2">
       {(["viewer", "cc"] as const).map(key => (
         <button type="button" key={key} aria-pressed={role === key} disabled={saving}
@@ -76,7 +82,7 @@ export function RequestAccessTab() {
       : ui("View selected requests across all branches and receive CC notifications. Approval steps are configured separately.")}</p>
     <div className="flex flex-wrap items-center gap-3">
       <div className="w-full sm:w-80">
-        <EmployeeSelect target={selected?.id} onChange={(_id, person) => setSelected(person)} />
+        <EmployeeSelect openRef={picker} target={selected?.id} onChange={(_id, person) => setSelected(person)} />
       </div>
       {selected && <button className={secondaryClass} type="button" onClick={() => setSelected(undefined)}>{ui("Clear")}</button>}
       <span role="status" className="text-xs text-muted-foreground sm:ml-auto">

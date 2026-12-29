@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { useUiText } from "@/hooks/useUiText";
-import { SearchableSelect } from "@/components/SearchableSelect";
+import { SearchableSelect, type SearchableSelectProps } from "@/components/SearchableSelect";
 import { formatEmployeeDesignation } from "@/shared/lib/employeeName";
 import { approvalApi, type ApprovalEmployee } from "./api";
 
-/** Searchable employee picker for a reviewer; keeps the chosen employee's name shown while searching. */
-export function EmployeeSelect({ target, onChange }: Readonly<{ target?: string; onChange: (value: string, employee?: { id: string; name: string; code: string | null }) => void }>) {
+export function EmployeeSelect({ target, onChange, openRef }: Readonly<{
+  target?: string;
+  openRef?: SearchableSelectProps["openRef"];
+  onChange: (value: string, employee?: { id: string; name: string; code: string | null }) => void;
+}>) {
   const $ui = useUiText();
   const [query, setQuery] = useState("");
   const [employees, setEmployees] = useState<ApprovalEmployee[]>([]);
@@ -37,6 +40,7 @@ export function EmployeeSelect({ target, onChange }: Readonly<{ target?: string;
   }));
   const selectedLabel = selected && selected.id === target ? selected.name : target;
   return <SearchableSelect
+    openRef={openRef}
     portalled
     showCount
     options={options}

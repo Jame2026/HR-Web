@@ -1,6 +1,6 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useImperativeHandle, useRef, useMemo } from "react";
 
 export interface SearchableSelectOption {
   readonly value: string;
@@ -10,7 +10,12 @@ export interface SearchableSelectOption {
   readonly avatarUrl?: string | null;
 }
 
+export interface SearchableSelectHandle {
+  open(): void;
+}
+
 export interface SearchableSelectProps {
+  readonly openRef?: React.Ref<SearchableSelectHandle>;
   readonly options: Array<string | SearchableSelectOption>;
   readonly value: string;
   readonly onChange: (value: string) => void;
@@ -47,6 +52,7 @@ function getButtonStateClass(disabled: boolean, isOpen: boolean): string {
 }
 
 export function SearchableSelect({
+  openRef,
   options,
   value,
   onChange,
@@ -95,6 +101,14 @@ export function SearchableSelect({
     onSearchChange?.(query);
   };
 
+  const open = () => {
+    if (disabled) return;
+    updateSearch("");
+    setIsOpen(true);
+  };
+
+  useImperativeHandle(openRef, () => ({ open }));
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const container = containerRef.current;
@@ -137,8 +151,7 @@ export function SearchableSelect({
     if (!isOpen) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
-        updateSearch("");
-        setIsOpen(true);
+        open();
       }
       return;
     }

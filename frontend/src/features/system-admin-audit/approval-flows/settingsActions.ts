@@ -1,3 +1,5 @@
+export type RenderHeaderAction = (label: string, onClick: () => void, disabled?: boolean, id?: string) => React.ReactNode;
+
 /** Runs a save, shows `message`, reloads settings and closes the open editor; resolves false when it failed. */
 export type SaveAction = (action: () => Promise<unknown>, message: string, onSaved?: () => void) => Promise<boolean>;
 

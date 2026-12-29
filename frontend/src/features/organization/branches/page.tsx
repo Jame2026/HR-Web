@@ -11,6 +11,10 @@ import type { Branch } from "./types";
 
 const TAB_STORAGE_KEY = "hr_branch_active_tab";
 
+function isBranchTab(tab: string | null): tab is BranchTabType {
+  return tab === "profile" || tab === "all" || STRUCTURE_TABS.some(({ id }) => id === tab);
+}
+
 export default function Branches() {
   const $ui = useAppUiText();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,11 +30,8 @@ export default function Branches() {
   } = useBranches();
 
   const [activeTab, setActiveTabState] = useState<BranchTabType>(() => {
-    const urlTab = searchParams.get("tab") as string | null;
-    if (urlTab && urlTab !== "approval-flow" && urlTab !== "schedule") return urlTab as BranchTabType;
-    const storedTab = localStorage.getItem(TAB_STORAGE_KEY) as string | null;
-    if (storedTab && storedTab !== "approval-flow" && storedTab !== "schedule") return storedTab as BranchTabType;
-    return "profile";
+    const tab = searchParams.get("tab") || localStorage.getItem(TAB_STORAGE_KEY);
+    return isBranchTab(tab) ? tab : "profile";
   });
 
   const urlBu = searchParams.get("bu");
@@ -81,11 +82,12 @@ export default function Branches() {
   }, [branches, setSelectedBranch, setSelectedBranchId, setSearchParams]);
 
   useEffect(() => {
-    const urlTab = searchParams.get("tab") as string | null;
-    if (urlTab === "approval-flow" || urlTab === "schedule") {
+    const urlTab = searchParams.get("tab");
+    if (!urlTab) return;
+    if (!isBranchTab(urlTab)) {
       handleTabChange("profile");
-    } else if (urlTab && urlTab !== activeTab) {
-      setActiveTabState(urlTab as BranchTabType);
+    } else if (urlTab !== activeTab) {
+      setActiveTabState(urlTab);
       localStorage.setItem(TAB_STORAGE_KEY, urlTab);
     }
   }, [searchParams, activeTab, handleTabChange]);
@@ -119,8 +121,6 @@ export default function Branches() {
                 <span className="text-foreground">
                   {isStructureTab
                     ? $ui("ORG STRUCTURE (MASTER DATA)")
-                    : activeTab === "sites"
-                    ? $ui("SITES")
                     : $ui("BUSINESS UNIT (BU)")}
                 </span>
               </div>
@@ -130,11 +130,9 @@ export default function Branches() {
                     ? activeStructureItem?.label || $ui("Org Structure")
                     : activeTab === "all"
                     ? $ui("Business Unit Management")
-                    : activeTab === "sites"
-                    ? $ui("Sites Management")
                     : currentBranch?.company_name || currentBranch?.name || $ui("Company Profile")}
                 </h1>
-                {!isStructureTab && activeTab !== "all" && activeTab !== "sites" && currentBranch && (
+                {activeTab === "profile" && currentBranch && (
                   <span className={`inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-full border ${currentBranch.status === "active" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-muted text-foreground border-border"}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${currentBranch.status === "active" ? "bg-emerald-500" : "bg-slate-400"}`} />
                     {currentBranch.status === "active" ? $ui("Active") : $ui("Inactive")}
@@ -150,7 +148,7 @@ export default function Branches() {
                   {activeStructureItem.description}{$ui("• Company-wide master data (not limited to any single BU)")}</p>
               )}
             </div>
-            {canCreateBranch && activeTab !== "sites" && !isStructureTab && (
+            {canCreateBranch && !isStructureTab && (
               <button type="button" onClick={openAddModal} className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#0088cc] hover:bg-[#0077b3] text-white text-[12.5px] sm:text-[13px] font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer w-full sm:w-auto">
                 <i className="ri-add-line text-base" />{$ui("New Business Unit")}</button>
             )}

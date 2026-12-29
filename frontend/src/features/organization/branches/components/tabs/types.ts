@@ -1,6 +1,5 @@
 export type BranchTabType =
   | "profile"
-  | "sites"
   | "divisions"
   | "departments"
   | "positions"

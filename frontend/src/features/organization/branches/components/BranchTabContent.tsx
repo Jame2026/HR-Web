@@ -4,7 +4,6 @@ import { BranchStatsRow } from "./BranchStatsRow";
 import { BranchFilters } from "./BranchFilters";
 import { BranchGrid } from "./BranchGrid";
 import { BranchCompanyProfileSection } from "./BranchCompanyProfileSection";
-import { BranchWorkSitesSection } from "./BranchWorkSitesSection";
 import { BranchBiometricsSection } from "./BranchBiometricsSection";
 import { BranchDivisionsSection } from "./BranchDivisionsSection";
 import { BranchDepartmentsSection } from "./BranchDepartmentsSection";
@@ -112,19 +111,6 @@ export function BranchTabContent({
               <BranchBiometricsSection branchId={currentBranch.id} branchName={currentBranch.name} canManage={canManage} />
             </div>
           )}
-        </div>
-      )}
-
-      {activeTab === "sites" && currentBranch && (
-        <div className="space-y-4 sm:space-y-6 pt-1 sm:pt-2">
-          <div className="bg-white rounded-xl border border-border shadow-2xs overflow-hidden">
-            <BranchWorkSitesSection
-              branchId={currentBranch.id}
-              branchName={currentBranch.company_name || currentBranch.name}
-              branches={branches}
-              canManage={canManage}
-            />
-          </div>
         </div>
       )}
 

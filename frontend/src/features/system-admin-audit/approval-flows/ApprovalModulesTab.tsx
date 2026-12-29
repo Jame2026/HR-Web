@@ -1,11 +1,11 @@
 import { useUiText } from "@/hooks/useUiText";
 import { approvalApi, type ApprovalModuleEntry, type ApprovalSettings } from "./api";
 import { ApprovalModuleForm } from "./ApprovalModuleForm";
-import type { RemoveAction, SaveAction } from "./settingsActions";
-import { primaryClass, secondaryClass } from "./styles";
+import type { RemoveAction, RenderHeaderAction, SaveAction } from "./settingsActions";
+import { secondaryClass } from "./styles";
 
 type Props = {
-  /** From the URL: "new" for Create Module, a module code for Edit Module, null for the list. */
+  renderHeaderAction: RenderHeaderAction;
   editing: string | null;
   setEditing: (value: string | null) => void;
   modules: ApprovalModuleEntry[];
@@ -15,8 +15,7 @@ type Props = {
   remove: RemoveAction;
 };
 
-/** Modules tab: lists connected approval modules and opens Create / Edit Module from the `module` URL parameter. */
-export function ApprovalModulesTab({ editing, setEditing, modules, moduleChoices, busy, mutate, remove }: Props) {
+export function ApprovalModulesTab({ renderHeaderAction, editing, setEditing, modules, moduleChoices, busy, mutate, remove }: Props) {
   const $ui = useUiText();
   const editedModule = editing && editing !== "new" ? modules.find(module => module.code === editing) : undefined;
   const available = moduleChoices.filter(choice => !modules.some(module => module.code === choice.code));
@@ -28,10 +27,7 @@ export function ApprovalModulesTab({ editing, setEditing, modules, moduleChoices
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
-        <button type="button" className={primaryClass} disabled={busy || !available.length}
-          onClick={() => setEditing("new")}>{$ui("Create Module")}</button>
-      </div>
+      {renderHeaderAction($ui("Create Module"), () => setEditing("new"), !available.length)}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50">

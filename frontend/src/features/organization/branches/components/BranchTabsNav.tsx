@@ -42,12 +42,6 @@ export function BranchTabsNav({
       icon: "ri-building-line",
       group: "core" as const,
     },
-    {
-      id: "sites" as BranchTabType,
-      label: "Sites",
-      icon: "ri-map-pin-2-line",
-      group: "core" as const,
-    },
     ...STRUCTURE_TABS,
   ];
 
@@ -100,19 +94,6 @@ export function BranchTabsNav({
         >
           <i className="ri-building-line text-sm sm:text-base" />
           <span>{$ui("Company Profile")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("sites")}
-          className={`pb-2.5 sm:pb-3 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === "sites"
-              ? "border-[#0088cc] text-[#0088cc]"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:border-input"
-          }`}
-        >
-          <i className="ri-map-pin-2-line text-sm sm:text-base" />
-          <span>{$ui("Sites")}</span>
         </button>
 
         {/* Dropdown Menu for Structure & Master Data */}
