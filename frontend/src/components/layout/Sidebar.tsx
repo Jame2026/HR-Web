@@ -41,7 +41,7 @@ export default function Sidebar() {
       <nav className="sidebar-navigation" aria-label={tx("Workspace")}>
         {sections.map(section => (
           <section key={section.label} aria-label={tx(section.label)}>
-            <h2><span className="sidebar-section-icon" aria-hidden="true">{section.icon}</span>{tx(section.label)}</h2>
+            <h2>{tx(section.label)}</h2>
             {section.items.map(item => (
               <NavItem key={item.path ?? item.label} item={item} current={current} parent={section.label} />
             ))}

@@ -71,7 +71,7 @@ export function RegisterFingerprintModal({
   if (!isOpen || !employee) return null;
 
   const empName = [employee.first_name, employee.last_name].filter(Boolean).join(" ") || employee.email || "Employee";
-  const empCode = employee.employee_code || (employee.biometric_user_id ? String(employee.biometric_user_id) : "95");
+  const empCode = employee.employee_code || (employee.biometric_user_id ? String(employee.biometric_user_id) : $ui("Not available"));
 
   const handleFingerClick = (finger: FingerConfig) => {
     setActiveFingerId(finger.id);

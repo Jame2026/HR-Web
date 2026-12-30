@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { api } from "@/shared/lib/apiClient";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { StatusStyleMenuItem } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 import {
@@ -14,6 +15,39 @@ import { LocationFormDialog } from "./LocationFormDialog";
 
 const control = "h-11 rounded-lg border border-border bg-card px-3 text-sm";
 const button = "h-11 rounded-lg border border-border px-4 text-sm font-semibold";
+
+// A menu rather than a select: the select locks page scrolling, which shifts the layout
+// and swallows the first click on the next filter.
+function FilterSelect({ label, allLabel, value, options, onChange }: Readonly<{
+  label: string; allLabel: string; value: string; options: (readonly [string, string])[]; onChange: (value: string) => void;
+}>) {
+  // Returning focus after a mouse pick draws a ring; keyboard users still get focus back.
+  const byPointer = useRef(false);
+  const choices = [["", allLabel] as const, ...options];
+  const selected = choices.find(([key]) => key === value)?.[1] ?? allLabel;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`${label}: ${selected}`}
+          className={`${control} flex w-full items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48`}>
+          <span className="truncate">{selected}</span>
+          <i className="ri-arrow-down-s-line text-muted-foreground" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-lg"
+        onPointerDown={() => { byPointer.current = true; }}
+        onKeyDown={() => { byPointer.current = false; }}
+        onCloseAutoFocus={(event) => {
+          if (byPointer.current) event.preventDefault();
+          byPointer.current = false;
+        }}>
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {choices.map(([key, text]) => <DropdownMenuRadioItem key={key} value={key}>{text}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 function useClockLocations() {
   const [state, setState] = useState<{ data?: ClockLocationData; failed: boolean; loading: boolean }>({ failed: false, loading: true });
@@ -96,7 +130,7 @@ export function ClockLocationsPage() {
         </div>
         <p className="text-sm">{address || $ui("Not available")}</p>
         <p className="mt-auto text-sm text-muted-foreground">
-          {location.employees.length} {$ui("employees")} · {sync(location)}
+          {sync(location)}
         </p>
         <div className="flex gap-2">
           {hasPosition(location) && (
@@ -126,9 +160,6 @@ export function ClockLocationsPage() {
           <p className="text-sm text-muted-foreground">{$ui("Places where employees can clock in and out.")}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" className={`${button} w-11 px-0`} onClick={reload} title={$ui("Refresh")} aria-label={$ui("Refresh")}>
-            <i className="ri-download-cloud-2-line text-lg text-info" aria-hidden="true" />
-          </button>
           {canManage && (
             <button type="button" className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
               onClick={() => setDialog({ kind: "form", id: null, branchId: bu })}>+ {$ui("Add Location")}</button>
@@ -165,22 +196,15 @@ export function ClockLocationsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap gap-2">
         <input type="search" className={`${control} min-w-56 flex-1`} value={search} aria-label={$ui("Search clock locations")}
           placeholder={$ui("Search clock locations...")} onChange={(event) => setFilter("search", event.target.value)} />
-        <select className={control} value={bu} aria-label="BU" onChange={(event) => setFilter("bu", event.target.value)}>
-          <option value="">{$ui("All BUs")}</option>
-          {data?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-        </select>
-        <select className={control} value={type} aria-label={$ui("Clock-in type")} onChange={(event) => setFilter("type", event.target.value)}>
-          <option value="">{$ui("All clock-in types")}</option>
-          {CLOCK_IN_TYPES.map(([value, label]) => <option key={value} value={value}>{$ui(label)}</option>)}
-          <option value="not-set">{$ui("Not set")}</option>
-        </select>
-        <select className={control} value={status} aria-label={$ui("Status")} onChange={(event) => setFilter("status", event.target.value)}>
-          <option value="">{$ui("All statuses")}</option>
-          {Object.entries(STATUS_LABELS).map(([value, [label]]) => <option key={value} value={value}>{$ui(label)}</option>)}
-        </select>
+        <FilterSelect label="BU" allLabel={$ui("All BUs")} value={bu} onChange={(value) => setFilter("bu", value)}
+          options={(data?.branches ?? []).map((branch) => [branch.id, branch.name] as const)} />
+        <FilterSelect label={$ui("Clock-in type")} allLabel={$ui("All clock-in types")} value={type} onChange={(value) => setFilter("type", value)}
+          options={[...CLOCK_IN_TYPES.map(([value, label]) => [value, $ui(label)] as const), ["not-set", $ui("Not set")] as const]} />
+        <FilterSelect label={$ui("Status")} allLabel={$ui("All statuses")} value={status} onChange={(value) => setFilter("status", value)}
+          options={Object.entries(STATUS_LABELS).map(([value, [label]]) => [value, $ui(label)] as const)} />
       </div>
 
       {loading && !data && <p role="status" className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">{$ui("Loading...")}</p>}
@@ -195,7 +219,7 @@ export function ClockLocationsPage() {
 
       {groups.map((group) => (
         <section key={group.id} aria-label={group.name} className="space-y-3">
-          <h2 className="text-lg font-semibold">{group.name} <span className="text-sm font-normal text-muted-foreground">{group.employees} {$ui("employees")}</span></h2>
+          <h2 className="text-lg font-semibold">{group.name}</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {group.locations.map(card)}
             {canManage && (

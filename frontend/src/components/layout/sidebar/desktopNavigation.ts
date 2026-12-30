@@ -3,7 +3,7 @@ import { DRAWER_GROUPS, pathToModule } from "../topbar/constants";
 import { isNavRouteActive } from "./navigation";
 
 export type MenuItem = { label: string; path?: string; children?: MenuItem[] };
-export type MenuSection = { label: string; icon: string; items: MenuItem[] };
+export type MenuSection = { label: string; items: MenuItem[] };
 
 interface Access {
   can: (module: string) => boolean;
@@ -17,15 +17,33 @@ interface Access {
 }
 
 const drawer = DRAWER_GROUPS.flatMap(group => group.items);
-// Section headings use colour emoji; the items below them keep plain bullets.
-const groupIcons: Record<string, string> = {
-  Core: "🏠",
-  Workforce: "💼",
-  Operations: "🛠️",
-  Insights: "📈",
-  System: "⚙️",
-};
 const childrenOf = (path: string) => drawer.find(item => item.path === path)?.children ?? [];
+
+// Shared menus keep the icons they already have; the rest are desktop-only labels.
+const itemIcons = new Map<string, string>([
+  ...drawer.flatMap(item => [item, ...(item.children ?? [])]),
+  ...assetNavigationItems,
+].map(item => [item.label, item.icon]));
+Object.entries({
+  "Admin Dashboard": "ri-dashboard-line",
+  "Super Admin": "ri-shield-user-line",
+  "Employee List": "ri-team-line",
+  "Add Employee": "ri-user-add-line",
+  "Employee Profile": "ri-profile-line",
+  "Salary & Compensation": "ri-money-dollar-circle-line",
+  "Dependents": "ri-parent-line",
+  "My Attendance": "ri-user-follow-line",
+  "Attendance Log": "ri-file-list-2-line",
+  "Team Attendance View": "ri-grid-line",
+  "Mark Attendance": "ri-checkbox-circle-line",
+  "Bulk Import": "ri-upload-2-line",
+  "Shift & Schedule": "ri-calendar-schedule-line",
+  "Punch": "ri-fingerprint-line",
+  "Live": "ri-broadcast-line",
+  "Assets": "ri-computer-line",
+  "Settings": "ri-settings-3-line",
+}).forEach(([label, icon]) => itemIcons.set(label, icon));
+export const menuIcon = (label: string) => itemIcons.get(label) ?? "ri-circle-line";
 
 export function desktopSections(access: Access): MenuSection[] {
   const { can } = access;
@@ -42,11 +60,11 @@ export function desktopSections(access: Access): MenuSection[] {
   const attendance = childrenOf("/attendance");
   const schedule = attendance.filter(item => item.module === "shifts" && can("shifts"));
   const sections: MenuSection[] = [
-    { label: "Main", icon: "📊", items: [
+    { label: "Main", items: [
       ...link("Admin Dashboard", "/dashboard"),
       ...branch("Super Admin", admin),
     ] },
-    { label: "Core HR", icon: "🧑‍💼", items: [
+    { label: "Core HR", items: [
       ...link("Dashboard", "/core-hr/dashboard"),
       ...link("Employee List", "/employees"),
       ...link("Org Chart", "/org-chart"),
@@ -58,7 +76,7 @@ export function desktopSections(access: Access): MenuSection[] {
       ...link("Documents", "/documents"),
       ...link("Dependents", "/employees?view=dependents"),
     ] },
-    { label: "Attendance", icon: "🕒", items: [
+    { label: "Attendance", items: [
       ...link("Dashboard", "/attendance?subTab=summary"),
       ...link("My Attendance", "/self-service?tab=attendance"),
       ...link("Attendance Log", "/attendance"),
@@ -87,7 +105,6 @@ const moved = new Set([
 function remainingSections({ can, employee, manageAssets }: Access): MenuSection[] {
   const sections = DRAWER_GROUPS.map(group => ({
     label: group.label,
-    icon: groupIcons[group.label] ?? "📁",
     items: group.items.flatMap<MenuItem>(item => {
       if (!item.children) return !moved.has(item.path) && can(item.module) ? [item] : [];
       const children = item.children.filter(child => !moved.has(child.path) && can(child.module ?? item.module));
@@ -97,7 +114,7 @@ function remainingSections({ can, employee, manageAssets }: Access): MenuSection
   }));
   const assets = assetNavigationItems.filter(item => !item.manageOnly || manageAssets)
     .map(({ key, label, action }) => ({ label, path: "/assets?" + new URLSearchParams(action ? { tab: key, action } : { tab: key }) }));
-  if (can("assets")) sections.push({ label: "Assets", icon: "💻", items: employee ? [{ label: "Assets", path: "/assets" }] : assets });
+  if (can("assets")) sections.push({ label: "Assets", items: employee ? [{ label: "Assets", path: "/assets" }] : assets });
   if (can("settings")) sections.find(section => section.label === "System")?.items.push({ label: "Settings", path: "/settings" });
   return sections;
 }

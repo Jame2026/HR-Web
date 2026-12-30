@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-
-const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-// A drawn pin avoids Leaflet's image files, which bundlers do not copy.
-const PIN = L.divIcon({ className: "", html: '<i class="ri-map-pin-2-fill" style="font-size:32px;color:#1565C0"></i>', iconSize: [32, 32], iconAnchor: [16, 31] });
+import { loadGoogleMaps, onGoogleMapsAuthFailure } from "@/lib/geocode";
 
 interface Props {
   latitude: number;
@@ -19,41 +13,64 @@ interface Props {
 export function LocationMap({ latitude, longitude, radius, onMove }: Readonly<Props>) {
   const $ui = useAppUiText();
   const element = useRef<HTMLDivElement>(null);
-  const layers = useRef<{ map: L.Map; marker: L.Marker; circle: L.Circle } | null>(null);
+  const layers = useRef<{ map: any; marker: any; circle: any } | null>(null);
   const move = useRef(onMove);
   move.current = onMove;
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const draggable = Boolean(onMove);
 
   useEffect(() => {
-    if (!element.current) return;
-    const map = L.map(element.current, { center: [latitude, longitude], zoom: 17, scrollWheelZoom: false });
-    L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 })
-      .on("tileerror", () => setFailed(true))
-      .on("tileload", () => setFailed(false))
-      .addTo(map);
-    L.control.scale({ imperial: false }).addTo(map);
-    const circle = L.circle([latitude, longitude], { radius, color: "#1565C0", dashArray: "6 6", fillOpacity: 0.15 }).addTo(map);
-    const marker = L.marker([latitude, longitude], { icon: PIN, draggable }).addTo(map);
-    marker.on("dragend", () => {
-      const point = marker.getLatLng();
-      move.current?.(point.lat, point.lng);
-    });
-    layers.current = { map, marker, circle };
-    // The dialog is still animating when the map is created.
-    const timer = window.setTimeout(() => map.invalidateSize(), 200);
-    return () => { window.clearTimeout(timer); layers.current = null; map.remove(); };
+    let cancelled = false;
+    const unsubscribeAuth = onGoogleMapsAuthFailure(() => setFailed(true));
+    loadGoogleMaps()
+      .then(() => {
+        if (cancelled || !element.current) return;
+        const maps = (window as any).google.maps;
+        const center = { lat: latitude, lng: longitude };
+        const map = new maps.Map(element.current, {
+          center,
+          zoom: 17,
+          scrollwheel: false,
+          scaleControl: true,
+          streetViewControl: false,
+          clickableIcons: false,
+        });
+        const circle = new maps.Circle({
+          map, center, radius, strokeColor: "#1565C0", strokeWeight: 2, fillColor: "#1565C0", fillOpacity: 0.15,
+        });
+        const marker = new maps.Marker({ map, position: center, draggable });
+        marker.addListener("dragend", () => {
+          const point = marker.getPosition();
+          move.current?.(point.lat(), point.lng());
+        });
+        layers.current = { map, marker, circle };
+        setReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      unsubscribeAuth();
+      layers.current?.marker.setMap(null);
+      layers.current?.circle.setMap(null);
+      layers.current = null;
+      setReady(false);
+    };
     // Created once; position and radius are applied below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draggable]);
 
   useEffect(() => {
     const current = layers.current;
-    if (!current) return;
-    current.marker.setLatLng([latitude, longitude]);
-    current.circle.setLatLng([latitude, longitude]).setRadius(radius);
-    current.map.setView([latitude, longitude]);
-  }, [latitude, longitude, radius]);
+    if (!ready || !current) return;
+    const center = { lat: latitude, lng: longitude };
+    current.marker.setPosition(center);
+    current.circle.setCenter(center);
+    current.circle.setRadius(radius);
+    current.map.setCenter(center);
+  }, [ready, latitude, longitude, radius]);
 
   return (
     <div>

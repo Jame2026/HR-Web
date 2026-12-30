@@ -63,8 +63,14 @@ export interface GeocodeResult {
   lat: number;
   lng: number;
   formattedAddress: string;
+  city?: string;
 
   precise: boolean;
+}
+
+function cityFrom(components: any[] = []): string {
+  const find = (type: string) => components.find((part) => part.types?.includes(type))?.long_name;
+  return find("locality") ?? find("administrative_area_level_1") ?? "";
 }
 
 export async function geocodeAddress(address: string): Promise<GeocodeResult> {
@@ -100,6 +106,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<GeocodeR
           lat: loc.lat(),
           lng: loc.lng(),
           formattedAddress: results[0].formatted_address,
+          city: cityFrom(results[0].address_components),
           precise: results[0].geometry.location_type === "ROOFTOP",
         });
       } else if (status === "ZERO_RESULTS") {

@@ -39,7 +39,7 @@ export async function clockLocations(access: ModuleAccess) {
       select: { id: true, branch_id: true, name: true, clock_in_type: true, site_type: true, status: true, address: true, city: true, latitude: true, longitude: true, geofence_radius_m: true },
       orderBy: { name: 'asc' },
     }),
-    prisma.biometric_devices.findMany({ where: { ...scoped, work_location_id: { not: null }, status: { not: 'inactive' } }, select: { work_location_id: true, last_sync_at: true } }),
+    prisma.biometric_devices.findMany({ where: { ...scoped, work_location_id: { not: null }, disabled_at: null }, select: { work_location_id: true, last_sync_at: true } }),
     prisma.employees.findMany({
       where: { deleted_at: null, status: { in: ['active', 'onboarding', 'probation'] }, ...scoped },
       select: { id: true, first_name: true, last_name: true, branch_id: true, default_work_location_id: true, site: true },

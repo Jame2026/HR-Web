@@ -49,8 +49,7 @@ export function useBiometricDevices(branchId: string) {
       device_serial: form.device_serial.trim(),
       device_ip: form.device_ip.trim() || null,
       device_port: parseInt(form.device_port || "4370", 10) || 4370,
-      device_model: form.device_model.trim() || "ZKTeco Biometric",
-      status: "online" as const,
+      device_model: form.device_model.trim() || null,
     };
 
     if (editingDevice) {

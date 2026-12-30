@@ -6,6 +6,7 @@ import { biometricService } from './modules/attendance/integrations/biometric/bi
 import { telegramAttendanceReminderService } from './modules/attendance/services/telegram-attendance-reminder.service.js';
 import { startMovementApplicationWorker } from './modules/employee-relations/services/movement-application.worker.js';
 import { autoCheckoutService } from './modules/attendance/services/auto-checkout.service.js';
+import { expireMigrations } from './modules/attendance/integrations/biometric/migration-lifecycle.service.js';
 
 const PORT = env.PORT;
 const app = createApp();
@@ -43,6 +44,9 @@ async function bootstrap() {
   watchdogInterval = setInterval(() => {
     biometricService.checkBiometricDeviceHealth().catch((err) => {
       logger.error('[ZKTeco Watchdog] Error in scheduled run:', err);
+    });
+    expireMigrations().catch((err) => {
+      logger.error('[ZKTeco Watchdog] Migration expiry failed:', err);
     });
   }, WATCHDOG_INTERVAL_MS);
 

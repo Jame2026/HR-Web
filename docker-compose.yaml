@@ -70,6 +70,9 @@ services:
       # One proxy (the external nginx) sits in front of the API; see README "Proxy and terminal IP settings".
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       ICLOCK_TRUST_PROXY: ${ICLOCK_TRUST_PROXY:-true}
+      # Server address and port shown to whoever sets up a terminal.
+      ICLOCK_PUBLIC_HOST: ${ICLOCK_PUBLIC_HOST:-}
+      ICLOCK_PUBLIC_PORT: ${ICLOCK_PUBLIC_PORT:-}
     ports:
       - "${HTTP_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-4000}:4000"
     networks:

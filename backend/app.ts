@@ -43,6 +43,8 @@ export function createApp(): Express {
     express.json({ limit: '100kb' }),
     express.urlencoded({ extended: true, limit: '100kb' }),
     express.text({ type: ['text/plain', 'text/html'], limit: '100kb' }));
+  // Terminals send tab-separated text under varying content types.
+  app.use('/iclock', express.text({ type: () => true, limit: '15mb' }));
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
   app.use(express.text({ type: ['text/plain', 'text/html'], limit: '15mb' }));

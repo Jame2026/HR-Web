@@ -8,28 +8,19 @@ import type {
   ClockLocation,
   TerminalEmployee,
   BiometricDeviceCommand,
-  MigrationLog,
 } from "../types";
 import type { BiometricDeviceFormState, WorkSite } from "@/features/organization";
 import type { ClockLocationFormState } from "../components/clockLocationFormState";
 
-const MIGRATION_STORAGE_KEY = "hr_terminal_migration_logs";
-
 export function useTerminalData() {
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [savedDeviceId, setSavedDeviceId] = useState<string>();
   const [devices, setDevices] = useState<TerminalDevice[]>([]);
   const [locations, setLocations] = useState<ClockLocation[]>([]);
   const [employees, setEmployees] = useState<TerminalEmployee[]>([]);
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [commands, setCommands] = useState<BiometricDeviceCommand[]>([]);
-  const [migrationLogs, setMigrationLogs] = useState<MigrationLog[]>(() => {
-    try {
-      const stored = localStorage.getItem(MIGRATION_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
 
   const [selectedBranchId, setSelectedBranchId] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -40,11 +31,11 @@ export function useTerminalData() {
   const [savingDevice, setSavingDevice] = useState(false);
   const [testingPingId, setTestingPingId] = useState<string | null>(null);
   const [syncingDeviceId, setSyncingDeviceId] = useState<string | null>(null);
-  const [migrating, setMigrating] = useState(false);
 
   // 1. Fetch all terminal data
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (quiet?: boolean) => {
+    // A background refresh keeps what is on screen and stays silent if it fails.
+    if (quiet !== true) setLoading(true);
     try {
       // One scoped read: the server applies the terminal module and the caller's branch.
       const overview = await api.get<{
@@ -94,9 +85,11 @@ export function useTerminalData() {
       }));
       setLocations(enrichedLocations);
       setCommands(cmdData);
+      setFailed(false);
     } catch (err) {
       console.error("Error fetching terminal data:", err);
-      toast(appUiText("Error"), appUiText("Could not load terminal data"), "error");
+      setFailed(true);
+      if (quiet !== true) toast(appUiText("Error"), appUiText("Could not load terminal data"), "error");
     } finally {
       setLoading(false);
     }
@@ -256,7 +249,7 @@ export function useTerminalData() {
       device_serial: form.device_serial.trim(),
       device_ip: form.device_ip.trim() || null,
       device_port: parseInt(form.device_port || "4370", 10) || 4370,
-      device_model: form.device_model.trim() || "ZKTeco Biometric",
+      device_model: form.device_model.trim() || null,
     };
 
     try {
@@ -264,15 +257,16 @@ export function useTerminalData() {
         await api.put(`/attendance/terminal/devices/${editingDevice.id}`, deviceMode === "assign" ? assignment : payload);
         toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" updated", { value0: (form.device_name) }), "success");
       } else {
-        await api.post("/attendance/terminal/devices", payload);
-        toast(appUiText("Success"), appUiText("Terminal \"{{value0}}\" registered", { value0: (form.device_name) }), "success");
+        const created = await api.post<{ id: string }>("/attendance/terminal/devices", payload);
+        setSavedDeviceId(created.id);
+        toast(appUiText("Success"), appUiText("{{value0}} was saved. Waiting for the machine to connect.", { value0: (form.device_name) }), "success");
       }
       closeDeviceModal();
       if (selectedBranchId !== "all" && form.branch_id) setSelectedBranchId(form.branch_id);
       fetchData();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to save device";
-      toast(appUiText("Error"), msg, "error");
+      // Shown in the form, which keeps what was typed.
+      return err instanceof Error ? err.message : "Failed to save device";
     } finally {
       setSavingDevice(false);
     }
@@ -289,6 +283,23 @@ export function useTerminalData() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete terminal";
       toast(appUiText("Error"), msg, "error");
+    }
+  };
+
+  const handleTogglePower = async (device: TerminalDevice) => {
+    const on = device.connection_status === "off";
+    if (!on) {
+      const users = employees.filter((employee) => employee.branch_id === device.branch_id
+        && (!device.work_location_id || employee.default_work_location_id === device.work_location_id)).length;
+      const warning = appUiText("{{value0}} employees use this machine. New clock-ins from it will not be counted.", { value0: users });
+      if (!await confirmAction(warning)) return;
+    }
+    try {
+      await api.post(`/attendance/terminal/devices/${device.id}/${on ? "turn-on" : "turn-off"}`);
+      toast(appUiText("Success"), appUiText(on ? "Device turned on" : "Device turned off"), "success");
+      fetchData();
+    } catch (err: unknown) {
+      toast(appUiText("Error"), err instanceof Error ? err.message : appUiText("Failed to save device"), "error");
     }
   };
 
@@ -325,29 +336,16 @@ export function useTerminalData() {
       const result = await api.post<{ queued: number }>(`/attendance/terminal/devices/${device.id}/sync-employees`, {
         employeeIds: specificEmpIds && specificEmpIds.length > 0 ? specificEmpIds : undefined,
       });
-      toast(
-        appUiText("Sync Queued!"),
-        appUiText("Queued {{value0}} employee profile(s) for {{value1}}. Machine will sync automatically.", { value0: (result.queued), value1: (device.device_name) }),
-        "success"
-      );
+      const message = device.connection_status === "offline"
+        ? appUiText("{{value0}} is offline. It will sync when it connects again.", { value0: device.device_name })
+        : appUiText("Sync requested. {{value0}} will answer the next time it contacts Samaki.", { value0: device.device_name });
+      toast(appUiText("Sync Queued!"), `${message} (${result.queued})`, "success");
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Sync failed";
       toast(/active employees/i.test(msg) ? appUiText("No Employees") : appUiText("Sync Failed"), msg, /active employees/i.test(msg) ? "warning" : "error");
     } finally {
       setSyncingDeviceId(null);
-    }
-  };
-
-  // Remove single employee from device
-  const handleRemoveEmployeeFromDevice = async (device: TerminalDevice, pin: string, empName: string) => {
-    if (!device.device_serial || !pin) return;
-    try {
-      await api.post(`/attendance/terminal/devices/${device.id}/remove-user`, { pin: String(pin) });
-      toast(appUiText("Command Queued"), appUiText("Queued deletion of {{value0}} (PIN: {{value1}}) from {{value2}}", { value0: (empName), value1: (pin), value2: (device.device_name) }), "success");
-      fetchData();
-    } catch (err: unknown) {
-      toast(appUiText("Error"), err instanceof Error ? err.message : appUiText("Failed to queue delete command"), "error");
     }
   };
 
@@ -367,70 +365,6 @@ export function useTerminalData() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to assign PINs";
       toast(appUiText("Error"), msg, "error");
-    }
-  };
-
-  // Device Migration
-  const handleMigrateDevice = async ({
-    sourceDeviceId,
-    targetDeviceId,
-    deleteFromSource,
-  }: {
-    sourceDeviceId: string;
-    targetDeviceId: string;
-    deleteFromSource: boolean;
-  }) => {
-    const source = devices.find((d) => d.id === sourceDeviceId);
-    const target = devices.find((d) => d.id === targetDeviceId);
-
-    if (!source || !target) {
-      toast(appUiText("Selection Error"), appUiText("Please select both source and target terminals"), "warning");
-      return;
-    }
-    if (source.id === target.id) {
-      toast(appUiText("Invalid Selection"), appUiText("Source and target terminals cannot be the same"), "warning");
-      return;
-    }
-
-    setMigrating(true);
-    try {
-      // The server finds the source's employees, checks their Device User IDs and queues the commands.
-      const result = await api.post<{ users: number }>("/attendance/terminal/migrate", {
-        sourceDeviceId: source.id,
-        targetDeviceId: target.id,
-        deleteFromSource,
-      });
-
-      const newLog: MigrationLog = {
-        id: `mig-${Date.now()}`,
-        source_serial: source.device_serial,
-        target_serial: target.device_serial,
-        source_name: source.device_name,
-        target_name: target.device_name,
-        user_count: result.users,
-        status: "success",
-        timestamp: new Date().toISOString(),
-      };
-
-      const updatedLogs = [newLog, ...migrationLogs].slice(0, 20);
-      setMigrationLogs(updatedLogs);
-      try {
-        localStorage.setItem(MIGRATION_STORAGE_KEY, JSON.stringify(updatedLogs));
-      } catch {
-        /* ignore */
-      }
-
-      toast(
-        appUiText("Migration Initiated!"),
-        appUiText("Successfully queued migration of {{value0}} users from \"{{value1}}\" to \"{{value2}}\".", { value0: (result.users), value1: (source.device_name), value2: (target.device_name) }),
-        "success"
-      );
-      fetchData();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Migration failed";
-      toast(appUiText("Migration Failed"), msg, "error");
-    } finally {
-      setMigrating(false);
     }
   };
 
@@ -461,7 +395,6 @@ export function useTerminalData() {
     filteredEmployees,
     branches,
     commands,
-    migrationLogs,
     selectedBranchId,
     setSelectedBranchId,
     searchTerm,
@@ -475,7 +408,6 @@ export function useTerminalData() {
     savingLocation,
     testingPingId,
     syncingDeviceId,
-    migrating,
     workSitesForModal,
     openAddDevice,
     openEditDevice,
@@ -487,12 +419,14 @@ export function useTerminalData() {
     handleDeleteDevice,
     handleSaveLocation,
     handleDeleteLocation,
+    handleTogglePower,
     handleTestPing,
     handleSyncEmployeesToDevice,
-    handleRemoveEmployeeFromDevice,
     handleAutoAssignPins,
-    handleMigrateDevice,
     refreshData: fetchData,
+    refreshQuietly: () => fetchData(true),
+    failed,
+    savedDeviceId,
   };
 }
 

@@ -3,7 +3,7 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 import { confirmAction } from "@/shared/components/ui/confirmation";
 import { organizationMutation } from "@/features/organization/branches/services/organizationApi";
-import { reverseGeocode } from "@/features/organization/branches/utils/reverseGeocode";
+import { reverseGeocode } from "@/lib/geocode";
 import { toast } from "@/components/Toast";
 import {
   CLOCK_IN_TYPES, formFrom, formPayload, formPosition, validateForm,
@@ -71,9 +71,10 @@ export function LocationFormDialog({ location, branchId, branches, locations, on
         if (accuracy > Number(form.radius)) note += `. ${$ui("This is wider than the radius. Capture again with a phone at the location.")}`;
         setGpsNote(note);
         setLocating(false);
-        const found = await reverseGeocode(latitude, longitude);
+        // The address is a convenience; the coordinates are kept if the lookup fails.
+        const found = await reverseGeocode(coords.latitude, coords.longitude).catch(() => null);
         // Fill only what is still empty, so typed text is kept.
-        setForm((current) => ({ ...current, address: current.address || found?.address || "", city: current.city || found?.city || "" }));
+        setForm((current) => ({ ...current, address: current.address || found?.formattedAddress || "", city: current.city || found?.city || "" }));
       },
       (error) => {
         setLocating(false);

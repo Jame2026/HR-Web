@@ -8,29 +8,9 @@ import { logger } from '../../../../config/logger.js';
 import { CLEARED_IN, CLEARED_OUT, stampIn, stampOut } from '../../services/record-source.js';
 import { prisma } from '../../../../config/database.js';
 import { ValidationError } from '../../../../utils/http-error.js';
-
-function punchLocalTime(timestamp: RawPunchRecord['timestamp']): { dateStr: string; timeStr: string; punchDate: Date } | null {
-  let dateStr: string;
-  let timeStr: string;
-  if (typeof timestamp === 'string' && timestamp.includes(' ') && !timestamp.includes('T') && !timestamp.includes('+') && !timestamp.endsWith('Z')) {
-    const [date, time] = timestamp.trim().split(/\s+/);
-    dateStr = date;
-    timeStr = time ? time.slice(0, 8) : '00:00:00';
-  } else {
-    const parsed = new Date(timestamp);
-    if (Number.isNaN(parsed.getTime())) return null;
-    const formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    });
-    const parts: Record<string, string> = {};
-    formatter.formatToParts(parsed).forEach((part) => { parts[part.type] = part.value; });
-    dateStr = `${parts.year}-${parts.month}-${parts.day}`;
-    timeStr = `${parts.hour}:${parts.minute}:${parts.second}`;
-  }
-  if (!dateStr || !timeStr) return null;
-  return { dateStr, timeStr, punchDate: new Date(`${dateStr}T${timeStr}+07:00`) };
-}
+import { punchLocalTime } from './punch-time.js';
+import { applyCommandAnswer } from './command-answer.js';
+import { render } from './migration-lifecycle.service.js';
 
 export class BiometricService extends BiometricDirectory {
 
@@ -52,10 +32,32 @@ export class BiometricService extends BiometricDirectory {
     const pendingCmds = await this.biometricRepo.findPendingCommands(deviceSerial);
     if (pendingCmds && pendingCmds.length > 0) {
       logger.info(`[ZKTeco ADMS] Dispatching ${pendingCmds.length} commands to SN: ${deviceSerial}`);
-      const commandLines = pendingCmds.map((c) => `C:${c.id}:${c.command}`).join('\r\n') + '\r\n';
-      const cmdIds = pendingCmds.map((c) => c.id);
-      await this.biometricRepo.markCommandsSent(cmdIds);
-      return commandLines;
+      const lines: string[] = [];
+      const sentIds: bigint[] = [];
+      const staleIds: bigint[] = [];
+      for (const command of pendingCmds) {
+        try {
+          // A migration row holds only its step name, so it is never sent as stored.
+          const line = command.migration_item_id ? await render(command) : command.command;
+          if (line === null) staleIds.push(command.id);
+          else {
+            lines.push(`C:${command.id}:${line}`);
+            sentIds.push(command.id);
+          }
+        } catch {
+          // Left pending: it is retried, and the run's expiry closes it if it never succeeds.
+          logger.error(`[ZKTeco ADMS] Could not build command ${command.id} for SN: ${deviceSerial}`);
+        }
+      }
+      if (staleIds.length) {
+        await prisma.biometric_device_commands.updateMany({
+          where: { id: { in: staleIds } }, data: { status: 'cancelled', completed_at: new Date() },
+        });
+      }
+      if (sentIds.length) {
+        await this.biometricRepo.markCommandsSent(sentIds);
+        return `${lines.join('\r\n')}\r\n`;
+      }
     }
 
     return 'OK\r\n';
@@ -64,33 +66,31 @@ export class BiometricService extends BiometricDirectory {
   /**
    * Handles POST /iclock/devicecmd for command acknowledgment
    */
-  async handleCommandAck(_deviceSerial: string, rawBody: string): Promise<void> {
+  async handleCommandAck(deviceSerial: string, rawBody: string): Promise<void> {
     const lines = rawBody.split('\n');
     for (const line of lines) {
       const match = /ID=(\d+)&Return=(-?\d+)/.exec(line);
       if (match) {
         const cmdId = Number.parseInt(match[1], 10);
         const returnCode = Number.parseInt(match[2], 10);
-        const status = returnCode === 0 ? 'success' : 'failed';
-        await this.biometricRepo.updateCommandStatus(cmdId, status);
+        await applyCommandAnswer(deviceSerial, BigInt(cmdId), returnCode);
       }
     }
   }
 
   /**
-   * Processes a single raw punch record into Prisma attendance and raw logs
+   * Applies an already stored punch to attendance. Returns the attendance record it changed.
    */
   async processPunchRecord(
     punch: RawPunchRecord,
-    options: { saveRawLog?: boolean; recordDeviceActivity?: boolean } = {}
-  ): Promise<void> {
-    const saveRawLog = options.saveRawLog ?? true;
+    options: { recordDeviceActivity?: boolean } = {}
+  ): Promise<string | undefined> {
     const recordDeviceActivity = options.recordDeviceActivity ?? true;
-    const { userId, timestamp, punchType, verifyType, deviceSerial } = punch;
+    const { userId, timestamp, deviceSerial } = punch;
     if (!userId || !timestamp) return;
     const localTime = punchLocalTime(timestamp);
     if (!localTime) return;
-    const { dateStr, timeStr, punchDate } = localTime;
+    const { dateStr, timeStr } = localTime;
 
     // 1. Look up device and employee
     const device = await this.getOrFetchDevice(deviceSerial || '');
@@ -99,14 +99,6 @@ export class BiometricService extends BiometricDirectory {
 
     if (!employee) {
       logger.warn(`[ZKTeco ADMS] User ID [${userId}] is not mapped to any employee in the directory.`);
-      if (saveRawLog) await this.biometricRepo.createRawLog({
-        device_serial: deviceSerial || 'ZK-ADMS',
-        biometric_user_id: String(userId),
-        punch_time: punchDate,
-        punch_state: punchType ?? 0,
-        verify_type: verifyType ?? 1,
-        processed: false,
-      });
       return;
     }
 
@@ -116,14 +108,6 @@ export class BiometricService extends BiometricDirectory {
     });
     if (turnedOff) {
       logger.warn(`[ZKTeco ADMS] Ignored a punch from a turned-off location (device ${deviceSerial}).`);
-      if (saveRawLog) await this.biometricRepo.createRawLog({
-        device_serial: deviceSerial || 'ZK-ADMS',
-        biometric_user_id: String(userId),
-        punch_time: punchDate,
-        punch_state: punchType ?? 0,
-        verify_type: verifyType ?? 1,
-        processed: false,
-      });
       return;
     }
 
@@ -142,17 +126,7 @@ export class BiometricService extends BiometricDirectory {
 
     logger.info(`[ZKTeco ADMS] ${description}`);
 
-    if (ignored || Object.keys(updatePayload).length === 0) {
-      if (saveRawLog) await this.biometricRepo.createRawLog({
-        device_serial: deviceSerial || 'ZK-ADMS',
-        biometric_user_id: String(userId),
-        punch_time: punchDate,
-        punch_state: punchType ?? 0,
-        verify_type: verifyType ?? 1,
-        processed: false,
-      });
-      return;
-    }
+    if (ignored || Object.keys(updatePayload).length === 0) return;
 
     // 4. Upsert attendance record via Repository
     const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
@@ -164,21 +138,11 @@ export class BiometricService extends BiometricDirectory {
       clock_in_branch_id: employee.branch_id || device?.branch_id || null,
     } as any);
 
-    // 5. Insert raw audit log linked to attendance record
-    if (saveRawLog) await this.biometricRepo.createRawLog({
-      device_serial: deviceSerial || 'ZK-ADMS',
-      biometric_user_id: String(userId),
-      punch_time: punchDate,
-      punch_state: punchType ?? 0,
-      verify_type: verifyType ?? 1,
-      processed: true,
-      attendance_record_id: savedRecord.id,
-    });
-
-    // 6. Update device activity
+    // 5. Update device activity
     if (deviceSerial && recordDeviceActivity) {
       await this.recordDeviceActivity(deviceSerial);
     }
+    return savedRecord.id;
   }
 
   /**
@@ -202,7 +166,7 @@ export class BiometricService extends BiometricDirectory {
     if (!target) throw new ValidationError('Active employee was not found');
 
     const rawLogs = await prisma.biometric_raw_logs.findMany({
-      where: { punch_time: { gte: monthStart, lt: monthEnd } },
+      where: { punch_time: { gte: monthStart, lt: monthEnd }, rejected_reason: null },
       orderBy: [{ punch_time: 'asc' }, { created_at: 'asc' }],
     });
 
@@ -271,7 +235,7 @@ export class BiometricService extends BiometricDirectory {
         punchType: log.punch_state ?? 0,
         verifyType: log.verify_type ?? 1,
         deviceSerial: log.device_serial,
-      }, { saveRawLog: false, recordDeviceActivity: false });
+      }, { recordDeviceActivity: false });
     }
 
     return { daysRebuilt: affectedDates.length, punchesReplayed: targetLogs.length };

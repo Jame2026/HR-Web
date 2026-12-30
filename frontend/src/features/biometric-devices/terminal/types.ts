@@ -2,7 +2,6 @@ export type TerminalTab =
   | "devices"
   | "clock-locations"
   | "employee-on-devices"
-  | "device-identifications"
   | "device-migration";
 
 export interface TerminalDevice {
@@ -19,6 +18,12 @@ export interface TerminalDevice {
   fingerprint_count?: number | null;
   log_count?: number | null;
   status: "online" | "offline" | "connecting" | string;
+  /** Worked out by the server when the list is read. */
+  connection_status?: "off" | "waiting" | "online" | "offline";
+  disabled_at?: string | null;
+  clock_ins_today?: number;
+  /** Last time the machine answered a request. */
+  last_answer_at?: string | null;
   last_sync_at?: string | null;
   created_at?: string | null;
   branches?: { id: string; name: string } | null;
@@ -36,6 +41,7 @@ export interface ClockLocation {
   longitude: number | null;
   geofence_radius_m: number | null;
   site_type?: string | null;
+  clock_in_type?: string | null;
   status?: string | null;
   is_default?: boolean;
   is_four_punch_enabled?: boolean;

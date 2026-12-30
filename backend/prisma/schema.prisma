@@ -855,8 +855,70 @@ model biometric_device_commands {
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   sent_at       DateTime? @db.Timestamptz(6)
   completed_at  DateTime? @db.Timestamptz(6)
+  return_code   Int?
+  // Migration commands store only the step; the line is rendered from the item at delivery.
+  migration_item_id String?                 @db.Uuid
+  migration_step    String?
+  finger_id         Int?                    @db.SmallInt
+  migration_item    device_migration_items? @relation(fields: [migration_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([device_serial, status], map: "idx_biometric_device_commands_device")
+  @@index([migration_item_id], map: "idx_biometric_device_commands_migration_item")
+  @@schema("public")
+}
+
+// Partial unique indexes (one active run per source and per target) live in the migration SQL.
+model device_migration_runs {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source_device_id String                   @db.Uuid
+  target_device_id String                   @db.Uuid
+  status           String                   @default("collecting")
+  actor_name       String
+  actor_role       String?
+  created_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  completed_at     DateTime?                @db.Timestamptz(6)
+  expires_at       DateTime                 @db.Timestamptz(6)
+  source_device    biometric_devices        @relation("migration_source", fields: [source_device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  target_device    biometric_devices        @relation("migration_target", fields: [target_device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  items            device_migration_items[]
+
+  @@schema("public")
+}
+
+model device_migration_items {
+  id          String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  run_id      String                      @db.Uuid
+  employee_id String                      @db.Uuid
+  pin         String
+  status      String                      @default("collecting")
+  error       String?
+  payload     String?
+  created_at  DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime                    @default(now()) @db.Timestamptz(6)
+  run         device_migration_runs       @relation(fields: [run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  employee    employees                   @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  commands    biometric_device_commands[]
+
+  @@unique([run_id, employee_id])
+  @@unique([run_id, pin])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model device_employees {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  device_id     String   @db.Uuid
+  employee_id   String   @db.Uuid
+  pin           String
+  state         String
+  command_id    BigInt?
+  error_message String?
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([device_id, employee_id])
+  @@index([command_id], map: "idx_device_employees_command")
   @@schema("public")
 }
 
@@ -881,8 +943,11 @@ model biometric_devices {
   updated_at            DateTime?       @default(now()) @db.Timestamptz(6)
   alerted_offline       Boolean?        @default(false)
   last_offline_alert_at DateTime?       @db.Timestamptz(6)
+  disabled_at           DateTime?       @db.Timestamptz(6)
   branches              branches?       @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
   work_locations        work_locations? @relation(fields: [work_location_id], references: [id], onUpdate: NoAction)
+  migrations_from       device_migration_runs[] @relation("migration_source")
+  migrations_to         device_migration_runs[] @relation("migration_target")
 
   @@schema("public")
 }
@@ -897,6 +962,7 @@ model biometric_raw_logs {
   verify_type          Int?                @default(1)
   processed            Boolean?            @default(false)
   attendance_record_id String?             @db.Uuid
+  rejected_reason      String?
   created_at           DateTime?           @default(now()) @db.Timestamptz(6)
   attendance_records   attendance_records? @relation(fields: [attendance_record_id], references: [id], onUpdate: NoAction)
 
@@ -1762,6 +1828,7 @@ model employees {
   webauthn_credentials                                             public_webauthn_credentials[]
   terminal_device_identifications                                  terminal_device_identifications[]
   work_logs                                                        work_logs[]
+  device_migration_items device_migration_items[]
 
   @@index([branch_id])
   @@index([deleted_at])

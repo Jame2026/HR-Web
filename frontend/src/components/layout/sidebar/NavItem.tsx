@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useUiText } from "@/hooks/useUiText";
-import type { MenuItem } from "./desktopNavigation";
+import { menuIcon, type MenuItem } from "./desktopNavigation";
 
 interface ItemProps {
   item: MenuItem;
@@ -11,6 +11,10 @@ interface ItemProps {
 
 function containsPath(item: MenuItem, path: string): boolean {
   return item.path === path || !!item.children?.some(child => containsPath(child, path));
+}
+
+function RowIcon({ label }: Readonly<{ label: string }>) {
+  return <i className={`${menuIcon(label)} sidebar-row-icon`} aria-hidden="true" />;
 }
 
 function Submenu({ item, current, parent }: Readonly<ItemProps>) {
@@ -32,6 +36,7 @@ function Submenu({ item, current, parent }: Readonly<ItemProps>) {
   return (
     <>
       <button type="button" className="sidebar-row" aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <RowIcon label={item.label} />
         {tx(item.label)}
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16">
           <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -55,6 +60,7 @@ export function NavItem(props: Readonly<ItemProps>) {
   if (!item.path) return null;
   return (
     <Link className="sidebar-row" to={item.path} aria-current={item.path === current ? "page" : undefined}>
+      <RowIcon label={item.label} />
       {tx(item.label)}
     </Link>
   );

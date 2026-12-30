@@ -15,35 +15,6 @@ export class BiometricRepository extends BaseRepository<
   }
 
   /**
-   * Save a raw hardware punch log
-   */
-  async createRawLog(
-    data: {
-      device_serial: string;
-      biometric_user_id: string;
-      punch_time: Date;
-      punch_state?: number;
-      verify_type?: number;
-      processed?: boolean;
-      attendance_record_id?: string | null;
-    },
-    tx?: TransactionClient
-  ): Promise<biometric_raw_logs> {
-    const client = tx || prisma;
-    return client.biometric_raw_logs.create({
-      data: {
-        device_serial: data.device_serial,
-        biometric_user_id: data.biometric_user_id,
-        punch_time: data.punch_time,
-        punch_state: data.punch_state ?? 0,
-        verify_type: data.verify_type ?? 1,
-        processed: data.processed ?? false,
-        attendance_record_id: data.attendance_record_id || null,
-      },
-    });
-  }
-
-  /**
    * Fetch device by its serial number including branch info
    */
   async findDeviceBySerial(deviceSerial: string, tx?: TransactionClient) {
@@ -79,6 +50,8 @@ export class BiometricRepository extends BaseRepository<
   async findDevicesForWatchdog(tx?: TransactionClient): Promise<any[]> {
     const client = tx || prisma;
     return client.biometric_devices.findMany({
+      // A device turned off on purpose must not raise offline alerts.
+      where: { disabled_at: null },
       select: {
         id: true,
         device_name: true,
@@ -118,24 +91,6 @@ export class BiometricRepository extends BaseRepository<
       data: {
         status: 'sent',
         sent_at: new Date(),
-      },
-    });
-  }
-
-  /**
-   * Update command status upon device execution acknowledgment
-   */
-  async updateCommandStatus(
-    commandId: bigint | number,
-    status: 'success' | 'failed',
-    tx?: TransactionClient
-  ): Promise<void> {
-    const client = tx || prisma;
-    await client.biometric_device_commands.update({
-      where: { id: BigInt(commandId) },
-      data: {
-        status,
-        completed_at: new Date(),
       },
     });
   }

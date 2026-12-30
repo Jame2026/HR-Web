@@ -274,6 +274,9 @@ CORS_ORIGIN=http://localhost:3000
 DATABASE_URL="REPLACE_WITH_DEVELOPMENT_DATABASE_URL"
 DIRECT_URL="REPLACE_WITH_DIRECT_DEVELOPMENT_URL"
 AUTH_JWT_SECRET="REPLACE_WITH_LOCAL_SIGNING_SECRET"
+# Optional: needed to copy fingerprints between terminals. 32 random bytes in base64:
+# node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+DEVICE_TEMPLATE_KEY=
 ```
 
 For a standalone local API, generate a signing secret once and paste the result into `backend/.env`.

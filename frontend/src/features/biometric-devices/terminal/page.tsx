@@ -2,11 +2,9 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useTerminalData } from "./hooks/useTerminalData";
-import { TerminalHeader } from "./components/TerminalHeader";
 import { DevicesTab } from "./components/DevicesTab";
 import { ClockLocationsPage } from "./clock-locations/ClockLocationsPage";
 import { EmployeeOnDevicesTab } from "./components/EmployeeOnDevicesTab";
-import { DeviceIdentificationsTab } from "./components/DeviceIdentificationsTab";
 import { DeviceMigrationTab } from "./components/DeviceMigrationTab";
 import { BiometricDeviceModal } from "@/features/organization";
 import type { TerminalTab } from "./types";
@@ -14,7 +12,7 @@ import type { BiometricDevice } from "@/features/organization";
 import { usePermissions } from "@/features/auth";
 import { RequestSettingsProvider } from "@/features/attendance-scheduling/attendance-logs/components/StatusStyleProvider";
 
-const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-identifications", "device-migration"];
+const VALID_TABS: TerminalTab[] = ["devices", "clock-locations", "employee-on-devices", "device-migration"];
 
 export default function TerminalPage() {
   const $ui = useAppUiText();
@@ -34,15 +32,14 @@ export default function TerminalPage() {
   }, [paramTab, searchParams, allowedTabs]);
 
   const {
-    loading, devices, locations, employees, filteredEmployees, branches,
-    commands, migrationLogs, selectedBranchId, setSelectedBranchId, searchTerm,
-    setSearchTerm, isDeviceModalOpen, assignmentOnly, editingDevice, savingDevice,
+    loading, devices, locations, employees, branches,
+    commands, selectedBranchId, isDeviceModalOpen, assignmentOnly, editingDevice, savingDevice,
     testingPingId,
-    syncingDeviceId, migrating, workSitesForModal, openAddDevice, openEditDevice,
+    syncingDeviceId, workSitesForModal, openAddDevice, openEditDevice,
     closeDeviceModal,
     handleSaveDevice, handleDeleteDevice,
-    handleTestPing, handleSyncEmployeesToDevice, handleRemoveEmployeeFromDevice,
-    handleAutoAssignPins, handleMigrateDevice, refreshData,
+    handleTogglePower, handleTestPing, handleSyncEmployeesToDevice,
+    handleAutoAssignPins, refreshData, refreshQuietly, failed, savedDeviceId,
   } = useTerminalData();
 
   const editingDeviceForModal = useMemo(() => {
@@ -77,10 +74,10 @@ export default function TerminalPage() {
       {activeTab === "devices" ? (
         <RequestSettingsProvider module="devices">
           <DevicesTab
-            devices={devices} commands={commands} loading={loading} branches={branches}
-            selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
+            devices={devices} locations={locations} employees={employees} commands={commands} loading={loading} branches={branches}
+            failed={failed} focusId={savedDeviceId} onRetry={refreshData} onRefresh={refreshQuietly}
             onOpenAddDevice={openAddDevice} onOpenEditDevice={openEditDevice} onDeleteDevice={handleDeleteDevice}
-            onTestPing={handleTestPing} onSyncEmployees={handleSyncEmployeesToDevice}
+            onTestPing={handleTestPing} onSyncEmployees={handleSyncEmployeesToDevice} onTogglePower={handleTogglePower}
             testingPingId={testingPingId} syncingDeviceId={syncingDeviceId}
           />
         </RequestSettingsProvider>
@@ -90,30 +87,10 @@ export default function TerminalPage() {
         </RequestSettingsProvider>
       ) : activeTab === "device-migration" ? (
         <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
-          <DeviceMigrationTab devices={devices} migrationLogs={migrationLogs} migrating={migrating} onMigrate={handleMigrateDevice} />
-        </div>
-      ) : activeTab === "device-identifications" ? (
-        <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
-          <DeviceIdentificationsTab employees={employees} onRefresh={refreshData} />
+          <DeviceMigrationTab devices={devices} />
         </div>
       ) : (
-        <>
-          <TerminalHeader
-            devices={devices} locations={locations} employees={employees} branches={branches}
-            selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
-            searchTerm={searchTerm} setSearchTerm={setSearchTerm} onOpenAddDevice={openAddDevice}
-            onRefresh={refreshData} loading={loading}
-          />
-          <div className="bg-white rounded-xl border border-border p-5 sm:p-6 shadow-2xs">
-            {activeTab === "employee-on-devices" && (
-              <EmployeeOnDevicesTab
-                employees={filteredEmployees} devices={devices} loading={loading}
-                onSyncEmployees={handleSyncEmployeesToDevice} onRemoveEmployee={handleRemoveEmployeeFromDevice}
-                onAutoAssignPins={handleAutoAssignPins} syncingDeviceId={syncingDeviceId} onRefresh={refreshData}
-              />
-            )}
-          </div>
-        </>
+        <EmployeeOnDevicesTab devices={devices} onAutoAssignPins={handleAutoAssignPins} />
       )}
 
       <BiometricDeviceModal
