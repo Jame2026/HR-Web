@@ -2,20 +2,24 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../../../config/database.js';
 import { assertRecordAccess, employeeScopeWhere, type ModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { offlineMinutes } from './clock-locations.js';
 
 export class TerminalService {
-  async dashboard() {
-    const [devices, locations, employees, branches, commands] = await Promise.all([
-      prisma.biometric_devices.findMany({ include: { branches: { select: { id: true, name: true } }, work_locations: { select: { id: true, name: true } } }, orderBy: { created_at: 'desc' } }),
-      prisma.work_locations.findMany({ where: { deleted_at: null }, include: { branches: { select: { id: true, name: true } } }, orderBy: { name: 'asc' } }),
+  async dashboard(access: ModuleAccess) {
+    const scoped = access.global ? {} : { branch_id: access.branchId };
+    const [devices, locations, employees, branches, allCommands] = await Promise.all([
+      prisma.biometric_devices.findMany({ where: scoped, include: { branches: { select: { id: true, name: true } }, work_locations: { select: { id: true, name: true } } }, orderBy: { created_at: 'desc' } }),
+      prisma.work_locations.findMany({ where: { deleted_at: null, ...(access.global ? {} : { branch_id: access.branchId! }) }, include: { branches: { select: { id: true, name: true } } }, orderBy: { name: 'asc' } }),
       prisma.employees.findMany({
-        where: { deleted_at: null, status: { in: ['active', 'onboarding', 'probation'] } },
+        where: { deleted_at: null, status: { in: ['active', 'onboarding', 'probation'] }, ...scoped },
         select: { id: true, first_name: true, last_name: true, employee_code: true, email: true, avatar_url: true, branch_id: true, default_work_location_id: true, biometric_user_id: true, status: true, department: true, position: true, site: true, working_location: true, branches: { select: { id: true, name: true } }, work_locations: { select: { id: true, name: true } } },
         orderBy: { first_name: 'asc' },
       }),
-      prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.branches.findMany({ where: { deleted_at: null, ...(access.global ? {} : { id: access.branchId! }) }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.biometric_device_commands.findMany({ orderBy: { created_at: 'desc' }, take: 50 }),
     ]);
+    const serials = new Set(devices.map((device) => device.device_serial));
+    const commands = access.global ? allCommands : allCommands.filter((command) => serials.has(command.device_serial));
     const enrichedLocations = locations.map((location) => ({
       ...location,
       device_count: devices.filter((device) => device.work_location_id === location.id).length,
@@ -23,29 +27,45 @@ export class TerminalService {
     }));
     return { devices, locations: enrichedLocations, employees, branches, commands: commands.map((command) => ({ ...command, id: command.id.toString() })) };
   }
-  createLocation(data: Record<string, unknown>) { return prisma.work_locations.create({ data: data as never }); }
-  updateLocation(id: string, data: Record<string, unknown>) { return prisma.work_locations.update({ where: { id }, data: data as never }); }
-  softDeleteLocation(id: string) { return prisma.work_locations.update({ where: { id }, data: { deleted_at: new Date() } }); }
-  createDevice(data: Record<string, unknown>) { return prisma.biometric_devices.create({ data: data as never }); }
-  updateDevice(id: string, data: Record<string, unknown>) { return prisma.biometric_devices.update({ where: { id }, data: data as never }); }
-  deleteDevice(id: string) { return prisma.biometric_devices.delete({ where: { id } }); }
-
-  async pingDevice(id: string) {
+  /** A device outside the caller's BU is refused. */
+  private async ownDevice(id: string, access: ModuleAccess) {
     const device = await prisma.biometric_devices.findUnique({ where: { id } });
     if (!device) throw new NotFoundError('Terminal not found');
-    const online = Boolean(device.device_ip || device.device_serial);
-    const updated = await prisma.biometric_devices.update({ where: { id: device.id }, data: { status: online ? 'online' : 'offline', last_sync_at: new Date() } });
-    return { device: updated, online };
+    assertRecordAccess(access, { branchId: device.branch_id }, { allowOwn: false });
+    return device;
   }
 
-  async syncEmployees(deviceId: string, employeeIds: string[]) {
-    const device = await prisma.biometric_devices.findUnique({ where: { id: deviceId } });
-    if (!device) throw new NotFoundError('Terminal not found');
+  createDevice(data: Record<string, unknown>, access: ModuleAccess) {
+    assertRecordAccess(access, { branchId: data.branch_id as string | null }, { allowOwn: false });
+    return prisma.biometric_devices.create({ data: data as never });
+  }
+
+  async updateDevice(id: string, data: Record<string, unknown>, access: ModuleAccess) {
+    await this.ownDevice(id, access);
+    if (data.branch_id !== undefined) assertRecordAccess(access, { branchId: data.branch_id as string | null }, { allowOwn: false });
+    return prisma.biometric_devices.update({ where: { id }, data: data as never });
+  }
+
+  async deleteDevice(id: string, access: ModuleAccess) {
+    await this.ownDevice(id, access);
+    return prisma.biometric_devices.delete({ where: { id } });
+  }
+
+  /** Devices push to the server, so "online" means heard from recently. Asking must not count as hearing. */
+  async pingDevice(id: string, access: ModuleAccess) {
+    const device = await this.ownDevice(id, access);
+    const limit = (await offlineMinutes()) * 60_000;
+    return { device, online: Boolean(device.last_sync_at && Date.now() - device.last_sync_at.getTime() <= limit) };
+  }
+
+  async syncEmployees(deviceId: string, employeeIds: string[], access: ModuleAccess) {
+    const device = await this.ownDevice(deviceId, access);
     const where = {
       deleted_at: null,
       status: { in: ['active', 'onboarding', 'probation'] },
       ...(employeeIds.length ? { id: { in: employeeIds } } : { branch_id: device.branch_id }),
       ...(device.work_location_id ? { default_work_location_id: device.work_location_id } : {}),
+      ...(access.global ? {} : { AND: [{ branch_id: access.branchId }] }),
     };
     const employees = await prisma.employees.findMany({ where, select: { id: true, first_name: true, last_name: true, biometric_user_id: true } });
     if (!employees.length) throw new NotFoundError('No active employees were found for this device');
@@ -61,12 +81,17 @@ export class TerminalService {
     }));
     await prisma.$transaction([
       prisma.biometric_device_commands.createMany({ data: commands }),
-      prisma.biometric_devices.update({ where: { id: device.id }, data: { user_count: employees.length, last_sync_at: new Date() } }),
+      prisma.biometric_devices.update({ where: { id: device.id }, data: { user_count: employees.length } }),
     ]);
     return { queued: commands.length };
   }
 
-  queueCommands(commands: Array<{ device_serial: string; command: string }>) {
+  async queueCommands(commands: Array<{ device_serial: string; command: string }>, access: ModuleAccess) {
+    if (!access.global) {
+      const serials = [...new Set(commands.map((command) => command.device_serial))];
+      const owned = await prisma.biometric_devices.count({ where: { device_serial: { in: serials }, branch_id: access.branchId } });
+      if (owned !== serials.length) throw new NotFoundError('Terminal not found');
+    }
     return prisma.biometric_device_commands.createMany({ data: commands.map((command) => ({ ...command, status: 'pending' })) });
   }
 
@@ -177,7 +202,10 @@ export class TerminalService {
     };
   }
 
-  updateEmployeePin(id: string, pin: string | null) {
+  async updateEmployeePin(id: string, pin: string | null, access: ModuleAccess) {
+    const employee = await prisma.employees.findFirst({ where: { id, deleted_at: null }, select: { branch_id: true } });
+    if (!employee) throw new NotFoundError('Employee not found');
+    assertRecordAccess(access, { branchId: employee.branch_id }, { allowOwn: false });
     return prisma.employees.update({ where: { id }, data: { biometric_user_id: pin } });
   }
 }

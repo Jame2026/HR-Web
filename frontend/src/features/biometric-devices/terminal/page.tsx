@@ -4,11 +4,10 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useTerminalData } from "./hooks/useTerminalData";
 import { TerminalHeader } from "./components/TerminalHeader";
 import { DevicesTab } from "./components/DevicesTab";
-import { ClockLocationsTab } from "./components/ClockLocationsTab";
+import { ClockLocationsPage } from "./clock-locations/ClockLocationsPage";
 import { EmployeeOnDevicesTab } from "./components/EmployeeOnDevicesTab";
 import { DeviceIdentificationsTab } from "./components/DeviceIdentificationsTab";
 import { DeviceMigrationTab } from "./components/DeviceMigrationTab";
-import { ClockLocationModal } from "./components/ClockLocationModal";
 import { BiometricDeviceModal } from "@/features/organization";
 import type { TerminalTab } from "./types";
 import type { BiometricDevice } from "@/features/organization";
@@ -38,10 +37,10 @@ export default function TerminalPage() {
     loading, devices, locations, employees, filteredEmployees, branches,
     commands, migrationLogs, selectedBranchId, setSelectedBranchId, searchTerm,
     setSearchTerm, isDeviceModalOpen, assignmentOnly, editingDevice, savingDevice,
-    isLocationModalOpen, editingLocation, savingLocation, testingPingId,
+    testingPingId,
     syncingDeviceId, migrating, workSitesForModal, openAddDevice, openEditDevice,
-    closeDeviceModal, openAddLocation, openEditLocation, closeLocationModal,
-    handleSaveDevice, handleDeleteDevice, handleSaveLocation, handleDeleteLocation,
+    closeDeviceModal,
+    handleSaveDevice, handleDeleteDevice,
     handleTestPing, handleSyncEmployeesToDevice, handleRemoveEmployeeFromDevice,
     handleAutoAssignPins, handleMigrateDevice, refreshData,
   } = useTerminalData();
@@ -87,12 +86,7 @@ export default function TerminalPage() {
         </RequestSettingsProvider>
       ) : activeTab === "clock-locations" ? (
         <RequestSettingsProvider module="clock-locations">
-          <ClockLocationsTab
-            locations={locations} loading={loading} branches={branches}
-            selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId}
-            onOpenAddLocation={openAddLocation} onOpenEditLocation={openEditLocation}
-            onDeleteLocation={handleDeleteLocation} onRefresh={refreshData}
-          />
+          <ClockLocationsPage />
         </RequestSettingsProvider>
       ) : activeTab === "device-migration" ? (
         <div className="bg-white rounded-xl border border-border p-3 sm:p-4 shadow-2xs">
@@ -127,10 +121,6 @@ export default function TerminalPage() {
         isOpen={isDeviceModalOpen} editingDevice={editingDeviceForModal} sites={workSitesForModal}
         branches={branches} defaultBranchId={selectedBranchId === "all" ? "" : selectedBranchId}
         saving={savingDevice} onClose={closeDeviceModal} onSubmit={handleSaveDevice}
-      />
-      <ClockLocationModal
-        isOpen={isLocationModalOpen} editingLocation={editingLocation} branches={branches}
-        defaultBranchId={selectedBranchId} saving={savingLocation} onClose={closeLocationModal} onSubmit={handleSaveLocation}
       />
     </div>
   );

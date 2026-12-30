@@ -3129,6 +3129,7 @@ model terminal_device_identifications {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model work_locations {
   id                        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clock_in_type             String?
   branch_id                 String               @db.Uuid
   name                      String
   description               String?

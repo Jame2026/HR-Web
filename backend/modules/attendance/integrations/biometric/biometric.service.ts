@@ -110,6 +110,23 @@ export class BiometricService extends BiometricDirectory {
       return;
     }
 
+    // A turned-off clock location keeps the raw punch but records no attendance.
+    const turnedOff = device?.work_location_id && await prisma.work_locations.findFirst({
+      where: { id: device.work_location_id, status: 'disabled' }, select: { id: true },
+    });
+    if (turnedOff) {
+      logger.warn(`[ZKTeco ADMS] Ignored a punch from a turned-off location (device ${deviceSerial}).`);
+      if (saveRawLog) await this.biometricRepo.createRawLog({
+        device_serial: deviceSerial || 'ZK-ADMS',
+        biometric_user_id: String(userId),
+        punch_time: punchDate,
+        punch_state: punchType ?? 0,
+        verify_type: verifyType ?? 1,
+        processed: false,
+      });
+      return;
+    }
+
     // 2. Fetch existing attendance record for today
     const existingRecord = await this.attendanceRepo.findTodayRecord(employee.id, dateStr);
 

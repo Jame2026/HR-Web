@@ -10,6 +10,7 @@ import { attendanceRecordAccess } from '../../../middleware/guards/attendance-ac
 import { scheduleTemplateRoutes } from './schedule-templates.routes.js';
 import { requireRoles } from '../../../middleware/guards/rbac.middleware.js';
 import * as selfAttendance from '../services/self-attendance.service.js';
+import { assertPunchPosition } from '../services/punch-position.js';
 import { terminalRoutes } from './terminal.routes.js';
 import { timeLogRoutes } from './time-log.routes.js';
 import { employeeRecordsRoutes } from './employee-records.routes.js';
@@ -50,6 +51,7 @@ router.post('/geofence/ping', validateBody(PositionSchema), async (req, res, nex
 });
 router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => {
   try {
+    await assertPunchPosition(selfEmployeeId(req), req.body);
     const result = await selfAttendance.checkIn(selfEmployeeId(req), req.body, undefined, reasonActor(req));
     clockedIn();
     res.status(201).json({ success: true, data: result });
@@ -57,6 +59,7 @@ router.post('/check-in', validateBody(CheckInSchema), async (req, res, next) => 
 });
 router.post('/check-out', validateBody(CheckOutSchema), async (req, res, next) => {
   try {
+    await assertPunchPosition(selfEmployeeId(req), req.body);
     const result = await selfAttendance.checkOut(selfEmployeeId(req), req.body, undefined, reasonActor(req));
     clockedIn();
     res.json({ success: true, data: result });

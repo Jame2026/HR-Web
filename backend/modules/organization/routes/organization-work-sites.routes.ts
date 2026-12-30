@@ -8,6 +8,7 @@ import { serializeModelRow } from '../../../services/model-fields.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { companyAccess } from './organization-configuration.routes.js';
+import { assertSiteValues, assertUniqueSiteName, CLOCK_IN_TYPES, siteChanges } from '../services/work-site-rules.js';
 
 // Mounted by the already authenticated organization router.
 const router = Router();
@@ -34,6 +35,7 @@ const siteSchema = z.object({
   afternoon_check_in_start: time.optional(), afternoon_check_in_end: time.optional(),
   afternoon_check_out_start: time.optional(), afternoon_check_out_end: time.optional(),
   is_four_punch_enabled: z.boolean().optional(),
+  clock_in_type: z.enum(CLOCK_IN_TYPES).nullable().optional(),
   auto_checkout_time: time.optional(), is_auto_checkout_enabled: z.boolean().optional(),
   additional_branch_ids: z.array(uuid).max(25).optional(),
 }).strict();
@@ -72,6 +74,7 @@ function siteData(input: SiteInput) {
     afternoon_check_in_start: toTime(input.afternoon_check_in_start), afternoon_check_in_end: toTime(input.afternoon_check_in_end),
     afternoon_check_out_start: toTime(input.afternoon_check_out_start), afternoon_check_out_end: toTime(input.afternoon_check_out_end),
     is_four_punch_enabled: input.is_four_punch_enabled,
+    clock_in_type: input.clock_in_type,
   };
 }
 function deterministicId(value: string) {
@@ -109,10 +112,13 @@ async function priorReceipt(tx: Prisma.TransactionClient, receipt: { id: string;
   }
   return metadata.site_ids as string[];
 }
-async function audit(tx: Prisma.TransactionClient, req: Request, receipt: { id: string; hash: string }, action: string, siteIds: string[], branchId: string) {
+async function audit(tx: Prisma.TransactionClient, req: Request, receipt: { id: string; hash: string }, action: string, siteIds: string[], branchId: string, changes: ReturnType<typeof siteChanges> = []) {
+  const turned = changes.find((change) => change.field === 'status');
+  let description = `${action} work site`;
+  if (turned && action === 'updated') description = turned.to === 'disabled' ? 'turned off work site' : 'turned on work site';
   await tx.audit_logs.create({ data: { module: 'branches', action, entity_type: 'work_site_request', entity_id: receipt.id,
     actor_name: req.user!.email || req.user!.id, actor_role: req.user!.role || 'Staff', branch_id: branchId,
-    description: `${action} work site`, metadata: { request_hash: receipt.hash, actor_id: req.user!.id, site_ids: siteIds } } });
+    description, metadata: { request_hash: receipt.hash, actor_id: req.user!.id, site_ids: siteIds, changes } } });
 }
 async function saveAutoCheckout(tx: Prisma.TransactionClient, siteId: string, input: SiteInput) {
   const values = [
@@ -168,11 +174,13 @@ router.post('/work-sites', async (req, res, next) => {
       for (const branchId of [input.branch_id!, ...branchIds.filter((value) => value !== input.branch_id)]) {
         const siteId = branchId === input.branch_id ? receipt.id : deterministicId(`${receipt.id}:${branchId}`);
         const existing = await tx.work_locations.count({ where: { branch_id: branchId, deleted_at: null } });
+        assertSiteValues(input);
+        await assertUniqueSiteName(tx, branchId, input.name!);
         await tx.work_locations.create({ data: { ...siteData(input), id: siteId, name: input.name!, branch_id: branchId, is_default: existing === 0 && input.status !== 'disabled' } });
         await saveAutoCheckout(tx, siteId, { auto_checkout_time: input.auto_checkout_time ?? '18:00:00', is_auto_checkout_enabled: input.is_auto_checkout_enabled ?? true });
         ids.push(siteId);
       }
-      await audit(tx, req, receipt, 'created', ids, input.branch_id!);
+      await audit(tx, req, receipt, 'created', ids, input.branch_id!, siteChanges(null, siteData(input)));
       return ids;
     }, { timeout: 10000 });
     invalidateSites();
@@ -194,6 +202,8 @@ router.put('/work-sites/:id', async (req, res, next) => {
       await checkBranches(tx, access, [...new Set([site.branch_id, ...copies])]);
       const previous = await priorReceipt(tx, receipt);
       if (previous) return previous;
+      assertSiteValues(input, site);
+      if (input.name !== undefined) await assertUniqueSiteName(tx, site.branch_id, input.name, siteId);
       const saved = await tx.work_locations.update({ where: { id: siteId }, data: { ...siteData(input), ...(input.status === 'disabled' ? { is_default: false } : {}) } });
       await saveAutoCheckout(tx, siteId, input);
       const settings = await tx.system_settings.findMany({ where: { key: { in: [`site_auto_checkout_time_${siteId}`, `site_auto_checkout_enabled_${siteId}`] } }, select: { key: true, value: true } });
@@ -206,7 +216,7 @@ router.put('/work-sites/:id', async (req, res, next) => {
         await saveAutoCheckout(tx, copyId, { auto_checkout_time: settingsMap.get(`site_auto_checkout_time_${siteId}`) || '18:00:00', is_auto_checkout_enabled: settingsMap.get(`site_auto_checkout_enabled_${siteId}`) !== 'false' });
         ids.push(copyId);
       }
-      await audit(tx, req, receipt, 'updated', ids, site.branch_id);
+      await audit(tx, req, receipt, 'updated', ids, site.branch_id, siteChanges(site, saved));
       return ids;
     }, { timeout: 10000 });
     invalidateSites();

@@ -62,7 +62,7 @@ export const routes: Route[] = [
   ...[
     ['get', '/terminal/dashboard', 'Get terminal dashboard data'],
     ['get', '/terminal/device-identifications', 'List registered device identifications'],
-    ['post', '/terminal/locations', 'Create a clock location'], ['put', '/terminal/locations/{id}', 'Update a clock location'], ['delete', '/terminal/locations/{id}', 'Delete a clock location'],
+    ['get', '/terminal/clock-locations', 'List clock locations for the accessible BUs'],
     ['post', '/terminal/devices', 'Register a terminal'], ['put', '/terminal/devices/{id}', 'Update a terminal'], ['delete', '/terminal/devices/{id}', 'Delete a terminal'],
     ['post', '/terminal/devices/{id}/ping', 'Record a terminal connectivity check'],
     ['post', '/terminal/devices/{id}/sync-employees', 'Push employees to a terminal device'],

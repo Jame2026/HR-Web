@@ -11,7 +11,7 @@ import type {
   MigrationLog,
 } from "../types";
 import type { BiometricDeviceFormState, WorkSite } from "@/features/organization";
-import type { ClockLocationFormState } from "../components/ClockLocationModal";
+import type { ClockLocationFormState } from "../components/clockLocationFormState";
 
 const MIGRATION_STORAGE_KEY = "hr_terminal_migration_logs";
 

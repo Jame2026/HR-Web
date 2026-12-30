@@ -7,12 +7,6 @@ import { terminalController } from '../controllers/terminal.controller.js';
 
 const router = Router();
 const uuid = z.uuid();
-const locationInput = z.object({
-  name: z.string().trim().min(1).max(160), branch_id: uuid,
-  address: z.string().trim().max(500).nullable().optional(), city: z.string().trim().max(120).nullable().optional(),
-  site_type: z.string().trim().max(80).optional(), status: z.string().trim().max(40).optional(),
-  latitude: z.number().nullable().optional(), longitude: z.number().nullable().optional(), geofence_radius_m: z.number().int().min(1).max(100000).optional(),
-}).strict();
 const deviceInput = z.object({
   branch_id: uuid.nullable(), work_location_id: uuid.nullable(), device_name: z.string().trim().min(1).max(160),
   device_serial: z.string().trim().min(1).max(160), device_ip: z.string().trim().max(255).nullable(),
@@ -35,9 +29,8 @@ router.use(async (req, _res, next) => {
 });
 
 router.get('/dashboard', terminalController.dashboard);
-router.post('/locations', validateBody(locationInput), terminalController.createLocation);
-router.put('/locations/:id', validateBody(locationInput.partial()), terminalController.updateLocation);
-router.delete('/locations/:id', terminalController.deleteLocation);
+// Locations are written through /organization/work-sites, which validates and audits them.
+router.get('/clock-locations', terminalController.clockLocations);
 router.post('/devices', validateBody(deviceInput), terminalController.createDevice);
 router.put('/devices/:id', validateBody(deviceInput.partial()), terminalController.updateDevice);
 router.delete('/devices/:id', terminalController.deleteDevice);
