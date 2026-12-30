@@ -95,14 +95,13 @@ export async function issueOneTimeToken(userId: string, purpose: string, ttlMs: 
   return token;
 }
 
-export function resolveRedirectBase(redirectTo?: string): string {
-  const defaultAppUrl = (env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
-  const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
-  const resolved =
-    !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1')
-      ? defaultRedirectUrl
-      : redirectTo;
-  return resolved.split('?')[0].replace(/\/$/, '');
+/**
+ * Invite and reset links carry a sign-in token, so their address comes only from server
+ * configuration, never from the request. FRONTEND_URL may list several origins; the first is used.
+ */
+export function resolveRedirectBase(): string {
+  const appUrl = (env.FRONTEND_URL || 'http://localhost:3002').split(',')[0].trim().replace(/\/+$/, '');
+  return `${appUrl}/reset-password`;
 }
 
 export function buildInviteEmail(name: string, webLink: string, mobileBridgeUrl: string): string {

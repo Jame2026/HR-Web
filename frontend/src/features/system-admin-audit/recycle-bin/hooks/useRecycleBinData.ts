@@ -8,7 +8,7 @@ import { MODULES } from "../constants";
 import { recordKey } from "../timeline";
 import type { BinItem, ModuleCount } from "../types";
 
-export const ALL_BRANCHES = "all";
+const ALL_BRANCHES = "all";
 
 
 const EMPTY_ITEMS: BinItem[] = [];
@@ -16,13 +16,11 @@ const EMPTY_ITEMS: BinItem[] = [];
 export function useRecycleBinData() {
   const { userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked, isSuperAdmin, isHrDivision, visibleBranches } = useBranchScope();
   /**
-   * Admins who see every branch pick one here, or all of them; it starts on all rather than the branch
-   * remembered from other pages, so nothing is hidden by a filter the page does not show.
+   * Admins who see every branch follow the top bar selector, where no specific branch means all.
    * Everyone else stays on their own branch, which the server enforces anyway.
    */
-  const canPickBranch = Boolean(isSuperAdmin || isHrDivision);
-  const [pickedBranch, setPickedBranch] = useState<string>(ALL_BRANCHES);
-  const binBranch = canPickBranch ? pickedBranch : (targetBranch ?? null);
+  const seesEveryBranch = Boolean(isSuperAdmin || isHrDivision);
+  const binBranch = targetBranch ?? (seesEveryBranch ? ALL_BRANCHES : null);
 
   const [rows, setItems] = useState<BinItem[] | null>(null);
   const items = rows ?? EMPTY_ITEMS;
@@ -147,9 +145,7 @@ export function useRecycleBinData() {
     userBranchId,
     targetBranch,
     loadItems,
-    canPickBranch,
     binBranch,
-    setBinBranch: setPickedBranch,
     branchOptions: visibleBranches,
   };
 }

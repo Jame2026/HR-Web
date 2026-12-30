@@ -1,5 +1,8 @@
 import type { ElementType } from "react";
-import { ClockIcon, ComputerDesktopIcon, Squares2X2Icon, UserGroupIcon } from "@heroicons/react/24/outline";
+import {
+  BriefcaseIcon, ChartBarIcon, ClockIcon, Cog6ToothIcon, ComputerDesktopIcon, HomeIcon,
+  Squares2X2Icon, UserGroupIcon, WrenchScrewdriverIcon,
+} from "@heroicons/react/24/outline";
 import { assetNavigationItems } from "@/features/it-assets-tools/it/assetNavigationItems";
 import { DRAWER_GROUPS, pathToModule } from "../topbar/constants";
 import { isNavRouteActive } from "./navigation";
@@ -19,6 +22,13 @@ interface Access {
 }
 
 const drawer = DRAWER_GROUPS.flatMap(group => group.items);
+const groupIcons: Record<string, ElementType> = {
+  Core: HomeIcon,
+  Workforce: BriefcaseIcon,
+  Operations: WrenchScrewdriverIcon,
+  Insights: ChartBarIcon,
+  System: Cog6ToothIcon,
+};
 const childrenOf = (path: string) => drawer.find(item => item.path === path)?.children ?? [];
 
 export function desktopSections(access: Access): MenuSection[] {
@@ -81,7 +91,7 @@ const moved = new Set([
 function remainingSections({ can, employee, manageAssets }: Access): MenuSection[] {
   const sections = DRAWER_GROUPS.map(group => ({
     label: group.label,
-    icon: Squares2X2Icon,
+    icon: groupIcons[group.label] ?? Squares2X2Icon,
     items: group.items.flatMap<MenuItem>(item => {
       if (!item.children) return !moved.has(item.path) && can(item.module) ? [item] : [];
       const children = item.children.filter(child => !moved.has(child.path) && can(child.module ?? item.module));

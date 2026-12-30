@@ -24,10 +24,6 @@ function userId(req: Request): string {
   return req.user.id;
 }
 
-/**
- * Employee-level roles are granted modules such as leave for self-service only;
- * for files that never reaches other people's records.
- */
 async function isEmployeeLevel(req: Request): Promise<boolean> {
   const assignment = await prisma.user_role_assignments.findFirst({
     where: {
@@ -40,7 +36,7 @@ async function isEmployeeLevel(req: Request): Promise<boolean> {
   return !assignment?.app_roles || isEmployeeCategoryRole(assignment.app_roles);
 }
 
-async function hasAnyModule(req: Request, modules: string[]): Promise<boolean> {
+export async function hasAnyModule(req: Request, modules: string[]): Promise<boolean> {
   if (await isEmployeeLevel(req)) return false;
   for (const module of modules) {
     const access = await getModuleAccess(req, module);
@@ -71,7 +67,6 @@ export async function assertMissionUpload(req: Request, key: string, employeeId:
   if (info.size === undefined || info.size > 10 * 1024 * 1024) throw new ValidationError('Maximum 10 MB per file.');
 }
 
-/** One record per code; the code is the folder name only while it stays unique. */
 async function employeeFolder(employee: EmployeeOwner): Promise<string> {
   const code = folderSafeCode(employee.employee_code);
   if (code && await prisma.employees.count({ where: { employee_code: code } }) === 1) return code;
@@ -112,7 +107,6 @@ async function canUseCandidate(req: Request, candidate: { id: string; job_postin
   return canAccessRecord(access, { branchId: candidate.job_postings?.branch_id ?? null }, { allowOwn: false });
 }
 
-/** Unique name slug for rooms and branches, else the record ID. */
 async function nameFolder(id: string, name: string, others: { id: string; name: string }[]): Promise<string> {
   const slug = folderSafeCode(slugify(name));
   return slug && !others.some((other) => other.id !== id && slugify(other.name) === slug) ? slug : id;
@@ -152,10 +146,8 @@ export async function assertAssetFile(
   }
 }
 
-/** Authorizes an upload and returns the owner folder name it is filed under. */
 async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, ownerId: string | null | undefined): Promise<string> {
   const rule: UploadPurpose = UPLOAD_PURPOSES[purpose];
-  // ownerId omitted: the caller's own record (where that makes sense). null: a record not saved yet.
   const targetId = ownerId === undefined ? (rule.selfDefault ? req.user?.employeeId : undefined) : ownerId;
 
   switch (rule.owner) {
@@ -213,7 +205,6 @@ async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, owne
 
 export interface PreparedUpload { key: string; metadata: Record<string, string>; fixedName: boolean }
 
-/** Decides where an upload goes, after checking the caller may file it there. */
 export async function prepareLayoutUpload(
   req: Request,
   input: { purpose: UploadPurposeName; ownerId?: string | null; fileName: string; contentType?: string },
@@ -235,10 +226,6 @@ export async function prepareLayoutUpload(
   throw new ConflictError('Too many files with this name today; rename the file and try again');
 }
 
-/**
- * Access check for downloads and deletes of keys in the new layout.
- * Returns false for older keys, which keep their previous checks.
- */
 export async function authorizeLayoutKey(req: Request, key: string, action: Action): Promise<boolean> {
   const parsed = parseLayoutKey(key);
   if (!parsed) return false;
@@ -284,7 +271,6 @@ export async function authorizeLayoutKey(req: Request, key: string, action: Acti
       break;
   }
 
-  // Whoever uploaded a file that is not yet filed under a saved record may still open or remove it.
   if (!allowed && parsed.kind !== 'company' && 'owner' in parsed && parsed.owner === PENDING_OWNER) allowed = await isUploader(req, key);
   if (!allowed) throw denied();
   return true;

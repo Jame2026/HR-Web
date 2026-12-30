@@ -12,12 +12,12 @@ import { useFolderMutations } from "./useFolderMutations";
 export function useDocuments() {
   const { user } = useAuth();
   const actorName = (user?.user_metadata?.display_name as string) || user?.email || "Unknown";
-  const { role, isAdmin, isBranchAdmin } = usePermissions();
+  const { role, isAdmin, isBranchAdmin, isEmployee, can } = usePermissions();
   const roleName = role?.name || "Staff";
   const { isSuperAdmin, effectiveBranchId, userBranchId, userBranchName, targetBranch, isPartnerBranchBlocked } = useBranchScope();
 
   const canManageDocs =
-    (isAdmin || isBranchAdmin || (!!role && !["Employee", "Staff", "Chairman"].includes(role.name))) &&
+    (isAdmin || isBranchAdmin || (!!role && !isEmployee && can("documents"))) &&
     !isPartnerBranchBlocked;
 
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);

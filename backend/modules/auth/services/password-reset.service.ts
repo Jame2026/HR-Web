@@ -8,6 +8,9 @@ import { createSmtpTransporter } from '../../../services/smtp.service.js';
 import { checkRateLimit } from '../../../utils/rate-limit-db.js';
 import { hashToken, previewToken, resetWithToken } from './password-reset-token.js';
 import { buildApprovalEmail, RESET_TOKEN_TTL_MINUTES } from './password-reset-email.js';
+import { callerRole, resolveRedirectBase } from './admin-auth-helpers.js';
+import { assertCanManageAccount } from './account-access.js';
+import { isBranchAdmin, isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
 
 const PHONE_EMAIL_DOMAIN = '@phone.hrmsystem.local';
 
@@ -33,11 +36,6 @@ function isPhoneInput(val: string): boolean {
 }
 
 export class PasswordResetService {
-  /**
-   * Public password reset request (ported from the request-password-reset edge
-   * function). Creates an audit row, notifies admins, and returns the request ID
-   * the UI can poll for approval status.
-   */
   async requestReset(input: PublicResetRequestInput) {
     if (input.companyHp || input.honeypot || input.website) {
       throw new AppError('Invalid submission', 400);
@@ -136,41 +134,25 @@ export class PasswordResetService {
     };
   }
 
-  /**
-   * Live status polling for the forgot-password page (replaces the edge
-   * function's check_status action).
-   */
   async checkStatus(requestId: string) {
     const row = await prisma.password_reset_requests.findUnique({
       where: { id: requestId },
-      select: { status: true, admin_note: true, acted_at: true },
+      select: { status: true, acted_at: true },
     });
     if (!row) return { status: 'not_found' };
-    return {
-      status: row.status,
-      resetLink: row.status === 'approved' ? row.admin_note : null,
-      actedAt: row.acted_at,
-    };
+    return { status: row.status, actedAt: row.acted_at };
   }
 
   private async assertCanApprove(adminUserId: string) {
-    const assignment = await prisma.user_role_assignments.findFirst({
-      where: { user_id: adminUserId, deleted_at: null },
-      include: { app_roles: true },
-    });
-    const role = assignment?.app_roles;
-    const canApprove =
-      role?.is_admin ||
-      role?.allowed_modules?.includes('*') ||
-      role?.allowed_modules?.includes('settings') ||
-      role?.allowed_modules?.includes('admin');
-    if (!canApprove) {
+    const role = (await callerRole(adminUserId)) as unknown as GrantRole | null;
+    if (!isGlobalAdmin(role) && !isBranchAdmin(role)) {
       throw new AppError('Not authorized to approve password resets', 403);
     }
+    return role;
   }
 
-  async approve(requestId: string, adminUserId: string, redirectTo?: string, note?: string) {
-    await this.assertCanApprove(adminUserId);
+  async approve(requestId: string, adminUserId: string) {
+    const approver = await this.assertCanApprove(adminUserId);
 
     const resetRequest = await prisma.password_reset_requests.findFirst({
       where: { id: requestId, status: { in: ['pending', 'approved'] }, deleted_at: null },
@@ -178,17 +160,10 @@ export class PasswordResetService {
     if (!resetRequest) {
       throw new AppError('Request cannot be approved or resent', 400);
     }
-
-    const defaultAppUrl = (env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
-    const defaultRedirectUrl = `${defaultAppUrl}/reset-password`;
-    const resolvedRedirectTo =
-      !redirectTo || redirectTo.includes('localhost') || redirectTo.includes('127.0.0.1')
-        ? defaultRedirectUrl
-        : redirectTo;
-    const cleanBase = resolvedRedirectTo.split('?')[0].replace(/\/$/, '');
+    await assertCanManageAccount(approver, { email: resetRequest.email, userId: resetRequest.user_id });
 
     const resetToken = crypto.randomBytes(32).toString('base64url');
-    const safeDirectResetLink = `${cleanBase}?token=${resetToken}`;
+    const safeDirectResetLink = `${resolveRedirectBase()}?token=${resetToken}`;
 
     await prisma.password_reset_requests.update({
       where: { id: requestId },
@@ -225,11 +200,13 @@ export class PasswordResetService {
       }
     }
 
-    return { success: true, resetLink: safeDirectResetLink, emailSent };
+    return { success: true, resetLink: isPhoneAccount ? safeDirectResetLink : null, emailSent };
   }
 
   async reject(requestId: string, adminUserId: string, note?: string) {
-    await this.assertCanApprove(adminUserId);
+    const approver = await this.assertCanApprove(adminUserId);
+    const resetRequest = await prisma.password_reset_requests.findFirst({ where: { id: requestId }, select: { email: true, user_id: true } });
+    if (resetRequest) await assertCanManageAccount(approver, { email: resetRequest.email, userId: resetRequest.user_id });
 
     await prisma.password_reset_requests.updateMany({
       where: { id: requestId, status: 'pending' },

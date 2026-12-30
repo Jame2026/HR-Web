@@ -48,9 +48,9 @@ export class AdminAuthController extends BaseController {
 
   approvePasswordReset = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { requestId, action, note, redirectTo } = req.body as ApprovePasswordResetDTO;
+      const { requestId, action, note } = req.body as ApprovePasswordResetDTO;
       const result = action === 'approve'
-        ? await this.passwordReset.approve(requestId, req.user!.id, redirectTo, note)
+        ? await this.passwordReset.approve(requestId, req.user!.id)
         : await this.passwordReset.reject(requestId, req.user!.id, note);
       return this.ok(res, result);
     } catch (err) { next(err); }

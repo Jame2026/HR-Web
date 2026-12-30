@@ -1,14 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
 import { useUiText } from "@/hooks/useUiText";
-import { RecycleBinBranchSelect } from "./components/RecycleBinBranchSelect";
 import { RecycleBinConfirmModal } from "./components/RecycleBinConfirmModal";
 import { RecycleBinDetailDrawer } from "./components/RecycleBinDetailDrawer";
 import { RecycleBinFilterChips } from "./components/RecycleBinFilterChips";
 import { RecycleBinHeader } from "./components/RecycleBinHeader";
 import { RecycleBinListView } from "./components/RecycleBinListView";
 import { useRecycleBin } from "./hooks/useRecycleBin";
-import { ALL_BRANCHES } from "./hooks/useRecycleBinData";
 import type { BinItem } from "./types";
 
 const TABLE_LIMIT = 500;
@@ -20,7 +18,7 @@ export default function RecycleBinPage() {
     isAdmin, items, loading, loadError, announcement, filter, setFilter, filteredItems,
     counts, loadItems, confirming, setConfirming, working, deletingKey, restore,
     handleConfirmDeleteSingle, handleExecuteDelete, isPartnerBranchBlocked,
-    userBranchName, userBranchId, canPickBranch, binBranch, setBinBranch, branchOptions,
+    userBranchName, userBranchId, binBranch, branchOptions,
   } = useRecycleBin();
   const [viewing, setViewing] = useState<BinItem | null>(null);
   const closeDetail = useCallback(() => setViewing(null), []);
@@ -49,24 +47,12 @@ export default function RecycleBinPage() {
         onRefresh={loadItems}
       />
 
-      <div className="flex min-w-0 flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <RecycleBinFilterChips
-          filter={filter}
-          setFilter={setFilter}
-          totalCount={items.length}
-          counts={counts}
-        />
-        {canPickBranch && (
-          <fieldset disabled={working} className="flex min-w-0 max-w-full shrink-0 [&>label]:max-w-full [&_select]:min-w-0 [&_select]:border-[#dfe3ec] [&_select]:text-[#1a2233]">
-            <RecycleBinBranchSelect
-              value={binBranch ?? ALL_BRANCHES}
-              allValue={ALL_BRANCHES}
-              branches={branchOptions}
-              onChange={setBinBranch}
-            />
-          </fieldset>
-        )}
-      </div>
+      <RecycleBinFilterChips
+        filter={filter}
+        setFilter={setFilter}
+        totalCount={items.length}
+        counts={counts}
+      />
 
       {counts.some(({ count }) => count >= TABLE_LIMIT) && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">

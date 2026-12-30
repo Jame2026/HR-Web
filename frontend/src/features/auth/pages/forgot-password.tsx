@@ -1,7 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { uiText as appUiText } from "@/i18n/ui-text";
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { AuthButton } from "../components/AuthButton";
 import { AuthPageLayout } from "../components/AuthPageLayout";
@@ -15,7 +15,6 @@ export default function ForgotPasswordPage() {
   const [cooldown, setCooldown] = useState(0);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [requestStatus, setRequestStatus] = useState<"pending" | "approved" | "rejected" | null>(null);
-  const navigate = useNavigate();
   const pollTimerRef = useRef<any>(null);
 
   useEffect(() => {
@@ -50,19 +49,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  const handleApprovedRedirect = useCallback((link: string) => {
-    setRequestStatus("approved");
-    if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-    if (link.includes("token_hash=")) {
-      const urlObj = new URL(link, window.location.origin);
-      navigate(`/reset-password${urlObj.search}`, { replace: true });
-    } else if (link.startsWith("http")) {
-      window.location.href = link;
-    } else {
-      navigate(link, { replace: true });
-    }
-  }, [navigate]);
-
   useEffect(() => {
     if (!requestId || requestStatus !== "pending") return;
     let isMounted = true;
@@ -71,10 +57,8 @@ export default function ForgotPasswordPage() {
       try {
         const data: any = await api.get(`/auth/password-reset/status/${requestId}`);
         if (!isMounted) return;
-        if (data?.status === "approved" && data?.resetLink) {
-          handleApprovedRedirect(data.resetLink);
-        } else if (data?.status === "rejected") {
-          setRequestStatus("rejected");
+        if (data?.status === "approved" || data?.status === "rejected") {
+          setRequestStatus(data.status);
           if (pollTimerRef.current) clearInterval(pollTimerRef.current);
         }
       } catch (err) {
@@ -88,13 +72,15 @@ export default function ForgotPasswordPage() {
       isMounted = false;
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
-  }, [requestId, requestStatus, handleApprovedRedirect]);
+  }, [requestId, requestStatus]);
 
   return (
     <AuthPageLayout
       title={$ui("Forgot Password")}
       subtitle={requestStatus === "pending"
         ? $ui("Awaiting Admin Approval")
+        : requestStatus === "approved"
+        ? $ui("Request Approved")
         : requestStatus === "rejected"
         ? $ui("Request Declined")
         : $ui("Ask an admin to approve your reset")}
@@ -109,7 +95,7 @@ export default function ForgotPasswordPage() {
             <p className="mt-2 text-xs leading-relaxed text-slate-700">{$ui("Request for")}<span className="font-semibold text-slate-900">{identifier}</span>{$ui("is pending in the Admin Portal.")}</p>
             <div className="mt-3 flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-medium text-[#2161d1] shadow-sm dark:text-primary">
               <i className="ri-loader-4-line animate-spin text-sm" />
-              <span>{$ui("Keep this page open — it will auto-redirect once approved")}</span>
+              <span>{$ui("Keep this page open to see when it is approved")}</span>
             </div>
           </div>
           <button
@@ -117,6 +103,17 @@ export default function ForgotPasswordPage() {
             onClick={() => { setRequestId(null); setRequestStatus(null); }}
             className="h-11 w-full cursor-pointer rounded-full border border-slate-200 bg-slate-100 px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 dark:hover:bg-accent"
           >{$ui("Cancel & Try Another Number/Email")}</button>
+        </div>
+      ) : requestStatus === "approved" ? (
+        <div className="space-y-4">
+          <div role="status" className="flex flex-col items-center rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-center">
+            <i className="ri-mail-check-line mb-2 text-2xl text-emerald-600" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-emerald-800">{$ui("Request Approved")}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-emerald-700">{$ui("Open the reset link sent to your email. If you sign in with a phone number, ask your administrator for the link.")}</p>
+          </div>
+          <AuthButton asChild>
+            <Link to="/login">{$ui("Back to Sign In")}</Link>
+          </AuthButton>
         </div>
       ) : requestStatus === "rejected" ? (
         <div className="space-y-4">

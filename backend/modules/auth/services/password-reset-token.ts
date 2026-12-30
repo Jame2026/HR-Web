@@ -8,10 +8,6 @@ export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-  /**
-   * Returns the account email bound to a one-time reset/invite token without
-   * consuming it. Used by the reset-password page to prefill the form.
-   */
 export async function previewToken(token: string) {
     const tokenHash = hashToken(token);
     const resetRequest = await prisma.password_reset_requests.findFirst({
@@ -34,10 +30,6 @@ export async function previewToken(token: string) {
     return account?.email ? { email: account.email } : null;
   }
 
-  /**
-   * Consumes a one-time reset token (or, for rollout compatibility, a pending
-   * request ID) and sets the new password on the local account store.
-   */
 export async function resetWithToken(token: string, newPassword: string) {
     const tokenHash = hashToken(token);
 
@@ -51,7 +43,6 @@ export async function resetWithToken(token: string, newPassword: string) {
         throw new AppError('Invalid or expired password reset token', 400);
       }
     } else {
-      // Invite tokens live in auth_tokens; recovery tokens may also be issued there
       const authToken = await prisma.auth_tokens.findUnique({ where: { token_hash: tokenHash } });
       if (authToken && !authToken.used_at && authToken.expires_at > now) {
         const account = await prisma.users.findUnique({ where: { id: authToken.user_id } });
@@ -81,13 +72,7 @@ export async function resetWithToken(token: string, newPassword: string) {
         };
       }
 
-      // Backward compatibility: token is a pending request ID (pre-migration behavior)
-      resetRequest = await prisma.password_reset_requests.findFirst({
-        where: { id: token, status: 'pending', deleted_at: null },
-      });
-      if (!resetRequest) {
-        throw new AppError('Invalid or expired password reset token', 400);
-      }
+      throw new AppError('Invalid or expired password reset token', 400);
     }
 
     const account = resetRequest.user_id

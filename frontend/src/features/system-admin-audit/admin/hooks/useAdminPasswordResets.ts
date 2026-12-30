@@ -18,18 +18,30 @@ export function useAdminPasswordResets({
 }: UseAdminPasswordResetsProps) {
   const [actingResetId, setActingResetId] = useState<string | null>(null);
 
+  /** Phone users have no inbox, so the approving admin passes the link on. */
+  const handOverResetLink = useCallback(async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast(appUiText("Reset link copied. Send it to the user."));
+    } catch {
+      window.prompt(appUiText("Copy this reset link and send it to the user."), link);
+    }
+  }, [showToast]);
+
   const handlePasswordResetAction = useCallback(async (requestId: string, action: "approve" | "reject") => {
     setActingResetId(requestId);
     try {
-      await handlePasswordResetEdgeAction(requestId, action);
-      showToast(action === "approve" ? "Reset link sent to user" : "Reset request rejected");
+      const result = await handlePasswordResetEdgeAction(requestId, action);
+      if (result?.resetLink) await handOverResetLink(result.resetLink);
+      else if (action === "approve" && !result?.emailSent) showToast(appUiText("Approved, but the email could not be sent. Try Resend."), "err");
+      else showToast(action === "approve" ? "Reset link sent to user" : "Reset request rejected");
       loadData();
     } catch (error: any) {
       showToast(error.message || "Failed to update password reset request", "err");
     } finally {
       setActingResetId(null);
     }
-  }, [showToast, loadData]);
+  }, [showToast, loadData, handOverResetLink]);
 
   const deleteResetRequest = useCallback(async (request: PasswordResetRequest) => {
     const confirmed = await confirmAction({

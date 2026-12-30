@@ -4,8 +4,6 @@ import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { PAYROLL_FIELDS } from './employee-update-policy.js';
 
-const CREATE_PAY_FIELDS = new Set([...PAYROLL_FIELDS, 'bank_account_number', 'bank_name', 'bank_accounts']);
-
 const hasValue = (value: unknown) =>
   value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
 
@@ -23,7 +21,7 @@ export async function assertCanCreateEmployees(req: Request, rows: Record<string
   rows.forEach((row, index) => {
     const branchId = createBranchOf(row);
     assertRecordAccess(employees, { branchId }, { allowOwn: false });
-    const payFields = Object.keys(row).filter((key) => CREATE_PAY_FIELDS.has(key) && hasValue(row[key]));
+    const payFields = Object.keys(row).filter((key) => PAYROLL_FIELDS.has(key) && hasValue(row[key]));
     if (payFields.length && !canAccessRecord(payroll, { branchId }, { allowOwn: false })) {
       const rowSuffix = rows.length > 1 ? ` (row ${index + 1})` : '';
       throw new ForbiddenError(`Payroll access is required to set ${payFields.join(', ')}${rowSuffix}`);

@@ -8,6 +8,7 @@ export const PAYROLL_FIELDS = new Set([
   'tax_method', 'tax_salary', 'tax_salary_currency', 'tax_salary_frequency', 'allowance', 'fringe_benefit',
   'payroll_structure', 'apply_day_in_month', 'apply_working_hours_per_day', 'rate_items', 'payroll_attachments',
   'nssf_monthly_wage', 'nssf_monthly_wage_type',
+  'bank_accounts', 'bank_account_number', 'bank_name',
 ]);
 
 export const SELF_FIELDS = new Set([

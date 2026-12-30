@@ -1,5 +1,6 @@
 import { prisma } from '../../../config/database.js';
 import { NotFoundError, ValidationError } from '../../../utils/http-error.js';
+import { roleCanManageDocuments } from './document-manage-rule.js';
 
 export class DocumentService {
   async getBranchId(id: string) {
@@ -10,11 +11,10 @@ export class DocumentService {
   async canManageDocuments(userId: string, email?: string) {
     const assignment = await prisma.user_role_assignments.findFirst({
       where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
-      select: { app_roles: { select: { name: true, is_admin: true } } },
+      select: { app_roles: { select: { name: true, category: true, is_admin: true, allowed_modules: true } } },
       orderBy: { updated_at: 'desc' },
     });
-    const name = assignment?.app_roles?.name || 'Staff';
-    return Boolean(assignment?.app_roles?.is_admin || /branch\s*admin/i.test(name) || !/^(employee|staff|chairman)$/i.test(name));
+    return roleCanManageDocuments(assignment?.app_roles);
   }
 
   async listLibrary(branchId: string | null, canManage: boolean) {

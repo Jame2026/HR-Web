@@ -12,6 +12,7 @@ import { storageContractAccess } from '../guards/storage-contract-access.middlew
 import { legacyStorageGuard, storageLayoutAccess } from '../guards/storage-layout-access.middleware.js';
 
 import { storageService } from '../../../shared/storage/storage.service.js';
+import { storageLegacyDefault } from '../guards/storage-legacy-default.middleware.js';
 
 const router = Router();
 
@@ -22,11 +23,9 @@ const resolveStoredDownloadUrl: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// Files uploaded before the private/public layout keep their previous checks.
-const legacyReadGuards = [storageEmployeeAccess, storageCandidateAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess].map(legacyStorageGuard);
-const legacyDeleteGuards = [storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess].map(legacyStorageGuard);
+const legacyReadGuards = [storageEmployeeAccess, storageCandidateAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageLegacyDefault].map(legacyStorageGuard);
+const legacyDeleteGuards = [storageEmployeeAccess, storageCandidateAccess, storageAvatarWriteAccess, storageWorkingOutsideAccess, storageOnboardingAccess, storageContractAccess, storageLegacyDefault].map(legacyStorageGuard);
 
-// Upload paths are chosen and authorized by the server from the upload's purpose and owner.
 router.post('/upload-url', authenticate, validate(StorageUploadUrlSchema), storageController.uploadUrl);
 router.post('/download-url', authenticate, resolveStoredDownloadUrl, validate(StorageKeySchema), storageLayoutAccess, ...legacyReadGuards, storageController.downloadUrl);
 router.post('/delete', authenticate, validate(StorageKeySchema), storageLayoutAccess, ...legacyDeleteGuards, storageController.deleteObject);

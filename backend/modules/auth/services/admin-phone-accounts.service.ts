@@ -6,6 +6,8 @@ import { AppError, NotFoundError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
 import { PHONE_EMAIL_DOMAIN, INVITE_TOKEN_TTL_HOURS, normalizePhone, isPhoneSyntheticEmail, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase } from './admin-auth-helpers.js';
+import { assertCanManageAccount, loadGrantRole } from './account-access.js';
+import type { GrantRole } from '../policies/role-grant-policy.js';
 
 const MIN_PHONE_DIGITS = 6;
 const MIN_PASSWORD_LENGTH = 6;
@@ -80,6 +82,10 @@ async function upsertPhoneAccount(syntheticEmail: string, profile: PhoneProfile,
   if (!existing) {
     return createLocalAccount({ email: syntheticEmail, password, confirmed: true, metadata: profile });
   }
+  // A setup link goes to a shared chat, so it must never open an account someone already uses.
+  if (isInviteMode && !(existing.raw_user_meta_data as any)?.invite_pending) {
+    throw new AppError('This phone number already has an active account. Set a new password instead of sending an invite.', 400);
+  }
 
   const data = await buildExistingAccountUpdate(existing, profile, password, hasProvidedPassword, isInviteMode);
   await prisma.users.update({ where: { id: existing.id }, data });
@@ -102,7 +108,7 @@ async function upsertRoleAssignment(syntheticEmail: string, userId: string, disp
 
   await prisma.user_role_assignments.update({
     where: { id: existing.id },
-    data: { user_id: userId, display_name: displayName, role_id: roleId, deleted_at: null, deleted_by: null },
+    data: { user_id: userId, display_name: displayName, role_id: roleId ?? undefined, deleted_at: null, deleted_by: null },
   });
 }
 
@@ -174,7 +180,7 @@ async function sendSetupLinkToTelegram(displayName: string, phone: string, link:
 }
 
 async function sendInvite(userId: string, displayName: string, cleanDigits: string, input: CreatePhoneUserInput) {
-  const base = resolveRedirectBase(input.redirectTo);
+  const base = resolveRedirectBase();
   const token = await issueOneTimeToken(userId, 'invite', INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
   const employee = input.employeeId
     ? await prisma.employees.findUnique({ where: { id: input.employeeId }, select: { phone: true } })
@@ -185,7 +191,8 @@ async function sendInvite(userId: string, displayName: string, cleanDigits: stri
 // ---------- main ----------
 
 export async function createPhoneUser(callerUserId: string, callerEmail: string | undefined, input: CreatePhoneUserInput) {
-  assertUserManager(await callerRole(callerUserId, callerEmail));
+  const caller = await callerRole(callerUserId, callerEmail);
+  assertUserManager(caller);
 
   const cleanDigits = normalizePhone(input.phone || '');
   if (cleanDigits.length < MIN_PHONE_DIGITS) {
@@ -198,6 +205,12 @@ export async function createPhoneUser(callerUserId: string, callerEmail: string 
   const displayName = (input.displayName || '').trim() || `Staff ${cleanDigits}`;
   const roleId = parseRoleId(input.roleId);
   const profile: PhoneProfile = { display_name: displayName, phone: cleanDigits, is_phone_account: true, invite_pending: isInviteMode };
+
+  await assertCanManageAccount(
+    caller as unknown as GrantRole,
+    { email: syntheticEmail, employeeId: input.employeeId },
+    roleId == null ? null : await loadGrantRole(roleId),
+  );
 
   // Validate before any writes so a duplicate phone doesn't leave a half-created user behind.
   const employeeEmail = input.employeeId ? await validateEmployeePhone(input.employeeId, cleanDigits, input.phone) : null;

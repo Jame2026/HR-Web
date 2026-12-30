@@ -3,6 +3,8 @@ import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
 import { callerRole, assertUserManager } from './admin-auth-helpers.js';
+import { assertCanManageAccount, loadGrantRole } from './account-access.js';
+import type { GrantRole } from '../policies/role-grant-policy.js';
 
 type ManageRoleInput = {
   action: string;
@@ -16,6 +18,7 @@ type ManageRoleContext = {
   input: ManageRoleInput;
   assignmentId: number | null;
   actor: string; // callerEmail || callerUserId
+  caller: GrantRole | null;
 };
 
 const SUCCESS = { success: true } as const;
@@ -51,6 +54,13 @@ function findAssignmentByEmail(email: string) {
   return prisma.user_role_assignments.findFirst({
     where: { email: { equals: email, mode: 'insensitive' } },
   });
+}
+
+async function assertCanManageAssignment(caller: GrantRole | null, assignmentId: number, nextRole?: GrantRole) {
+  const assignment = await prisma.user_role_assignments.findUnique({ where: { id: assignmentId } });
+  if (!assignment) throw new AppError('Assignment not found', 404);
+  await assertCanManageAccount(caller, { email: assignment.email, userId: assignment.user_id }, nextRole);
+  return assignment;
 }
 
 // ---------- list_deleted_users ----------
@@ -89,13 +99,17 @@ async function grantRoleByEmail(email: string, roleId: number, displayName: stri
   });
 }
 
-async function updateRole({ input, assignmentId }: ManageRoleContext) {
+async function updateRole({ input, assignmentId, caller }: ManageRoleContext) {
   const roleId = parseRequiredRoleId(input.roleId);
+  const nextRole = await loadGrantRole(roleId);
   if (assignmentId) {
+    await assertCanManageAssignment(caller, assignmentId, nextRole);
     await updateRoleById(assignmentId, roleId);
     return SUCCESS;
   }
-  await grantRoleByEmail(requireEmail(input), roleId, input.displayName);
+  const email = requireEmail(input);
+  await assertCanManageAccount(caller, { email }, nextRole);
+  await grantRoleByEmail(email, roleId, input.displayName);
   return SUCCESS;
 }
 
@@ -114,13 +128,16 @@ async function softDeleteByEmail(email: string, displayName: string | null | und
 
 type SoftDeleteData = { deleted_at: Date; deleted_by: string; role_id: null };
 
-async function deleteAssignment({ input, assignmentId, actor }: ManageRoleContext) {
+async function deleteAssignment({ input, assignmentId, actor, caller }: ManageRoleContext) {
   const data: SoftDeleteData = { deleted_at: new Date(), deleted_by: actor, role_id: null };
   if (assignmentId) {
+    await assertCanManageAssignment(caller, assignmentId);
     await prisma.user_role_assignments.updateMany({ where: { id: assignmentId }, data });
     return SUCCESS;
   }
-  await softDeleteByEmail(requireEmail(input), input.displayName, data);
+  const email = requireEmail(input);
+  await assertCanManageAccount(caller, { email });
+  await softDeleteByEmail(email, input.displayName, data);
   return SUCCESS;
 }
 
@@ -128,6 +145,7 @@ async function deleteAssignment({ input, assignmentId, actor }: ManageRoleContex
 
 async function restoreAssignment(ctx: ManageRoleContext) {
   const assignmentId = requireAssignmentId(ctx);
+  await assertCanManageAssignment(ctx.caller, assignmentId);
   await prisma.user_role_assignments.updateMany({
     where: { id: assignmentId },
     data: { deleted_at: null, deleted_by: null },
@@ -147,8 +165,7 @@ async function deleteAuthAccount(userId: string) {
 
 async function deleteUserForever(ctx: ManageRoleContext) {
   const assignmentId = requireAssignmentId(ctx);
-  const assignment = await prisma.user_role_assignments.findUnique({ where: { id: assignmentId } });
-  if (!assignment) throw new AppError('Assignment not found', 404);
+  const assignment = await assertCanManageAssignment(ctx.caller, assignmentId);
   if (assignment.user_id) await deleteAuthAccount(assignment.user_id);
   await prisma.user_role_assignments.delete({ where: { id: assignmentId } });
   return SUCCESS;
@@ -166,7 +183,8 @@ const ACTION_HANDLERS = new Map<string, (ctx: ManageRoleContext) => Promise<unkn
 ]);
 
 export async function manageRole(callerUserId: string, callerEmail: string | undefined, input: ManageRoleInput) {
-  assertUserManager(await callerRole(callerUserId, callerEmail));
+  const caller = await callerRole(callerUserId, callerEmail);
+  assertUserManager(caller);
 
   const handler = ACTION_HANDLERS.get(input.action);
   if (!handler) throw new AppError('Unknown action', 400);
@@ -175,5 +193,6 @@ export async function manageRole(callerUserId: string, callerEmail: string | und
     input,
     assignmentId: parseAssignmentId(input.assignmentId),
     actor: callerEmail || callerUserId,
+    caller: caller as unknown as GrantRole,
   });
 }

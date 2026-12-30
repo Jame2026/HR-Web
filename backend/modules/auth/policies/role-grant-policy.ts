@@ -30,7 +30,6 @@ export function isBranchAdmin(role: GrantRole | null | undefined): boolean {
   return Boolean(role?.branch_id && (role.is_admin || isBranchAdminName(role.name)));
 }
 
-/** Whether `caller` may give someone `target`. */
 export function canGrantRole(caller: GrantRole | null | undefined, target: GrantRole | null | undefined): boolean {
   if (!caller || !target) return false;
   if (isGlobalAdmin(caller)) return true;
@@ -39,7 +38,21 @@ export function canGrantRole(caller: GrantRole | null | undefined, target: Grant
   return !targetIsAdmin && target.branch_id === caller.branch_id;
 }
 
-/** Whether `caller` may change or remove an assignment that currently holds `current` for a person in `personBranchId`. */
+export interface TargetAccount {
+  currentRoles: GrantRole[];
+  employeeBranchIds: (string | null)[];
+  hasSignInAccount: boolean;
+}
+
+export function canManageAccount(caller: GrantRole | null | undefined, target: TargetAccount, nextRole?: GrantRole | null): boolean {
+  if (isGlobalAdmin(caller)) return true;
+  if (!caller || !isBranchAdmin(caller)) return false;
+  if (nextRole && !canGrantRole(caller, nextRole)) return false;
+  if (!target.currentRoles.every((role) => canGrantRole(caller, role))) return false;
+  if (target.employeeBranchIds.length) return target.employeeBranchIds.every((branchId) => branchId === caller.branch_id);
+  return target.currentRoles.length > 0 || !target.hasSignInAccount;
+}
+
 export function canManageAssignment(
   caller: GrantRole | null | undefined,
   current: GrantRole | null | undefined,

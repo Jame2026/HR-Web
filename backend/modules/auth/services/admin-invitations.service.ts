@@ -4,6 +4,8 @@ import { logger } from '../../../config/logger.js';
 import { createSmtpTransporter } from '../../../services/smtp.service.js';
 
 import { INVITE_TOKEN_TTL_HOURS, MOBILE_BRIDGE_HOST, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase, buildInviteEmail } from './admin-auth-helpers.js';
+import { assertCanManageAccount, loadGrantRole } from './account-access.js';
+import type { GrantRole } from '../policies/role-grant-policy.js';
 
 type InviteInput = { email: string; displayName?: string | null; roleId?: string | number | null; redirectTo?: string };
 type RoleAssignment = Awaited<ReturnType<typeof prisma.user_role_assignments.findFirst>>;
@@ -18,13 +20,13 @@ async function ensureInviteAccount(email: string, input: InviteInput, roleId: nu
     if (input.displayName || roleId != null) {
       await prisma.user_role_assignments.updateMany({
         where: { email: { equals: email, mode: 'insensitive' } },
-        data: { display_name: input.displayName ?? undefined, role_id: roleId },
+        data: { display_name: input.displayName ?? undefined, role_id: roleId ?? undefined },
       });
     }
     return account.id;
   }
   if (existing) {
-    await prisma.user_role_assignments.update({ where: { id: existing.id }, data: { display_name: input.displayName || null, role_id: roleId } });
+    await prisma.user_role_assignments.update({ where: { id: existing.id }, data: { display_name: input.displayName || null, role_id: roleId ?? undefined } });
   } else {
     await prisma.user_role_assignments.create({ data: { email, display_name: input.displayName || null, role_id: roleId } });
   }
@@ -51,9 +53,15 @@ export async function inviteUser(callerUserId: string, callerEmail: string | und
       ? await prisma.users.findUnique({ where: { id: existing.user_id } })
       : await prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, deleted_at: null } });
 
+    await assertCanManageAccount(
+      role as unknown as GrantRole,
+      { email, userId: existing?.user_id },
+      roleId == null ? null : await loadGrantRole(roleId),
+    );
+
     const userId = await ensureInviteAccount(email, input, roleId, existing, existingAccount);
 
-    const base = resolveRedirectBase(input.redirectTo);
+    const base = resolveRedirectBase();
     const token = await issueOneTimeToken(userId, 'invite', INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
     const webLink = `${base}?token=${token}`;
     const mobileBridgeUrl = `http://${MOBILE_BRIDGE_HOST}/open-app?token=${token}`;
@@ -76,7 +84,3 @@ export async function inviteUser(callerUserId: string, callerEmail: string | und
     return { success: true, message: existingAccount ? 'Invitation resent successfully' : 'Invitation sent successfully', user: { id: userId, email } };
   }
 
-  /**
-   * Creates (or updates) a phone-number account with a synthetic email
-   * (ported from create-phone-user).
-   */
