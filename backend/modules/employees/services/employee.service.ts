@@ -10,6 +10,7 @@ import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
 import { assertRecordAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { applyEmployeeTemplate } from '../../attendance/services/schedule-template-assignments.service.js';
+import { loadCompanyMembership } from '../../auth/services/account-access.js';
 
 export class EmployeeService {
   getProfileRelations = getProfileRelations;
@@ -145,14 +146,22 @@ export class EmployeeService {
     });
   }
 
-  async getDirectoryMetadata(emails: string[] = [], includeAssignments = true) {
-    const [roles, assignments] = await Promise.all([
-      prisma.app_roles.findMany({ select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } }),
-      !includeAssignments ? [] : prisma.user_role_assignments.findMany({
+  /** companyId: undefined = every company; null = no company, so no account data. */
+  async getDirectoryMetadata(emails: string[] = [], includeAssignments = true, companyId?: string | null) {
+    const isMember = companyId ? await loadCompanyMembership(companyId) : null;
+    const [roles, everyAssignment] = await Promise.all([
+      prisma.app_roles.findMany({
+        ...(companyId === undefined ? {} : { where: { OR: [{ branch_id: companyId }, { branch_id: null }] } }),
+        select: { id: true, name: true, color: true }, orderBy: { name: 'asc' },
+      }),
+      !includeAssignments || companyId === null ? [] : prisma.user_role_assignments.findMany({
         where: { deleted_at: null, ...(emails.length ? { email: { in: emails, mode: 'insensitive' } } : {}) },
-        select: { email: true, user_id: true, app_roles: { select: { name: true, is_admin: true } } },
+        select: { email: true, user_id: true, app_roles: { select: { name: true, is_admin: true, branch_id: true } } },
       }),
     ]);
+    const assignments = isMember
+      ? everyAssignment.filter((row) => isMember({ email: row.email, userId: row.user_id, roleBranchId: row.app_roles?.branch_id }))
+      : everyAssignment;
     const managerEmails = assignments.filter((row) => /manager/i.test(row.app_roles?.name || '') && row.email)
       .map((row) => row.email.toLowerCase());
     const accountStatus = Object.fromEntries(assignments.filter((row) => row.email).map((row) => [

@@ -53,6 +53,39 @@ async function loadTargetAccount({ email, userId, employeeId }: AccountRef) {
   };
 }
 
+export interface CompanyMember {
+  email?: string | null;
+  userId?: string | null;
+  roleBranchId?: string | null;
+}
+
+const normalizeEmail = (email?: string | null) => email?.trim().toLowerCase() || '';
+
+/** Who belongs to a company: its employees, plus anyone holding one of its roles. */
+export async function loadCompanyMembership(branchId: string) {
+  const [employees, assignments] = await Promise.all([
+    prisma.employees.findMany({ where: { branch_id: branchId, deleted_at: null }, select: { id: true, email: true, phone: true } }),
+    prisma.user_role_assignments.findMany({ where: { app_roles: { branch_id: branchId } }, select: { user_id: true, email: true } }),
+  ]);
+  const userIds = new Set([...employees.map((row) => row.id), ...assignments.map((row) => row.user_id)].filter(Boolean));
+  const emails = new Set([...employees, ...assignments].map((row) => normalizeEmail(row.email)).filter(Boolean));
+  const phones = new Set(employees.map((row) => row.phone).filter(Boolean));
+  return ({ email, userId, roleBranchId }: CompanyMember) => {
+    const address = normalizeEmail(email);
+    return roleBranchId === branchId
+      || Boolean(userId && userIds.has(userId))
+      || emails.has(address)
+      || linkedPhones(address).some((phone) => phones.has(phone));
+  };
+}
+
+/** null means every company (global admin); a manager without a company gets nothing. */
+export function managedCompanyId(caller: GrantRole | null): string | null {
+  if (isGlobalAdmin(caller)) return null;
+  if (!caller?.branch_id) throw new ForbiddenError('Your role is not assigned to a company');
+  return caller.branch_id;
+}
+
 export async function assertCanManageAccount(caller: GrantRole | null, ref: AccountRef, nextRole?: GrantRole | null) {
   if (isGlobalAdmin(caller)) return;
   if (!canManageAccount(caller, await loadTargetAccount(ref), nextRole)) {

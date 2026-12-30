@@ -22,6 +22,8 @@
     "test:http": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.http.config.cjs --runInBand",
     "test:e2e:reads": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.live.config.cjs --runInBand",
     "test:e2e:staff": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --config jest.staff.config.cjs --runInBand",
+    "create:first-admin": "tsx scripts/create-first-admin.ts",
+    "install:new-database": "node scripts/install-new-database.mjs",
     "make:resource": "tsx scripts/make-resource.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

@@ -10,6 +10,7 @@ import {
 } from '../../../utils/storage-layout.js';
 import { assertInventoryAccess, requireAssetManagement, requireAssetRead, type AssetAccess } from '../../it-management/assets/services/it-asset-access.js';
 import { documentService } from './document.service.js';
+import { canUseAssetFile, canUseCompanyFile, isOwnCompanyLogo } from './company-file-access.js';
 
 type Action = 'read' | 'write';
 const RASTER = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
@@ -126,6 +127,16 @@ async function assetFolder(assetId: string, access?: AssetAccess): Promise<strin
   return tag && await prisma.it_assets.count({ where: { asset_tag: tag } }) === 1 ? tag : asset.id;
 }
 
+/** Repair and purchase requests need no asset permission, but stay inside one company. */
+async function assertRequestAsset(req: Request, assetId: string) {
+  const access = await getModuleAccess(req, 'it-management');
+  if (access.global) return;
+  const asset = await prisma.it_assets.findFirst({ where: { id: assetId, deleted_at: null }, select: { branch_id: true, employee_id: true } });
+  if (!asset) throw new NotFoundError('Asset not found');
+  const own = Boolean(access.employeeId && asset.employee_id === access.employeeId);
+  if (!own && (!access.branchId || asset.branch_id !== access.branchId)) throw denied();
+}
+
 export async function assertAssetFile(
   req: Request, key: string, assetId: string | undefined,
   purpose: 'inventory' | 'photo' | 'assignments' | 'movements' | 'purchases' | 'repairs',
@@ -178,6 +189,7 @@ async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, owne
     case 'asset-photo': {
       const requestFile = rule.owner === 'asset' && ASSET_REQUEST_TOPICS.has(rule.topic!);
       const access = requestFile ? undefined : await requireAssetManagement(req);
+      if (requestFile && targetId) await assertRequestAsset(req, targetId);
       return targetId ? assetFolder(targetId, access) : PENDING_OWNER;
     }
     case 'company': {
@@ -198,6 +210,7 @@ async function resolveUploadOwner(req: Request, purpose: UploadPurposeName, owne
       const branches = await prisma.branches.findMany({ where: { deleted_at: null }, select: { id: true, name: true } });
       const branch = branches.find((item) => item.id === targetId);
       if (!branch) throw new NotFoundError('Branch not found');
+      if (!await isOwnCompanyLogo(req, branch.id)) throw denied();
       return nameFolder(branch.id, branch.name, branches);
     }
   }
@@ -248,17 +261,30 @@ export async function authorizeLayoutKey(req: Request, key: string, action: Acti
       allowed = Boolean(candidate && await canUseCandidate(req, candidate, action));
       break;
     }
-    case 'asset':
-      allowed = await passes(() => (action === 'read' ? requireAssetRead(req) : requireAssetManagement(req)));
+    case 'asset': {
+      const pending = parsed.owner === PENDING_OWNER;
+      allowed = await passes(async () => {
+        const access = await (action === 'read' ? requireAssetRead(req) : requireAssetManagement(req));
+        if (!await canUseAssetFile(req, key, parsed.owner, pending, access)) throw denied();
+      });
       if (!allowed && ASSET_REQUEST_TOPICS.has(parsed.topic) && action === 'read') allowed = await isUploader(req, key);
       break;
-    case 'company':
-      allowed = await hasAnyModule(req, ['documents']) &&
-        (action === 'read' || await documentService.canManageDocuments(userId(req), req.user?.email));
+    }
+    case 'company': {
+      if (!await hasAnyModule(req, ['documents'])) break;
+      const canManage = await documentService.canManageDocuments(userId(req), req.user?.email);
+      allowed = (action === 'read' || canManage) && await canUseCompanyFile(req, key, action, canManage);
       break;
+    }
     case 'photo':
       if (action === 'read') { allowed = true; break; }
-      if (parsed.folder === 'assets') { allowed = await passes(() => requireAssetManagement(req)); break; }
+      if (parsed.folder === 'assets') {
+        allowed = await passes(async () => {
+          const access = await requireAssetManagement(req);
+          if (!await canUseAssetFile(req, key, parsed.owner, parsed.owner === PENDING_OWNER, access)) throw denied();
+        });
+        break;
+      }
       if (parsed.folder === 'meeting-rooms') { allowed = await hasAnyModule(req, ['meeting-rooms']); break; }
       if (parsed.owner === PENDING_OWNER) { allowed = await hasAnyModule(req, ['employees']); break; }
       {
@@ -267,7 +293,7 @@ export async function authorizeLayoutKey(req: Request, key: string, action: Acti
       }
       break;
     case 'logo':
-      allowed = action === 'read' || await hasAnyModule(req, ['branches']);
+      allowed = action === 'read' || (await hasAnyModule(req, ['branches']) && await isOwnCompanyLogo(req, parsed.owner));
       break;
   }
 

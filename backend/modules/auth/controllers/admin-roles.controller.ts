@@ -43,7 +43,7 @@ export class AdminRolesController extends BaseController {
   }
 
   listRoles = async (req: Request, res: Response, next: NextFunction) => {
-    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listRoles(this.actor(req)))); }
+    try { const role = await this.requireManager(req); return this.ok(res, plain(await this.service.listRoles(this.actor(req), role))); }
     catch (error) { next(error); }
   };
   createRole = async (req: Request, res: Response, next: NextFunction) => {
@@ -92,15 +92,15 @@ export class AdminRolesController extends BaseController {
     catch (error) { next(error); }
   };
   listPasswordResetRequests = async (req: Request, res: Response, next: NextFunction) => {
-    try { await this.requireManager(req); return this.ok(res, plain(await this.service.listPasswordResetRequests(this.actor(req)))); }
+    try { const role = await this.requireManager(req); return this.ok(res, plain(await this.service.listPasswordResetRequests(this.actor(req), role))); }
     catch (error) { next(error); }
   };
   deletePasswordResetRequest = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await this.requireManager(req);
+      const role = await this.requireManager(req);
       const id = z.uuid().safeParse((req.params.id as string));
       if (!id.success) throw new ValidationError('Invalid request ID');
-      await this.service.deletePasswordResetRequest(id.data, this.actor(req));
+      await this.service.deletePasswordResetRequest(id.data, this.actor(req), role);
       return this.ok(res, { id: id.data });
     } catch (error) { next(error); }
   };

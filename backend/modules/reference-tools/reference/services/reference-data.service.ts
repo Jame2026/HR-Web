@@ -129,8 +129,11 @@ export class ReferenceDataService {
     return assignment ? { ...assignment, app_roles: assignment.app_roles } : null;
   }
 
-  async getBiometricDeviceReferences() {
+  /** companyId: undefined = every company; null = no company, so no devices. */
+  async getBiometricDeviceReferences(companyId?: string | null) {
+    if (companyId === null) return [];
     return prisma.biometric_devices.findMany({
+      ...(companyId ? { where: { branch_id: companyId } } : {}),
       select: { id: true, branch_id: true, work_location_id: true, device_name: true, device_serial: true, status: true },
       orderBy: { id: 'asc' },
     });
@@ -140,7 +143,8 @@ export class ReferenceDataService {
     const rows = await prisma.user_role_assignments.findMany({ where: { deleted_at: null, OR: [
       ...(input.employeeId ? [{ users: { id: input.employeeId } }] : []),
       ...(input.email ? [{ email: { equals: input.email, mode: 'insensitive' as const } }] : []),
-      ...(input.phone ? [{ email: { contains: input.phone.replace(/\D/g, '') } }] : []),
+      // A phone with no digits would otherwise match every account.
+      ...(input.phone?.replace(/\D/g, '') ? [{ email: { contains: input.phone.replace(/\D/g, '') } }] : []),
       ...(input.name ? [{ display_name: { contains: input.name, mode: 'insensitive' as const } }] : []),
     ] }, select: { user_id: true } });
     return rows.map((row) => row.user_id).filter(Boolean);

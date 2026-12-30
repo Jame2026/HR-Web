@@ -32,7 +32,9 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
   const isSuperAdmin = Boolean(role?.is_admin || role?.name === 'Super Admin' || category === 'super_admin');
   const allowed = role?.allowed_modules || [];
   const grantsModule = (key: string) => allowed.includes(key) || allowed.some((entry) => entry.startsWith(`${key}:`));
-  const hasModule = global || Boolean(role && (
+  const branchId = global ? null : role?.branch_id || user.branchId || null;
+  // Only a global role may act without a company; anyone else would see every company.
+  const hasModule = global || Boolean(branchId && role && (
     role.is_admin ||
     allowed.includes('*') ||
     grantsModule(module) ||
@@ -43,7 +45,7 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
     global,
     ...(isSuperAdmin ? { isSuperAdmin } : {}),
     hasModule,
-    branchId: global ? null : role?.branch_id || user.branchId || null,
+    branchId,
     employeeId: user.employeeId || null,
   };
 }
@@ -56,6 +58,5 @@ export function canAccessRecord(access: ModuleAccess, target: { employeeId?: str
   if (access.global) return true;
   if (opts.allowOwn !== false && access.employeeId && target.employeeId === access.employeeId) return true;
   if (!access.hasModule) return false;
-  if (!access.branchId) return true;
-  return Boolean(target.branchId && target.branchId === access.branchId);
+  return Boolean(access.branchId && target.branchId === access.branchId);
 }

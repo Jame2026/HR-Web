@@ -143,7 +143,7 @@ export class EmployeeController extends BaseController {
       const emails = raw.split(',').map((x) => x.trim()).filter(Boolean);
       if (emails.length > 500) throw new ValidationError('Provide up to 500 emails');
       const access = await getModuleAccess(req, 'employees');
-      return this.ok(res, await this.service.getDirectoryMetadata(emails, access.global || access.hasModule));
+      return this.ok(res, await this.service.getDirectoryMetadata(emails, access.global || access.hasModule, access.global ? undefined : access.branchId));
     } catch (err) { next(err); }
   };
 

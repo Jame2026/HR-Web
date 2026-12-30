@@ -105,8 +105,11 @@ export class ReferenceController extends BaseController {
     catch (err) { next(err); }
   };
 
-  getBiometricDeviceReferences = async (_req: Request, res: Response, next: NextFunction) => {
-    try { return this.ok(res, await referenceDataService.getBiometricDeviceReferences()); }
+  getBiometricDeviceReferences = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const access = await getModuleAccess(req, 'employees');
+      return this.ok(res, await referenceDataService.getBiometricDeviceReferences(access.global ? undefined : access.branchId));
+    }
     catch (err) { next(err); }
   };
 

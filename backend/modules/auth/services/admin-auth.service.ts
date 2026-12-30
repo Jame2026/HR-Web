@@ -3,6 +3,8 @@ import { createPhoneUser } from './admin-phone-accounts.service.js';
 import { inviteUser } from './admin-invitations.service.js';
 import { prisma } from '../../../config/database.js';
 import { callerRole, assertUserManager } from './admin-auth-helpers.js';
+import { loadCompanyMembership, managedCompanyId } from './account-access.js';
+import type { GrantRole } from '../policies/role-grant-policy.js';
 
 export class AdminAuthService {
   /**
@@ -11,18 +13,25 @@ export class AdminAuthService {
   async listAuthAccounts(callerUserId: string, callerEmail?: string) {
     const role = await callerRole(callerUserId, callerEmail);
     assertUserManager(role);
+    const companyId = managedCompanyId(role as unknown as GrantRole | null);
+    const isMember = companyId ? await loadCompanyMembership(companyId) : null;
 
-    const [users, allAssignments] = await Promise.all([
+    const [everyUser, everyAssignment] = await Promise.all([
       prisma.users.findMany({
         where: { deleted_at: null },
         select: { id: true, email: true, raw_user_meta_data: true, created_at: true, email_confirmed_at: true, confirmed_at: true },
         orderBy: { created_at: 'desc' },
       }),
       prisma.user_role_assignments.findMany({
-        include: { app_roles: { select: { id: true, name: true, color: true } } },
+        include: { app_roles: { select: { id: true, name: true, color: true, branch_id: true } } },
         orderBy: { created_at: 'desc' },
       }),
     ]);
+
+    const allAssignments = isMember
+      ? everyAssignment.filter((a) => isMember({ email: a.email, userId: a.user_id, roleBranchId: a.app_roles?.branch_id }))
+      : everyAssignment;
+    const users = isMember ? everyUser.filter((u) => isMember({ email: u.email, userId: u.id })) : everyUser;
 
     const mappedUsers = users.map((u) => {
       const meta = (u.raw_user_meta_data as Record<string, any>) || {};

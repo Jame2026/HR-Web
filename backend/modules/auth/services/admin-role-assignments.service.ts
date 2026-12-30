@@ -3,7 +3,7 @@ import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
 import { callerRole, assertUserManager } from './admin-auth-helpers.js';
-import { assertCanManageAccount, loadGrantRole } from './account-access.js';
+import { assertCanManageAccount, loadCompanyMembership, loadGrantRole, managedCompanyId } from './account-access.js';
 import type { GrantRole } from '../policies/role-grant-policy.js';
 
 type ManageRoleInput = {
@@ -65,13 +65,16 @@ async function assertCanManageAssignment(caller: GrantRole | null, assignmentId:
 
 // ---------- list_deleted_users ----------
 
-async function listDeletedUsers() {
+async function listDeletedUsers(caller: GrantRole | null) {
+  const companyId = managedCompanyId(caller);
+  const isMember = companyId ? await loadCompanyMembership(companyId) : null;
   const users = await prisma.user_role_assignments.findMany({
     where: { deleted_at: { not: null } },
-    include: { app_roles: { select: { id: true, name: true, color: true } } },
+    include: { app_roles: { select: { id: true, name: true, color: true, branch_id: true } } },
     orderBy: { deleted_at: 'desc' },
   });
-  return { users };
+  if (!isMember) return { users };
+  return { users: users.filter((row) => isMember({ email: row.email, userId: row.user_id, roleBranchId: row.app_roles?.branch_id })) };
 }
 
 // ---------- update_role ----------
@@ -175,7 +178,7 @@ async function deleteUserForever(ctx: ManageRoleContext) {
 
 // A Map (not a plain object) so inputs like "constructor" can never match a handler.
 const ACTION_HANDLERS = new Map<string, (ctx: ManageRoleContext) => Promise<unknown>>([
-  ['list_deleted_users', () => listDeletedUsers()],
+  ['list_deleted_users', (ctx) => listDeletedUsers(ctx.caller)],
   ['update_role', updateRole],
   ['delete_assignment', deleteAssignment],
   ['restore_assignment', restoreAssignment],

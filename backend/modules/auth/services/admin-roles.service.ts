@@ -3,6 +3,7 @@ import { prisma } from '../../../config/database.js';
 import { isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { withRbacCaller, type RbacActor } from './rbac-rls.js';
+import { loadCompanyMembership, managedCompanyId } from './account-access.js';
 
 interface RolePermissionRow {
   role_id: bigint | number;
@@ -53,9 +54,12 @@ export class AdminRolesService {
     return (assignment?.app_roles as unknown as GrantRole | undefined) ?? null;
   }
 
-  listRoles(actor: RbacActor) {
+  listRoles(actor: RbacActor, caller: GrantRole) {
+    const companyId = managedCompanyId(caller);
     return withRbacCaller(actor, async (tx) => {
-      const roles = await tx.app_roles.findMany({ orderBy: { id: 'asc' } });
+      // Group-wide roles stay visible; another company's roles do not.
+      const where = companyId ? { OR: [{ branch_id: companyId }, { branch_id: null }] } : {};
+      const roles = await tx.app_roles.findMany({ where, orderBy: { id: 'asc' } });
       const rows = await tx.$queryRaw<RolePermissionRow[]>`SELECT role_id, permission FROM public.role_permissions`;
 
       const byRole = new Map<number, string[]>();
@@ -152,13 +156,22 @@ export class AdminRolesService {
     }));
   }
 
-  listPasswordResetRequests(actor: RbacActor) {
-    return withRbacCaller(actor, (tx) => tx.password_reset_requests.findMany({ where: { deleted_at: null }, orderBy: { requested_at: 'desc' }, take: 50,
+  async listPasswordResetRequests(actor: RbacActor, caller: GrantRole) {
+    const companyId = managedCompanyId(caller);
+    const isMember = companyId ? await loadCompanyMembership(companyId) : null;
+    const requests = await withRbacCaller(actor, (tx) => tx.password_reset_requests.findMany({ where: { deleted_at: null }, orderBy: { requested_at: 'desc' }, take: isMember ? 1000 : 50,
       select: { id: true, email: true, status: true, requested_at: true, acted_at: true } }));
+    return isMember ? requests.filter((row) => isMember({ email: row.email })).slice(0, 50) : requests;
   }
 
-  deletePasswordResetRequest(id: string, actor: RbacActor) {
+  async deletePasswordResetRequest(id: string, actor: RbacActor, caller: GrantRole) {
+    const companyId = managedCompanyId(caller);
+    const isMember = companyId ? await loadCompanyMembership(companyId) : null;
     return withRbacCaller(actor, async (tx) => {
+      if (isMember) {
+        const request = await tx.password_reset_requests.findFirst({ where: { id, deleted_at: null }, select: { email: true } });
+        if (!request || !isMember({ email: request.email })) throw new NotFoundError('Request not found');
+      }
       const result = await tx.password_reset_requests.updateMany({ where: { id, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: actor.email || actor.id } });
       if (!result.count) throw new NotFoundError('Request not found');
     });
