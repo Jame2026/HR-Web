@@ -19,11 +19,6 @@ function parseFilterValue(value: string): string | boolean {
   return value === 'false' ? false : value;
 }
 
-/**
- * CRUD for a table owned by a branch (configuration, expenses, payroll runs) under the module + branch rule.
- * The branch comes from `branch_id` on the row, or from a parent row (`parent`). Rows without a branch need a
- * company-wide role. `fieldModules` lets specific fields require another module (e.g. status → approval).
- */
 export interface BranchWriteContext {
   req: Request;
   action: 'create' | 'update' | 'delete';
@@ -38,10 +33,9 @@ export interface BranchRecordConfig {
   module: string;
   parent?: { column: string; model: string };
   publicRead?: boolean;
+  branchScopedRead?: boolean;
   fieldModules?: Record<string, string>;
-  /** Initial values allowed on create without the field's module (e.g. status: ['draft', 'pending']). */
   createAllowed?: Record<string, unknown[]>;
-  /** Reference relations that may be embedded with ?include=<relation> (e.g. branches). */
   relations?: string[];
   softDelete?: boolean;
   allowDelete?: boolean;
@@ -85,6 +79,14 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
     return row;
   }
 
+  /** The only branches this caller may read (null = company-wide rows), or undefined when unrestricted. */
+  async function readableBranches(req: Request): Promise<Array<string | null> | undefined> {
+    if (!config.branchScopedRead) return undefined;
+    const access = await getModuleAccess(req, config.module);
+    if (access.global) return undefined;
+    return access.branchId ? [null, access.branchId] : [null];
+  }
+
   function listWhere(query: Request['query']): Record<string, unknown> {
     const includeDeleted = query.includeDeleted;
     if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') throw new ValidationError('includeDeleted must be true or false');
@@ -126,6 +128,8 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
         if (!access.hasModule) return res.json({ success: true, data: [] });
         if (access.branchId) scope = config.parent ? { [config.parent.model]: { branch_id: access.branchId } } : { branch_id: access.branchId };
       }
+      const readable = await readableBranches(req);
+      if (readable) scope = { OR: readable.map((branch_id) => ({ branch_id })) };
       const rows = await recordRouterService.findMany(config.model, { where: { ...where, ...scope }, orderBy: config.orderBy, take: 2000, ...(relations ? { include: relations } : {}) });
       res.json({ success: true, data: rows.map(serialize) });
     } catch (error) { next(error); }
@@ -135,6 +139,8 @@ export function branchRecordRouter(config: BranchRecordConfig): Router {
     try {
       const row = await load(req.params.id);
       if (!config.publicRead && !(await allowed(req, config.module, ownBranchOf(row)))) throw new ForbiddenError();
+      const readable = await readableBranches(req);
+      if (readable && !readable.includes(ownBranchOf(row))) throw new NotFoundError('Record not found');
       const { [config.parent?.model ?? '']: _parent, ...rest } = row;
       res.json({ success: true, data: serialize(config.parent ? rest : row) });
     } catch (error) { next(error); }

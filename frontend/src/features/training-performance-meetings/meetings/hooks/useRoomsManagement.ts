@@ -1,8 +1,15 @@
-import { confirmAction } from '@/shared/components/ui/confirmation';
-import { uiText as appUiText } from "@/i18n/ui-text";
 import { useState, useCallback, useEffect } from "react";
 import { api } from "@/shared/lib/apiClient";
 import type { MeetingRoom } from "../types";
+
+export interface RoomPermissions {
+  canManageRooms: boolean;
+  canApprove: boolean;
+  canCompanyWide: boolean;
+  branchId: string | null;
+}
+
+const NO_PERMISSIONS: RoomPermissions = { canManageRooms: false, canApprove: false, canCompanyWide: false, branchId: null };
 
 interface UseRoomsManagementParams {
   isPartnerBranchBlocked: boolean;
@@ -17,9 +24,26 @@ export function useRoomsManagement({
 }: UseRoomsManagementParams) {
   const [rooms, setRooms] = useState<MeetingRoom[]>([]);
 
+  /** True once rooms have loaded successfully at least once. */
+  const [roomsLoaded, setRoomsLoaded] = useState(false);
+  const [roomsError, setRoomsError] = useState(false);
+  const [permissions, setPermissions] = useState<RoomPermissions>(NO_PERMISSIONS);
+
+  const loadPermissions = useCallback(async () => {
+    if (isPartnerBranchBlocked) return;
+    try {
+      setPermissions(await api.get<RoomPermissions>("/meetings-training/meeting-rooms/permissions"));
+    } catch {
+      setPermissions(NO_PERMISSIONS);
+    }
+  }, [isPartnerBranchBlocked]);
+
+  useEffect(() => { void loadPermissions(); }, [loadPermissions]);
+
   const loadRooms = useCallback(async () => {
     if (isPartnerBranchBlocked) {
       setRooms([]);
+      setRoomsLoaded(true);
       return;
     }
 
@@ -28,6 +52,7 @@ export function useRoomsManagement({
       const query = canViewCrossBranch || !targetBranch ? "" : `?branchId=${encodeURIComponent(targetBranch)}`;
       data = await api.get<any[]>(`/meetings-training/meeting-rooms/rooms${query}`);
     } catch {
+      setRoomsError(true);
       return;
     }
 
@@ -47,36 +72,15 @@ export function useRoomsManagement({
     }));
 
     setRooms(enrichedRooms);
+    setRoomsLoaded(true);
+    setRoomsError(false);
   }, [isPartnerBranchBlocked, targetBranch, canViewCrossBranch]);
 
-  const deleteRoom = useCallback(
-    async (roomId: string, roomName: string) => {
-      if (!await confirmAction(appUiText("Are you sure you want to remove room \"{{value0}}\"?", { value0: (roomName) }))) return false;
-      try {
-        await api.delete(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(roomId)}`);
-        await loadRooms();
-        return true;
-      } catch (err: any) {
-        console.error("Failed to delete room:", err);
-        return false;
-      }
-    },
-    [loadRooms]
-  );
-
-  const updateRoom = useCallback(
-    async (roomId: string, updates: Record<string, any>) => {
-      try {
-        await api.put(`/meetings-training/meeting-rooms/rooms/${encodeURIComponent(roomId)}`, updates);
-        await loadRooms();
-        return true;
-      } catch (err: any) {
-        console.error("Failed to update room:", err);
-        return false;
-      }
-    },
-    [loadRooms]
-  );
+  const retryRooms = useCallback(() => {
+    setRoomsError(false);
+    void loadPermissions();
+    void loadRooms();
+  }, [loadPermissions, loadRooms]);
 
   useEffect(() => {
     loadRooms();
@@ -87,7 +91,10 @@ export function useRoomsManagement({
   return {
     rooms,
     loadRooms,
-    deleteRoom,
-    updateRoom,
+    roomsLoaded,
+    // A failed background refresh keeps the rooms already on screen.
+    roomsError: roomsError && !roomsLoaded,
+    retryRooms,
+    permissions,
   };
 }

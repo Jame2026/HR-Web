@@ -25,13 +25,8 @@ export function useTraining() {
   const mutations = useTrainingMutations({
     actorName,
     canManage: canManage && !data.isPartnerBranchBlocked,
-    isSuperAdmin,
     effectiveBranchId,
     userBranchId,
-    branches: data.branches,
-    courses: data.courses,
-    employees: data.employees,
-    enrollments: data.enrollments,
     fetchData: data.fetchData,
   });
 

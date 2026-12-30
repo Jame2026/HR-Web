@@ -69,25 +69,4 @@ export interface Employee {
   branch_id?: string | null;
 }
 
-export interface CourseFormState {
-  title: string;
-  description: string;
-  category: string;
-  duration_hours: string;
-  instructor: string;
-  format: "online" | "in_person" | "hybrid" | "self_paced";
-  status: "active" | "draft" | "archived";
-  branch_id: string;
-  is_admin_course: boolean;
-  scheduled_date: string;
-  start_time: string;
-  end_time: string;
-  location: string;
-  invited_employee_ids: string[];
-  special_requirements?: string[];
-  custom_requirement?: string;
-  refreshments?: string[];
-  custom_refreshment?: string;
-}
-
 export type TrainingTab = "courses" | "calendar" | "enrollments" | "certificates";

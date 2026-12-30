@@ -1,5 +1,3 @@
-import type { CourseFormState } from "./types";
-
 export const FORMAT_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
   online: { label: "Online", color: "bg-sky-100 text-sky-700", icon: "ri-global-line" },
   in_person: { label: "In Person", color: "bg-emerald-100 text-emerald-700", icon: "ri-building-3-line" },
@@ -15,24 +13,4 @@ export const ENROLL_STATUS_CONFIG: Record<string, { label: string; color: string
   dropped: { label: "Dropped", color: "bg-muted text-muted-foreground" },
 };
 
-export const emptyCourseForm: CourseFormState = {
-  title: "",
-  description: "",
-  category: "General",
-  duration_hours: "",
-  instructor: "",
-  format: "in_person",
-  status: "active",
-  branch_id: "",
-  is_admin_course: false,
-  scheduled_date: new Date().toISOString().slice(0, 10),
-  start_time: "09:00",
-  end_time: "11:00",
-  location: "",
-  invited_employee_ids: [],
-  special_requirements: [],
-  custom_requirement: "",
-  refreshments: [],
-  custom_refreshment: "",
-};
 

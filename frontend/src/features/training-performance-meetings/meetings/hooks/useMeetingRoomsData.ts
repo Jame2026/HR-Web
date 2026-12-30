@@ -49,7 +49,7 @@ export function useMeetingRoomsData(selectedDate: string) {
       !isPartnerBranchBlocked
   );
 
-  const { rooms, loadRooms, deleteRoom } = useRoomsManagement({
+  const { rooms, loadRooms, roomsLoaded, roomsError, retryRooms, permissions } = useRoomsManagement({
     isPartnerBranchBlocked,
     targetBranch,
     canViewCrossBranch,
@@ -63,6 +63,8 @@ export function useMeetingRoomsData(selectedDate: string) {
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [bookingsError, setBookingsError] = useState(false);
 
   // Load Bookings
   const loadBookings = useCallback(async () => {
@@ -89,6 +91,7 @@ export function useMeetingRoomsData(selectedDate: string) {
       dbRooms = result.rooms;
       trainingData = result.training_courses;
     } catch {
+      setBookingsError(true);
       setBookings([]);
       setLoading(false);
       return;
@@ -115,6 +118,7 @@ export function useMeetingRoomsData(selectedDate: string) {
       });
 
       setBookings([...normalized, ...trainingBookings]);
+      setBookingsError(false);
     }
     setLoading(false);
   }, [selectedDate, isPartnerBranchBlocked, targetBranch, rooms, canViewCrossBranch]);
@@ -152,6 +156,12 @@ export function useMeetingRoomsData(selectedDate: string) {
     loading,
     loadBookings,
     loadRooms,
-    deleteRoom,
+    roomsLoaded,
+    roomsError,
+    retryRooms,
+    bookingsError,
+    canManageRooms: permissions.canManageRooms && !isPartnerBranchBlocked,
+    canCompanyWide: permissions.canCompanyWide,
+    permissionBranchId: permissions.branchId,
   };
 }

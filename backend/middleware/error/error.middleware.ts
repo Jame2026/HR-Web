@@ -3,6 +3,7 @@ import { AppError } from '../../utils/http-error.js';
 import { logger } from '../../config/logger.js';
 import { env } from '../../config/env.js';
 import { Prisma } from '@prisma/client';
+import { databaseConflictMessage } from '../../utils/database-conflict.js';
 
 export function errorHandler(
   err: Error,
@@ -30,6 +31,11 @@ export function errorHandler(
       ...(err.details ? { details: err.details } : {}),
       ...(req.id ? { requestId: req.id } : {}),
     });
+  }
+
+  const conflict = databaseConflictMessage(err);
+  if (conflict) {
+    return res.status(409).json({ success: false, message: conflict, ...(req.id ? { requestId: req.id } : {}) });
   }
 
   // Unhandled internal errors

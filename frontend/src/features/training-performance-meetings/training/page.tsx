@@ -1,55 +1,33 @@
-import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { useTraining } from "./hooks/useTraining";
-import { TrainingHeader } from "./components/TrainingHeader";
-import { TrainingFilterBar } from "./components/TrainingFilterBar";
-import { CoursesGridView } from "./components/views/CoursesGridView";
-import { TrainingCalendarView } from "./components/views/TrainingCalendarView";
-import { EnrollmentsTableView } from "./components/views/EnrollmentsTableView";
-import { CertificatesGridView } from "./components/views/CertificatesGridView";
-import { CourseModal } from "./components/modals/CourseModal";
-import { EnrollModal } from "./components/modals/EnrollModal";
-import { CourseDetailDrawer } from "./components/modals/CourseDetailDrawer";
+import { useUiText } from "@/hooks/useUiText";
+import { useBranchScope } from "@/context/BranchContext";
 import { PartnerBranchPrivacyShield } from "@/components/PartnerBranchPrivacyShield";
+import { useTraining } from "./hooks/useTraining";
+import { useCatalog } from "./hooks/useCatalog";
+import { CatalogHeader } from "./components/catalog/CatalogHeader";
+import { CatalogView } from "./components/catalog/CatalogView";
+import { catalogStyles } from "./components/catalog/styles";
+import { TrainingExportMenu } from "./components/TrainingExportMenu";
+import { TrainingLegacyViews } from "./components/TrainingLegacyViews";
+import { TrainingModals } from "./components/TrainingModals";
+
+/** Exports fall back to everything when the view filters match nothing. */
+const orAll = <T,>(filtered: T[], all: T[]) => (filtered.length > 0 ? filtered : all);
 
 export default function TrainingPage() {
-  const $ui = useAppUiText();
-  const {
-    isPartnerBranchBlocked, userBranchName, userBranchId, canManage, courses,
-    enrollments, employees, branches, meetingRooms, loading, activeTab, setActiveTab,
-    filterCategory, setFilterCategory, filterStatus, setFilterStatus,
-    filterMonth, setFilterMonth, availableMonths,
-    filterScope, setFilterScope, searchQuery, setSearchQuery, page, setPage,
-    categories, filteredCourses, filteredEnrollments, certificates,
-    enrollTotalPages, enrollPageStart, enrollPageEnd, pagedEnrollments,
-    totalEnrolled, totalCompleted, totalCerts, avgProgress, saving,
-    selectedCourse, setSelectedCourse, showCourseModal, setShowCourseModal,
-    showEnrollModal, setShowEnrollModal, editingCourseId, newCourse, setNewCourse,
-    enrollCourseId, setEnrollCourseId, enrollEmployeeIds, setEnrollEmployeeIds,
-    enrollDueDate, setEnrollDueDate, openNewCourse, openEditCourse, openEnroll,
-    saveCourse, deleteCourse, saveEnrollment, updateEnrollment, deleteEnrollment,
-    isSuperAdmin, effectiveBranchId,
-  } = useTraining();
-
-  const activeBranch = branches.find((b) => b.id === (effectiveBranchId || userBranchId));
-  const activeBranchName = activeBranch?.name;
+  const $ui = useUiText();
+  const { targetBranch } = useBranchScope();
+  const training = useTraining();
+  const { isPartnerBranchBlocked, userBranchName, userBranchId, branches, activeTab, setActiveTab, openNewCourse } = training;
+  const catalog = useCatalog({
+    branchId: targetBranch || null,
+    enabled: !isPartnerBranchBlocked,
+    revision: [training.courses, training.enrollments],
+  });
 
   if (isPartnerBranchBlocked) {
     return (
-      <div className="min-h-screen bg-[#F8F8F7] p-3 sm:p-4 lg:p-5 font-sans">
-        <TrainingHeader
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          totalEnrolled={0}
-          totalCompleted={0}
-          totalCerts={0}
-          avgProgress={0}
-          canManage={false}
-          onNewCourse={() => {}}
-          onOpenEnroll={() => {}}
-          courses={[]}
-          enrollments={[]}
-          certificates={[]}
-        />
+      <div className="min-h-screen p-3 sm:p-4 lg:p-5">
+        <CatalogHeader activeTab={activeTab} onTabChange={setActiveTab} />
         <PartnerBranchPrivacyShield
           moduleName="Training & Certifications"
           userBranchName={userBranchName}
@@ -59,136 +37,55 @@ export default function TrainingPage() {
     );
   }
 
+  const isCatalog = activeTab === "courses";
+  // The server decides; the legacy modals additionally apply their own role check.
+  const canManage = training.canManage && !!catalog.data?.canManage;
+  const noCourses = catalog.data?.courses.length === 0;
+  const visibleIds = new Set(catalog.visible.map((course) => course.id));
+
   return (
-    <div className="min-h-screen bg-[#F8F8F7] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans">
-      {/* Mobile Coming Soon View */}
-      <div className="block md:hidden min-h-[65vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-primary dark:text-sky-400 flex items-center justify-center text-3xl mb-4 shadow-sm border border-sky-100 dark:border-sky-900/50">
-          <i className="ri-graduation-cap-line" />
-        </div>
-        <h2 className="text-xl font-bold text-foreground">{$ui("Coming Soon")}</h2>
-        <p className="text-xs text-muted-foreground mt-1.5 max-w-xs">{$ui("Training & Development is currently under development for mobile and will be available soon.")}</p>
-      </div>
-
-      {/* Desktop View */}
-      <div className="hidden md:block">
-        <TrainingHeader
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          totalEnrolled={totalEnrolled}
-          totalCompleted={totalCompleted}
-          totalCerts={totalCerts}
-          avgProgress={avgProgress}
-          canManage={canManage}
-          onNewCourse={openNewCourse}
-          onOpenEnroll={() => openEnroll()}
-          courses={filteredCourses.length > 0 ? filteredCourses : courses}
-          enrollments={filteredEnrollments.length > 0 ? filteredEnrollments : enrollments}
-          certificates={certificates}
-          activeBranchName={activeBranchName}
-        />
-
-        <TrainingFilterBar
-          activeTab={activeTab}
-          categories={categories}
-          filterCategory={filterCategory}
-          setFilterCategory={setFilterCategory}
-          filterStatus={filterStatus}
-          setFilterStatus={setFilterStatus}
-          filterMonth={filterMonth}
-          setFilterMonth={setFilterMonth}
-          availableMonths={availableMonths}
-          filterScope={filterScope}
-          setFilterScope={setFilterScope}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-        />
-
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs font-semibold text-muted-foreground">{$ui("Loading course curriculum & learner progress...")}</p>
-          </div>
-        ) : activeTab === "courses" ? (
-          <CoursesGridView
-            courses={filteredCourses}
-            enrollments={enrollments}
-            canManage={canManage}
-            onSelect={setSelectedCourse}
-            onEnroll={openEnroll}
-            onEdit={openEditCourse}
-            onDelete={deleteCourse}
-          />
-        ) : activeTab === "calendar" ? (
-          <TrainingCalendarView
-            courses={filteredCourses.length > 0 ? filteredCourses : courses}
-            enrollments={filteredEnrollments.length > 0 ? filteredEnrollments : enrollments}
-            canManage={canManage}
-            onSelectCourse={setSelectedCourse}
-            onEnroll={openEnroll}
-            onNewCourse={(initialDate) => openNewCourse(initialDate)}
-          />
-        ) : activeTab === "enrollments" ? (
-          <EnrollmentsTableView
-            totalFiltered={filteredEnrollments.length}
-            pagedEnrollments={pagedEnrollments}
-            page={page}
-            totalPages={enrollTotalPages}
-            pageStart={enrollPageStart}
-            pageEnd={enrollPageEnd}
-            canManage={canManage}
-            setPage={setPage}
-            onUpdate={(id, updates) => {
-              updateEnrollment(id, updates);
-            }}
-            onDelete={deleteEnrollment}
-          />
-        ) : (
-          <CertificatesGridView certificates={certificates} />
+    <div className="min-h-screen space-y-4 bg-white p-3 dark:bg-slate-950 sm:p-4 lg:p-5">
+      <CatalogHeader
+        stats={catalog.data?.stats}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        actions={(
+          <>
+            {!noCourses && (
+              <TrainingExportMenu
+                activeTab={activeTab}
+                courses={isCatalog
+                  ? training.courses.filter((course) => visibleIds.has(course.id))
+                  : orAll(training.filteredCourses, training.courses)}
+                enrollments={orAll(training.filteredEnrollments, training.enrollments)}
+                certificates={training.certificates}
+                disabled={training.loading || (isCatalog && !catalog.data)}
+              />
+            )}
+            {canManage && !noCourses && (
+              <button type="button" onClick={() => training.openEnroll()} className={catalogStyles.secondaryButton}>
+                <i className="ri-user-add-line" aria-hidden="true" />{$ui("Enroll staff")}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => openNewCourse()} className={catalogStyles.primaryButton}>
+                <i className="ri-add-line" aria-hidden="true" />{$ui("New course")}
+              </button>
+            )}
+          </>
         )}
-      </div>
-
-      <CourseModal
-        open={showCourseModal}
-        editingId={editingCourseId}
-        form={newCourse}
-        setForm={setNewCourse}
-        branches={branches}
-        employees={employees}
-        meetingRooms={meetingRooms}
-        isSuperAdmin={isSuperAdmin}
-        activeBranchName={activeBranchName}
-        saving={saving}
-        onSave={saveCourse}
-        onClose={() => setShowCourseModal(false)}
       />
-
-      <EnrollModal
-        open={showEnrollModal}
-        courses={courses}
-        employees={employees}
-        enrollments={enrollments}
-        branches={branches}
-        enrollCourseId={enrollCourseId}
-        setEnrollCourseId={setEnrollCourseId}
-        enrollEmployeeIds={enrollEmployeeIds}
-        setEnrollEmployeeIds={setEnrollEmployeeIds}
-        enrollDueDate={enrollDueDate}
-        setEnrollDueDate={setEnrollDueDate}
-        saving={saving}
-        onSave={saveEnrollment}
-        onClose={() => setShowEnrollModal(false)}
-      />
-
-      <CourseDetailDrawer
-        course={selectedCourse}
-        enrollments={enrollments}
-        canManage={canManage}
-        onClose={() => setSelectedCourse(null)}
-        onEdit={openEditCourse}
-        onDelete={deleteCourse}
-        onEnroll={openEnroll}
-      />
+      {isCatalog ? (
+        <CatalogView
+          catalog={catalog}
+          canManage={canManage}
+          onNewCourse={() => openNewCourse()}
+          onOpenSchedule={() => setActiveTab("calendar")}
+        />
+      ) : (
+        <TrainingLegacyViews training={training} />
+      )}
+      <TrainingModals training={training} />
     </div>
   );
 }

@@ -2,27 +2,35 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { Booking, MeetingRoom } from "../types";
 import { MeetingRoomsExportMenu } from "./MeetingRoomsExportMenu";
+import type { MeetingView } from "../hooks/useMeetingRoomsParams";
+
+const VIEWS: { id: MeetingView; label: string; icon: string }[] = [
+  { id: "day", label: "Day", icon: "ri-time-line" },
+  { id: "month", label: "Month", icon: "ri-calendar-2-line" },
+  { id: "rooms", label: "Find a room", icon: "ri-layout-grid-line" },
+];
 
 interface MeetingRoomsHeaderProps {
-  viewMode: "timeline" | "month" | "cards";
-  setViewMode: (mode: "timeline" | "month" | "cards") => void;
+  view: MeetingView;
+  onView: (view: MeetingView) => void;
   bookings: Booking[];
   rooms: MeetingRoom[];
   selectedDate?: string;
   onOpenBookModal: () => void;
   onCreateRoom?: () => void;
-  canManageRooms?: boolean;
+  /** Nothing to book or browse yet (no rooms, or they failed to load). */
+  hideControls?: boolean;
 }
 
 export const MeetingRoomsHeader = memo(function MeetingRoomsHeader({
-  viewMode,
-  setViewMode,
+  view,
+  onView,
   bookings,
   rooms,
   selectedDate,
   onOpenBookModal,
   onCreateRoom,
-  canManageRooms,
+  hideControls,
 }: MeetingRoomsHeaderProps) {
   const $ui = useAppUiText();
   return (
@@ -41,46 +49,42 @@ export const MeetingRoomsHeader = memo(function MeetingRoomsHeader({
       </div>
 
       {/* Right Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+      {!hideControls && <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
         {/* Actions Row */}
         <div className="flex items-center gap-2 flex-1 sm:flex-none">
-          <button
-            onClick={onOpenBookModal}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary dark:bg-sky-600 dark:hover:bg-sky-500 text-primary-foreground px-4 py-2.5 sm:py-2 rounded-2xl sm:rounded-xl text-xs sm:text-[13px] font-bold transition-all shadow-sm hover:shadow-md cursor-pointer active:scale-95 whitespace-nowrap"
-          >
-            <i className="ri-calendar-check-line text-sm" />
-            <span>{$ui("Book Meeting Room")}</span>
-          </button>
-
-          {canManageRooms && onCreateRoom && (
-            <button
-              onClick={onCreateRoom}
-              className="inline-flex items-center justify-center gap-1.5 bg-muted hover:bg-accent text-foreground border border-border px-3 py-2.5 sm:py-2 rounded-2xl sm:rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
-            >
-              <i className="ri-add-line text-sm" />
-              <span className="hidden sm:inline">{$ui("New Room")}</span>
-            </button>
-          )}
-
           <MeetingRoomsExportMenu
             bookings={bookings}
             rooms={rooms}
             selectedDate={selectedDate}
           />
+
+          {onCreateRoom && (
+            <button
+              onClick={onCreateRoom}
+              className="inline-flex items-center justify-center gap-1.5 bg-muted hover:bg-accent text-foreground border border-border px-3 py-2.5 sm:py-2 rounded-2xl sm:rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
+            >
+              <i className="ri-add-line text-sm" />
+              <span className="hidden sm:inline">{$ui("Add room")}</span>
+            </button>
+          )}
+
+          <button
+            onClick={onOpenBookModal}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary dark:bg-sky-600 dark:hover:bg-sky-500 text-primary-foreground px-4 py-2.5 sm:py-2 rounded-2xl sm:rounded-xl text-xs sm:text-[13px] font-bold transition-all shadow-sm hover:shadow-md cursor-pointer active:scale-95 whitespace-nowrap"
+          >
+            <i className="ri-calendar-check-line text-sm" />
+            <span>{$ui("Book a room")}</span>
+          </button>
         </div>
 
         {/* View Switcher Segmented Control */}
         <div className="grid grid-cols-3 sm:flex items-center bg-muted p-1.5 rounded-2xl sm:rounded-xl border border-border w-full sm:w-auto">
-          {[
-            { id: "timeline", label: "Day Timeline", icon: "ri-time-line" },
-            { id: "month", label: "Month", icon: "ri-calendar-2-line" },
-            { id: "cards", label: "Rooms", icon: "ri-layout-grid-line" },
-          ].map((v) => {
-            const isActive = viewMode === v.id || (v.id === "cards" && viewMode === "cards");
+          {VIEWS.map((v) => {
+            const isActive = view === v.id;
             return (
               <button
                 key={v.id}
-                onClick={() => setViewMode(v.id as any)}
+                onClick={() => onView(v.id)}
                 className={`px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-98 ${
                   isActive
                     ? "bg-primary dark:bg-sky-500 text-primary-foreground dark:text-slate-950 shadow-xs"
@@ -93,7 +97,7 @@ export const MeetingRoomsHeader = memo(function MeetingRoomsHeader({
             );
           })}
         </div>
-      </div>
+      </div>}
     </div>
   );
 });

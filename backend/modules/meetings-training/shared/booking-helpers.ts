@@ -12,9 +12,12 @@ export const syncSchema = z.object({
   room_id: uuid.nullable(), attendees_count: z.number().int().min(1).max(10000).nullable().optional(),
   special_requirements: z.string().max(4000).nullable().optional(), refreshments: z.string().max(4000).nullable().optional(),
 }).strict();
-export const roomInput = z.object({ name: z.string().trim().min(1).max(120), capacity: z.number().int().min(1).max(10000).nullable(),
+export const roomInput = z.object({ name: z.string().trim().min(1).max(120), capacity: z.number().int().min(1).max(10000),
   floor: z.number().int().min(0).max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), amenities: z.array(z.string().trim().min(1).max(80)).max(50),
-  branch_id: uuid.nullable(), image_url: z.url().max(2048).nullable() }).strict();
+  branch_id: uuid, booking_scope: z.enum(['company', 'branch']).optional() }).strict();
+export const roomPatchInput = roomInput.partial().strict();
+export type RoomInput = z.output<typeof roomInput>;
+export type RoomPatch = z.output<typeof roomPatchInput>;
 export const bookingInput = z.object({ room_id: uuid, title: z.string().trim().min(1).max(200), date: dateOnly,
   start_time: timeOnly, end_time: timeOnly, attendees_count: z.number().int().min(1).max(10000),
   special_requirements: z.string().max(4000).nullable(), refreshments: z.string().max(4000).nullable() }).strict();
@@ -44,8 +47,11 @@ export function bookingTitle(title: string) { return `${TRAINING_TITLE_PREFIX} $
 export function assertRegularBookingTitle(title: string) {
   if (title.trim().startsWith(TRAINING_TITLE_PREFIX)) throw new ForbiddenError('Training room bookings are managed from the training course');
 }
-export function todayInPhnomPenh() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
+export function todayInPhnomPenh(at = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(at);
+}
+export function timeInPhnomPenh(at = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Phnom_Penh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 export function assertNotPastDate(date: string) {
   if (date < todayInPhnomPenh()) throw new ValidationError('Bookings cannot be made for a past date');

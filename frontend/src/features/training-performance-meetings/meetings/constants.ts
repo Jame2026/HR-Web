@@ -1,18 +1,5 @@
 import type { BookingFormData } from "./types";
 
-export const COLOR_PRESETS = [
-  "#253C7D",
-  "#7C3AED",
-  "#059669",
-  "#DC2626",
-  "#D97706",
-  "#0891B2",
-  "#BE185D",
-  "#16A34A",
-  "#9333EA",
-  "#1D4ED8",
-];
-
 export const AMENITY_ITEMS = [
   { label: "4K Display TV", icon: "ri-tv-line" },
   { label: "High-speed Wi-Fi", icon: "ri-wifi-line" },

@@ -5,7 +5,7 @@ import { employeeRelationsController } from '../controllers/employee-relations.c
 import { movementMutationController } from '../controllers/movement-mutation.controller.js';
 import { branchRecordRouter, recordRouter } from '../../../routes/record-router.js';
 import { hideExitMeta } from '../policies/exit-self-view.js';
-import { assertSelfEnrollableCourse } from '../policies/training-enrollment-policy.js';
+import { assertEnrollmentInCourseBranch, assertSelfEnrollableCourse } from '../policies/training-enrollment-policy.js';
 
 const router = Router();
 router.use(authenticate);
@@ -33,13 +33,15 @@ router.use('/exits', recordRouter({
 router.use('/exit-types', branchRecordRouter({ model: 'exit_types', module: 'exit', publicRead: true, filters: ['status'], orderBy: [{ display_order: 'asc' }] }));
 router.use('/exit-reason-types', branchRecordRouter({ model: 'exit_reason_types', module: 'exit', publicRead: true, filters: ['status'], orderBy: [{ display_order: 'asc' }] }));
 router.use('/training/courses', branchRecordRouter({
-  model: 'training_courses', module: 'training', publicRead: true, softDelete: true, relations: ['branches'],
+  model: 'training_courses', module: 'training', publicRead: true, branchScopedRead: true, softDelete: true, relations: ['branches'],
+  protectedFields: ['cover_image_url'],
   filters: ['branch_id', 'status', 'category'], orderBy: [{ created_at: 'desc' }],
 }));
 router.use('/training/enrollments', recordRouter({
   model: 'training_enrollments', module: 'training', ...employeeOwned, relations: ['training_courses'],
   selfCreate: true, selfFields: ['progress'],
   selfCreateFields: ['course_id', 'notes'], selfCreateCheck: assertSelfEnrollableCourse,
+  linkCheck: { columns: ['course_id', 'employee_id'], check: assertEnrollmentInCourseBranch },
   softDelete: true, filters: ['employee_id', 'course_id', 'status'], orderBy: [{ enrolled_at: 'desc' }],
 }));
 router.use('/disciplinary/records', recordRouter({

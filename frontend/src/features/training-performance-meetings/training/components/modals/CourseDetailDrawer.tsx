@@ -183,7 +183,7 @@ export const CourseDetailDrawer = memo(function CourseDetailDrawer({
                         <div className="min-w-0">
                           <p className="font-semibold text-foreground truncate">{empName}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            {emp?.department || $ui("General")}{" "}{$ui("&middot;")}{" "}{enr.progress}%
+                            {emp?.department || $ui("General")}{" "}·{" "}{enr.progress}%
                           </p>
                         </div>
                       </div>

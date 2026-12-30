@@ -77,8 +77,10 @@ export function ConfirmationHost() {
 
   return <dialog ref={dialog} aria-labelledby="global-confirm-title" aria-describedby="global-confirm-message"
     onCancel={(event) => { event.preventDefault(); finish(false); }}
+    // An open form dialog cancels the native Escape handling, so it is handled here too.
+    onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); finish(false); } }}
     style={position}
-    className={`confirmation-dialog ${placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
+    className={`confirmation-dialog pointer-events-auto ${placement === 'right' ? 'confirmation-dialog--right' : ''} fixed z-[1000] max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl ${style === 'popover' ? 'max-w-xs' : style === 'detailed' ? 'max-w-lg' : 'max-w-sm'}`}>
     <div className={style === 'popover' ? 'p-4' : 'p-6'}>
       <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
         <i className={`${icons[tone]} text-lg ${tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-warning' : 'text-primary'}`} aria-hidden="true" />

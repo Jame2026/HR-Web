@@ -25,6 +25,8 @@ export interface RecordConfig {
   selfActorField?: string;
   sameOwnerLinks?: Array<{ column: string; model: string; employeeColumn: string }>;
   storageUrlFields?: string[];
+  /** Rule between a row and its owner, checked on create and whenever one of `columns` changes. */
+  linkCheck?: { columns: string[]; check: (row: Record<string, unknown>, owner: { employeeId: string; branchId: string | null }) => Promise<void> };
   selfCreateCheck?: (data: Record<string, unknown>, owner: { employeeId: string; branchId: string | null }) => Promise<void>;
   selfHiddenFields?: string[];
   selfPresent?: (out: Record<string, unknown>) => void;
@@ -227,6 +229,7 @@ export function recordRouter(config: RecordConfig): Router {
         assertSelfValues(data);
         await config.selfCreateCheck?.(data, owner);
       }
+      await config.linkCheck?.check(data, owner);
       await assertSameOwnerLinks(data, owner.employeeId);
       assertStorageUrls(req, data);
       const row = await recordRouterService.create(config.model, { data });
@@ -253,6 +256,10 @@ export function recordRouter(config: RecordConfig): Router {
         const nextOwner = config.ownerColumn in data ? await ownerOf(data[config.ownerColumn]) : owner!;
         const merged = Object.fromEntries((config.sameOwnerLinks || []).map((link) => [link.column, link.column in data ? data[link.column] : row[link.column]]));
         await assertSameOwnerLinks(merged, nextOwner.employeeId);
+      }
+      if (config.linkCheck?.columns.some((column) => column in data && data[column] !== row[column])) {
+        const nextOwner = config.ownerColumn in data ? await ownerOf(data[config.ownerColumn]) : owner!;
+        await config.linkCheck.check({ ...row, ...data }, nextOwner);
       }
       assertStorageUrls(req, data, row);
       if (config.ownerColumn in data && data[config.ownerColumn] !== row[config.ownerColumn]) {

@@ -38,6 +38,11 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
+      // The confirmation box sits outside this dialog; using it must not count as dismissing the dialog.
+      onInteractOutside={(event) => {
+        if ((event.target as Element | null)?.closest?.(".confirmation-dialog")) event.preventDefault();
+        else props.onInteractOutside?.(event);
+      }}
     >
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer">

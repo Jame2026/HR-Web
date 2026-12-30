@@ -1,44 +1,19 @@
 import { Router, type Request } from 'express';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
-import { trainingRoomDataService } from '../../shared/services/training-room-data.service.js';
+import { assertRoomOpen, trainingRoomDataService } from '../../shared/services/training-room-data.service.js';
 import { assertRecordAccess, requireModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
-import { assertNotPastDate, assertRegularBookingTitle, bookingInput, bookingPatchInput, bookingDecision, bookingActor, bookingAudit, canApproveBookings, canManageRooms, dateOnly, roomInput, timeDate, timeMinutes, timeString, uuid } from '../../shared/booking-helpers.js';
-import { assertStorageUrl } from '../../../documents-storage/services/storage-url-policy.js';
+import { assertNotPastDate, assertRegularBookingTitle, bookingInput, bookingPatchInput, bookingDecision, bookingActor, bookingAudit, canApproveBookings, dateOnly, timeDate, timeMinutes, timeString, uuid } from '../../shared/booking-helpers.js';
+import { assertRoomBookable, bookableRoomsWhere, roomBookableBy } from '../../shared/room-rules.js';
 
-async function assertRoomManager(req: Request, access: { global: boolean }) {
-  if (!(await canManageRooms(req, access))) throw new ForbiddenError('Meeting room management permission is required');
-}
 const router = Router();
-router.get('/meeting-rooms/rooms', async (req, res, next) => {
-  try {
-    const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
-    if (!query.success) throw new ValidationError('Invalid room query', z.flattenError(query.error));
-    const access = await requireModuleAccess(req, 'meeting-rooms');
-    if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
-    const branchId = query.data.branchId || access.branchId;
-    const rows = await trainingRoomDataService.findMany('meeting_rooms', {
-      where: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
-      select: { id: true, name: true, capacity: true, floor: true, color: true, branch_id: true, amenities: true,
-        branches: { select: { id: true, name: true } } },
-      orderBy: [{ capacity: 'asc' }, { name: 'asc' }],
-    });
-    const images = rows.length ? await trainingRoomDataService.queryRaw<Array<{ id: string; image_url: string | null }>>`
-      SELECT id, image_url FROM public.meeting_rooms WHERE id IN (${Prisma.join(rows.map((row) => Prisma.sql`${row.id}::uuid`))})
-    ` : [];
-    const imageById = new Map(images.map((row) => [row.id, row.image_url]));
-    return res.json({ success: true, data: rows.map((row) => ({ ...row, image_url: imageById.get(row.id) || null })) });
-  } catch (error) { next(error); }
-});
-
 async function loadMeetingBookings(branchId: string | null, includeDeleted: boolean, dateRange: { gte?: Date; lte?: Date } | undefined) {
   const [rooms, bookings, courses] = await Promise.all([
-    trainingRoomDataService.findMany('meeting_rooms', { where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) }, select: { id: true, name: true, floor: true, branch_id: true } }),
+    trainingRoomDataService.findMany('meeting_rooms', { where: { ...(includeDeleted ? {} : { deleted_at: null }), ...bookableRoomsWhere(branchId) }, select: { id: true, name: true, floor: true, branch_id: true } }),
     trainingRoomDataService.findMany('room_bookings', {
       where: { ...(includeDeleted ? {} : { deleted_at: null }), ...(dateRange ? { date: dateRange } : {}),
-        meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) } },
+        meeting_rooms: { ...(includeDeleted ? {} : { deleted_at: null }), ...bookableRoomsWhere(branchId) } },
       select: { id: true, room_id: true, title: true, booked_by: true, date: true, start_time: true, end_time: true, status: true,
         attendees_count: true, special_requirements: true, refreshments: true, approved_requirements: true, declined_requirements: true,
         approved_refreshments: true, declined_refreshments: true, approval_notes: true, approved_by: true, approved_at: true,
@@ -83,54 +58,6 @@ router.get('/meeting-rooms/bookings', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post('/meeting-rooms/rooms', async (req, res, next) => {
-  try {
-    const parsed = roomInput.safeParse(req.body);
-    if (!parsed.success) throw new ValidationError('Invalid meeting room', z.flattenError(parsed.error));
-    const access = await requireModuleAccess(req, 'meeting-rooms');
-    await assertRoomManager(req, access);
-    if (parsed.data.branch_id) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
-    assertStorageUrl(req, 'image_url', parsed.data.image_url);
-    const { image_url, ...roomData } = parsed.data;
-    const room = await trainingRoomDataService.createRoom({ data: roomData, imageUrl: image_url, audit: bookingAudit(req, '', 'created', `Created meeting room ${parsed.data.name}`, parsed.data.branch_id) });
-    return res.status(201).json({ success: true, data: room });
-  } catch (error) { next(error); }
-});
-
-router.put('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
-  try {
-    if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
-    const parsed = roomInput.partial().strict().safeParse(req.body);
-    if (!parsed.success || !Object.keys(parsed.data || {}).length) throw new ValidationError('Invalid meeting room update', parsed.success ? undefined : z.flattenError(parsed.error));
-    const access = await requireModuleAccess(req, 'meeting-rooms');
-    await assertRoomManager(req, access);
-    const existing = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, branch_id: true } });
-    if (!existing) throw new NotFoundError('Meeting room not found');
-    assertRecordAccess(access, { branchId: existing.branch_id }, { allowOwn: false });
-    if (parsed.data.branch_id !== undefined) assertRecordAccess(access, { branchId: parsed.data.branch_id }, { allowOwn: false });
-    if (parsed.data.image_url) {
-      const [current] = await trainingRoomDataService.queryRaw<Array<{ image_url: string | null }>>`SELECT image_url FROM public.meeting_rooms WHERE id = ${existing.id}::uuid`;
-      assertStorageUrl(req, 'image_url', parsed.data.image_url, current?.image_url);
-    }
-    const { image_url, ...roomData } = parsed.data;
-    const room = await trainingRoomDataService.updateRoom({ id: existing.id, data: roomData, imageUrl: image_url, updateImage: image_url !== undefined, audit: bookingAudit(req, existing.id, 'updated', `Updated meeting room ${existing.id}`, existing.branch_id) });
-    return res.json({ success: true, data: room });
-  } catch (error) { next(error); }
-});
-
-router.delete('/meeting-rooms/rooms/:roomId', async (req, res, next) => {
-  try {
-    if (!uuid.safeParse(req.params.roomId).success) throw new ValidationError('Invalid room ID');
-    const access = await requireModuleAccess(req, 'meeting-rooms');
-    await assertRoomManager(req, access);
-    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
-    if (!room) throw new NotFoundError('Meeting room not found');
-    assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
-    await trainingRoomDataService.deleteRoom({ id: room.id, audit: bookingAudit(req, room.id, 'deleted', `Removed meeting room ${room.name}`, room.branch_id) });
-    return res.json({ success: true, data: { id: room.id } });
-  } catch (error) { next(error); }
-});
-
 router.post('/meeting-rooms/bookings', async (req, res, next) => {
   try {
     const parsed = bookingInput.safeParse(req.body);
@@ -142,9 +69,9 @@ router.post('/meeting-rooms/bookings', async (req, res, next) => {
     assertNotPastDate(parsed.data.date);
     const access = await requireModuleAccess(req, 'meeting-rooms');
     const actor = await bookingActor(req);
-    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
+    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true, booking_scope: true, deactivated_at: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
-    assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
+    assertRoomBookable(room, access.global ? null : access.branchId);
     if (room.capacity && parsed.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
     const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
     const requestHash = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
@@ -166,12 +93,11 @@ router.put('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
     const actor = await bookingActor(req);
     const existing = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: {
       id: true, booked_by: true, status: true, room_id: true, title: true, date: true, start_time: true, end_time: true,
-      attendees_count: true, special_requirements: true, refreshments: true, meeting_rooms: { select: { branch_id: true } },
+      attendees_count: true, special_requirements: true, refreshments: true,
     } });
     if (!existing) throw new NotFoundError('Room booking not found');
     if (existing.booked_by !== actor.id || existing.status !== 'pending') throw new ForbiddenError('Only your pending bookings can be edited');
     assertRegularBookingTitle(existing.title);
-    assertRecordAccess(access, { branchId: existing.meeting_rooms.branch_id }, { allowOwn: false });
     const booking = {
       room_id: parsed.data.room_id ?? existing.room_id,
       title: parsed.data.title ?? existing.title,
@@ -187,9 +113,9 @@ router.put('/meeting-rooms/bookings/:bookingId', async (req, res, next) => {
     if (timeMinutes(complete.data.end_time) <= timeMinutes(complete.data.start_time)) throw new ValidationError('End time must be after start time');
     assertRegularBookingTitle(complete.data.title);
     assertNotPastDate(complete.data.date);
-    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: complete.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true } });
+    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: complete.data.room_id, deleted_at: null }, select: { id: true, capacity: true, branch_id: true, booking_scope: true, deactivated_at: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
-    assertRecordAccess(access, { branchId: room.branch_id }, { allowOwn: false });
+    assertRoomBookable(room, access.global ? null : access.branchId);
     if (room.capacity && complete.data.attendees_count > room.capacity) throw new ValidationError('Attendee count exceeds room capacity');
     const date = new Date(`${complete.data.date}T00:00:00.000Z`);
     const updated = await trainingRoomDataService.editBooking({
@@ -210,7 +136,7 @@ router.post('/meeting-rooms/bookings/:bookingId/cancel', async (req, res, next) 
     const booking = await trainingRoomDataService.findFirst('room_bookings', { where: { id: req.params.bookingId, deleted_at: null }, select: { id: true, title: true, booked_by: true, status: true, meeting_rooms: { select: { branch_id: true } } } });
     if (!booking) throw new NotFoundError('Room booking not found');
     if (booking.booked_by !== actor.id || ['cancelled', 'rejected'].includes(booking.status)) throw new ForbiddenError('Only your active bookings can be cancelled');
-    assertRecordAccess(access, { branchId: booking.meeting_rooms.branch_id }, { allowOwn: false });
+    // Only the booker reaches this point, wherever the room is.
     const updated = await trainingRoomDataService.cancelBooking({ id: booking.id, status: booking.status, actorId: actor.id, reason: parsed.data.reason || 'Cancelled by employee', audit: bookingAudit(req, booking.id, 'cancelled', `Cancelled room booking: ${booking.title}`, booking.meeting_rooms.branch_id) });
     return res.json({ success: true, data: updated });
   } catch (error) { next(error); }
@@ -230,9 +156,9 @@ async function decideTrainingBooking(req: Request, bookingId: string, decision: 
     && timeString(decision.synthetic.start_time) === timeString(course.start_time)
     && timeString(decision.synthetic.end_time) === timeString(course.end_time);
   if (!scheduleMatches) throw new ValidationError('Training booking time does not match the course schedule');
-  const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: decision.synthetic.room_id, deleted_at: null }, select: { id: true, branch_id: true } });
+  const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: decision.synthetic.room_id, deleted_at: null }, select: { id: true, branch_id: true, booking_scope: true } });
   if (!room) throw new NotFoundError('Meeting room not found');
-  if (room.branch_id && course.branch_id && room.branch_id !== course.branch_id) throw new ForbiddenError('Room is outside the training branch');
+  if (!roomBookableBy(room, course.branch_id)) throw new ForbiddenError('Room is outside the training branch');
   const branchId = room.branch_id || course.branch_id;
   assertRecordAccess(access, { branchId }, { allowOwn: false });
   if (decision.synthetic.title !== `🎓 Training: ${course.title}`) throw new ValidationError('Training booking details do not match the course');
@@ -246,9 +172,10 @@ async function decideTrainingBooking(req: Request, bookingId: string, decision: 
       if (priorTrainingBooking.status === decision.status) return priorTrainingBooking;
       throw new ConflictError('A training booking already exists with a different decision');
     }
+    if (decision.status === 'approved') await assertRoomOpen(tx, room.id);
     const overlaps = await tx.room_bookings.findMany({ where: { room_id: room.id, date: new Date(`${input.date}T00:00:00.000Z`), deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
     if (overlaps.some((row) => timeMinutes(timeString(row.start_time)) < timeMinutes(input.end_time) && timeMinutes(timeString(row.end_time)) > timeMinutes(input.start_time))) throw new ConflictError('Room is already booked during this time');
-    const created = await tx.room_bookings.create({ data: { room_id: room.id, title: input.title, booked_by: actor.id, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), attendees_count: input.attendees_count, status: decision.status, rejection_reason: decision.reason || null, approved_by: decision.status === 'approved' ? actor.id : null, approved_at: decision.status === 'approved' ? new Date() : null, approved_requirements: decision.approved_requirements, declined_requirements: decision.declined_requirements, approved_refreshments: decision.approved_refreshments, declined_refreshments: decision.declined_refreshments, approval_notes: decision.approval_notes } });
+    const created = await tx.room_bookings.create({ data: { training_course_id: course.id, room_id: room.id, title: input.title, booked_by: actor.id, date: new Date(`${input.date}T00:00:00.000Z`), start_time: timeDate(input.start_time), end_time: timeDate(input.end_time), attendees_count: input.attendees_count, status: decision.status, rejection_reason: decision.reason || null, approved_by: decision.status === 'approved' ? actor.id : null, approved_at: decision.status === 'approved' ? new Date() : null, approved_requirements: decision.approved_requirements, declined_requirements: decision.declined_requirements, approved_refreshments: decision.approved_refreshments, declined_refreshments: decision.declined_refreshments, approval_notes: decision.approval_notes } });
     await tx.audit_logs.create({ data: bookingAudit(req, created.id, decision.status, `${decision.status} training room booking`, branchId) });
     return created;
   }, { timeout: 10000 });

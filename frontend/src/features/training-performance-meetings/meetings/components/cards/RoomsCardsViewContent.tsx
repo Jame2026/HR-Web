@@ -2,13 +2,10 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { MeetingRoom, Booking } from "../../types";
 import { RoomCard } from "./RoomCard";
-import { MobileRoomScheduleList } from "../timeline/MobileRoomScheduleList";
 
 interface RoomsCardsViewContentProps {
   rooms: MeetingRoom[];
   bookings: Booking[];
-  searchQuery?: string;
-  setSearchQuery?: (q: string) => void;
   onOpenBookModal: (room: MeetingRoom) => void;
   onSelectBooking: (b: Booking) => void;
   canManageRooms?: boolean;
@@ -23,8 +20,6 @@ interface RoomsCardsViewContentProps {
 export const RoomsCardsViewContent = memo(function RoomsCardsViewContent({
   rooms,
   bookings,
-  searchQuery = "",
-  setSearchQuery,
   onOpenBookModal,
   onSelectBooking,
   canManageRooms,
@@ -75,39 +70,23 @@ export const RoomsCardsViewContent = memo(function RoomsCardsViewContent({
   }
 
   return (
-    <div>
-      {/* Mobile View: Clean compact room list matching native mobile layout */}
-      <div className="block sm:hidden">
-        <MobileRoomScheduleList
-          rooms={rooms}
-          bookings={bookings}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onOpenBookModal={(r) => onOpenBookModal(r)}
-          onSelectBooking={onSelectBooking}
-          onSelectRoomDetails={onSelectRoomDetails}
-        />
-      </div>
-
-      {/* Desktop / Tablet Grid View */}
-      <div className="hidden sm:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 animate-in fade-in duration-200">
-        {rooms.map((room) => {
-          const roomBookings = bookings.filter((b) => b.room_id === room.id);
-          return (
-            <RoomCard
-              key={room.id}
-              room={room}
-              todayBookings={roomBookings}
-              onOpenBookModal={onOpenBookModal}
-              onSelectBooking={onSelectBooking}
-              canManageRooms={canManageRooms}
-              onDeleteRoom={onDeleteRoom}
-              onEditRoom={onEditRoom}
-              onSelectRoomDetails={onSelectRoomDetails}
-            />
-          );
-        })}
-      </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 animate-in fade-in duration-200">
+      {rooms.map((room) => {
+        const roomBookings = bookings.filter((b) => b.room_id === room.id);
+        return (
+          <RoomCard
+            key={room.id}
+            room={room}
+            todayBookings={roomBookings}
+            onOpenBookModal={onOpenBookModal}
+            onSelectBooking={onSelectBooking}
+            canManageRooms={canManageRooms}
+            onDeleteRoom={onDeleteRoom}
+            onEditRoom={onEditRoom}
+            onSelectRoomDetails={onSelectRoomDetails}
+          />
+        );
+      })}
     </div>
   );
 });

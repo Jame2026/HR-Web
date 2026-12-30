@@ -11,38 +11,19 @@ const timeDate = (value: string) => {
   return new Date(`1970-01-01T${time}.000Z`);
 };
 
-/** Persistence boundary for meeting-room bookings, room configuration, and training schedules. */
+/** Share-locks the room until the transaction ends, so it cannot be deactivated or removed while a booking is written. */
+export async function assertRoomOpen(tx: Prisma.TransactionClient, roomId: string) {
+  const [room] = await tx.$queryRaw<Array<{ deleted_at: Date | null; deactivated_at: Date | null }>>`SELECT deleted_at, deactivated_at FROM public.meeting_rooms WHERE id = ${roomId}::uuid FOR SHARE`;
+  if (!room || room.deleted_at || room.deactivated_at) throw new ConflictError('This room is no longer in use');
+}
+
+/** Persistence boundary for meeting-room bookings and training schedules. */
 export class TrainingRoomDataService {
   findFirst(name: string, args: unknown): Promise<any> { return model(name).findFirst(args); }
   findUnique(name: string, args: unknown): Promise<any> { return model(name).findUnique(args); }
   findMany(name: string, args: unknown): Promise<any[]> { return model(name).findMany(args); }
   transaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>, options?: { maxWait?: number; timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel }): Promise<T> { return prisma.$transaction(work, options); }
   queryRaw<T>(strings: TemplateStringsArray, ...values: unknown[]): Promise<T> { return prisma.$queryRaw<T>(strings, ...values); }
-
-  createRoom(input: { data: Record<string, unknown>; imageUrl: string | null; audit: Record<string, unknown> }) {
-    return prisma.$transaction(async (tx) => {
-      const created = await tx.meeting_rooms.create({ data: input.data as Prisma.meeting_roomsCreateInput });
-      if (input.imageUrl) await tx.$executeRaw`UPDATE public.meeting_rooms SET image_url = ${input.imageUrl} WHERE id = ${created.id}::uuid`;
-      await tx.audit_logs.create({ data: { ...input.audit, entity_id: created.id } as Prisma.audit_logsCreateInput });
-      return created;
-    });
-  }
-
-  updateRoom(input: { id: string; data: Record<string, unknown>; imageUrl?: string | null; updateImage: boolean; audit: Record<string, unknown> }) {
-    return prisma.$transaction(async (tx) => {
-      const updated = await tx.meeting_rooms.update({ where: { id: input.id }, data: input.data as Prisma.meeting_roomsUpdateInput });
-      if (input.updateImage) await tx.$executeRaw`UPDATE public.meeting_rooms SET image_url = ${input.imageUrl ?? null} WHERE id = ${input.id}::uuid`;
-      await tx.audit_logs.create({ data: { ...input.audit, entity_id: updated.id, description: `Updated meeting room ${updated.name}` } as Prisma.audit_logsCreateInput });
-      return updated;
-    });
-  }
-
-  deleteRoom(input: { id: string; audit: Record<string, unknown> }) {
-    return prisma.$transaction(async (tx) => {
-      await tx.meeting_rooms.update({ where: { id: input.id }, data: { deleted_at: new Date() } });
-      await tx.audit_logs.create({ data: input.audit as Prisma.audit_logsCreateInput });
-    });
-  }
 
   async cancelBooking(input: { id: string; status: string; actorId: string; reason: string; audit: Record<string, unknown> }) {
     return prisma.$transaction(async (tx) => {
@@ -66,6 +47,7 @@ export class TrainingRoomDataService {
       }
       const roomLockKey = `${input.roomId}:${input.dateText}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
+      await assertRoomOpen(tx, input.roomId);
       const overlaps = await tx.room_bookings.findMany({ where: { room_id: input.roomId, date: input.date, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
       if (overlaps.some((row) => minutes(timeString(row.start_time)) < minutes(input.endTime) && minutes(timeString(row.end_time)) > minutes(input.startTime))) throw new ConflictError('Room is already booked during this time');
       const created = await tx.room_bookings.create({ data: { ...input.data, start_time: timeDate(input.startTime), end_time: timeDate(input.endTime), date: input.date, booked_by: input.actorId, status: 'pending' } as unknown as Prisma.room_bookingsCreateInput });
@@ -79,6 +61,7 @@ export class TrainingRoomDataService {
     return prisma.$transaction(async (tx) => {
       const roomLockKey = `${input.roomId}:${input.dateText}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
+      await assertRoomOpen(tx, input.roomId);
       const overlaps = await tx.room_bookings.findMany({ where: { room_id: input.roomId, date: input.date, id: { not: input.id }, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] } }, select: { start_time: true, end_time: true } });
       if (overlaps.some((row) => minutes(timeString(row.start_time)) < minutes(input.endTime) && minutes(timeString(row.end_time)) > minutes(input.startTime))) throw new ConflictError('Room is already booked during this time');
       const saved = await tx.room_bookings.update({ where: { id: input.id }, data: { ...input.data, date: input.date, start_time: timeDate(input.startTime), end_time: timeDate(input.endTime) } as Prisma.room_bookingsUpdateInput });

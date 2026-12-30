@@ -105,6 +105,13 @@ export class StorageService {
     return { uploadUrl, publicUrl: this.getPublicUrl(key, endpointOverride), key, ...(headers && { headers }) };
   }
 
+  /** Server-side upload of bytes the API has already validated. */
+  async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+    this.assertConfigured();
+    assertUploadRootKey(key);
+    await this.internal.send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: body, ContentType: contentType }));
+  }
+
   async objectExists(key: string): Promise<boolean> {
     this.assertConfigured();
     try {

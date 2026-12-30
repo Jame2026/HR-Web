@@ -2337,8 +2337,11 @@ model meeting_rooms {
   deleted_at    DateTime?       @db.Timestamptz(6)
   amenities     String[]        @default([])
   image_url     String?
+  booking_scope String          @default("company")
+  deactivated_at DateTime?      @db.Timestamptz(6)
   branches      branches?       @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   room_bookings room_bookings[]
+  training_courses training_courses[]
 
   @@index([branch_id], map: "idx_meeting_rooms_branch_id")
   @@schema("public")
@@ -2761,11 +2764,14 @@ model room_bookings {
   rejection_reason                                String?
   cancelled_by                                    String?       @db.Uuid
   cancelled_at                                    DateTime?     @db.Timestamptz(6)
+  training_course_id                              String?       @db.Uuid
+  training_courses                                training_courses? @relation(fields: [training_course_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   employees_room_bookings_approved_byToemployees  employees?    @relation("room_bookings_approved_byToemployees", fields: [approved_by], references: [id], onUpdate: NoAction)
   employees_room_bookings_booked_byToemployees    employees     @relation("room_bookings_booked_byToemployees", fields: [booked_by], references: [id], onDelete: Cascade, onUpdate: NoAction)
   employees_room_bookings_cancelled_byToemployees employees?    @relation("room_bookings_cancelled_byToemployees", fields: [cancelled_by], references: [id], onUpdate: NoAction)
   meeting_rooms                                   meeting_rooms @relation(fields: [room_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([training_course_id], map: "idx_room_bookings_training_course_id")
   @@schema("public")
 }
 
@@ -3020,8 +3026,14 @@ model training_courses {
   end_time             String?
   location             String?
   created_by_name      String?
+  cover_image_url      String?
+  location_type        String?
+  meeting_room_id      String?                @db.Uuid
+  finish_by            DateTime?              @db.Date
+  meeting_rooms        meeting_rooms?         @relation(fields: [meeting_room_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   branches             branches?              @relation(fields: [branch_id], references: [id], onUpdate: NoAction)
   training_enrollments training_enrollments[]
+  room_bookings        room_bookings[]
 
   @@index([branch_id], map: "idx_training_courses_branch_id")
   @@index([scheduled_date], map: "idx_training_courses_scheduled_date")

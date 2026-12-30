@@ -3,14 +3,13 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { trainingRoomDataService } from '../../shared/services/training-room-data.service.js';
 import { assertRecordAccess, requireModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../utils/http-error.js';
+import { NotFoundError, ValidationError } from '../../../../utils/http-error.js';
 import { projectEmployee } from '../../../employees/mappers/employee-projection.js';
-import { bookingAudit, bookingTitle, dateOnly, minutes, syncSchema, timeDate, timeString, uuid } from '../../shared/booking-helpers.js';
+import { bookingAudit, bookingTitle, dateOnly, syncSchema, timeString, uuid } from '../../shared/booking-helpers.js';
+import { bookableRoomsWhere } from '../../shared/room-rules.js';
+import { courseBookingWhere, syncCourseBooking } from '../services/training-room-booking.service.js';
 const roomLookupRouter = Router();
 
-function courseBookingWhere(title: string, branchId: string | null) {
-  return { title, deleted_at: null, ...(branchId ? { meeting_rooms: { OR: [{ branch_id: null }, { branch_id: branchId }] } } : {}) };
-}
 roomLookupRouter.get('/training/rooms', async (req, res, next) => {
   try {
     const query = z.object({ branchId: uuid.optional() }).strict().safeParse(req.query);
@@ -19,7 +18,7 @@ roomLookupRouter.get('/training/rooms', async (req, res, next) => {
     if (query.data.branchId) assertRecordAccess(access, { branchId: query.data.branchId }, { allowOwn: false });
     const branchId = query.data.branchId || access.branchId;
     const rows = await trainingRoomDataService.findMany('meeting_rooms', {
-      where: { deleted_at: null, ...(branchId ? { OR: [{ branch_id: null }, { branch_id: branchId }] } : {}) },
+      where: { deleted_at: null, deactivated_at: null, ...bookableRoomsWhere(branchId) },
       select: { id: true, name: true, capacity: true, floor: true, color: true, branch_id: true },
       orderBy: { name: 'asc' },
     });
@@ -52,10 +51,11 @@ router.get('/training/rooms/:roomId/schedule', async (req, res, next) => {
     const query = z.object({ date: dateOnly, branchId: uuid.optional(), excludeCourseId: uuid.optional() }).strict().safeParse(req.query);
     if (!query.success) throw new ValidationError('Invalid room schedule query', z.flattenError(query.error));
     const access = await requireModuleAccess(req, 'training');
-    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
+    const room = await trainingRoomDataService.findFirst('meeting_rooms', { where: { id: req.params.roomId, deleted_at: null }, select: { id: true, name: true, branch_id: true, booking_scope: true } });
     if (!room) throw new NotFoundError('Meeting room not found');
-    const scopeBranch = room.branch_id || query.data.branchId || access.branchId;
-    if (query.data.branchId && room.branch_id && query.data.branchId !== room.branch_id) throw new NotFoundError('Meeting room not found');
+    const ownBranchOnly = room.booking_scope === 'branch';
+    const scopeBranch = (ownBranchOnly ? room.branch_id : null) || query.data.branchId || access.branchId;
+    if (ownBranchOnly && query.data.branchId && query.data.branchId !== room.branch_id) throw new NotFoundError('Meeting room not found');
     if (scopeBranch) assertRecordAccess(access, { branchId: scopeBranch }, { allowOwn: false });
 
     const date = new Date(`${query.data.date}T00:00:00.000Z`);
@@ -86,47 +86,6 @@ router.get('/training/rooms/:roomId/schedule', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-async function removeTrainingBookings(tx: Prisma.TransactionClient, req: Request, existing: Array<{ id: string }>, branchId: string | null) {
-  if (!existing.length) return;
-  const ids = existing.map((row) => row.id);
-  await tx.room_bookings.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
-  for (const row of existing) await tx.audit_logs.create({ data: bookingAudit(req, row.id, 'deleted', 'Removed training room booking', branchId) });
-}
-
-async function findBookingEmployee(tx: Prisma.TransactionClient, req: Request) {
-  const where = req.user?.employeeId
-    ? { id: req.user.employeeId, deleted_at: null }
-    : { deleted_at: null, OR: [{ id: req.user!.id }, ...(req.user?.email ? [{ email: { equals: req.user.email, mode: 'insensitive' as const } }] : [])] };
-  const employee = await tx.employees.findFirst({ where, select: { id: true } });
-  if (!employee) throw new ValidationError('A linked employee account is required to request a room booking');
-  return employee;
-}
-
-function hasSameSchedule(booking: { room_id: string; date: Date; start_time: Date; end_time: Date }, roomId: string, date: Date, start: string, end: string) {
-  return booking.room_id === roomId && booking.date.toISOString().slice(0, 10) === date.toISOString().slice(0, 10)
-    && timeString(booking.start_time) === start.slice(0, 5) && timeString(booking.end_time) === end.slice(0, 5);
-}
-
-async function assertTrainingRoomAvailable(tx: Prisma.TransactionClient, course: { id: string; branch_id: string | null; start_time: string; end_time: string }, room: { id: string; name: string }, date: Date, existingIds: string[]) {
-  const excluded = existingIds;
-  const overlaps = await tx.room_bookings.findMany({
-    where: { room_id: room.id, date, deleted_at: null, status: { notIn: ['rejected', 'cancelled'] }, ...(excluded.length ? { id: { notIn: excluded } } : {}) },
-    select: { id: true, title: true, start_time: true, end_time: true },
-  });
-  const start = minutes(course.start_time); const end = minutes(course.end_time);
-  if (end <= start) throw new ValidationError('Course end time must be after its start time');
-  const conflict = overlaps.find((row) => start < minutes(timeString(row.end_time)) && end > minutes(timeString(row.start_time)));
-  if (conflict) throw new ConflictError(`Room is already booked by ${conflict.title} during this time`);
-  const legacyCourses = await tx.training_courses.findMany({
-    where: { id: { not: course.id }, deleted_at: null, scheduled_date: date, location: { contains: room.name, mode: 'insensitive' },
-      ...(course.branch_id ? { OR: [{ branch_id: null }, { branch_id: course.branch_id }] } : {}) },
-    select: { title: true, start_time: true, end_time: true },
-  });
-  const legacyConflict = legacyCourses.find((row) => row.start_time && row.end_time
-    && start < minutes(row.end_time) && end > minutes(row.start_time));
-  if (legacyConflict) throw new ConflictError(`Room is already scheduled for ${legacyConflict.title} during this time`);
-}
-
 router.put('/training/courses/:courseId/room-booking', async (req, res, next) => {
   try {
     if (!uuid.safeParse(req.params.courseId).success) throw new ValidationError('Invalid training course ID');
@@ -136,46 +95,10 @@ router.put('/training/courses/:courseId/room-booking', async (req, res, next) =>
     const course = await trainingRoomDataService.findFirst('training_courses', { where: { id: req.params.courseId, deleted_at: null }, select: { id: true, title: true, branch_id: true, scheduled_date: true, start_time: true, end_time: true } });
     if (!course) throw new NotFoundError('Training course not found');
     assertRecordAccess(access, { branchId: course.branch_id }, { allowOwn: false });
-    const title = bookingTitle(course.title);
     const result = await trainingRoomDataService.transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.training_courses WHERE id = ${course.id}::uuid FOR UPDATE`;
-      const existing = await tx.room_bookings.findMany({ where: courseBookingWhere(title, course.branch_id), orderBy: { created_at: 'asc' } });
-      if (!parsed.data.room_id || !course.scheduled_date || !course.start_time || !course.end_time) {
-        await removeTrainingBookings(tx, req, existing, course.branch_id);
-        return { booking: null, created: false };
-      }
-
-      const room = await tx.meeting_rooms.findFirst({ where: { id: parsed.data.room_id, deleted_at: null }, select: { id: true, name: true, branch_id: true } });
-      if (!room) throw new NotFoundError('Meeting room not found');
-      if (room.branch_id && course.branch_id && room.branch_id !== course.branch_id) throw new ForbiddenError('Room is outside the course branch');
-      assertRecordAccess(access, { branchId: room.branch_id || course.branch_id }, { allowOwn: false });
-      const employee = await findBookingEmployee(tx, req);
-      const date = course.scheduled_date;
-      const roomLockKey = `${room.id}:${date.toISOString().slice(0, 10)}`;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${roomLockKey}, 0))`;
-      const activeExisting = existing.find((row) => !['rejected', 'cancelled'].includes(row.status));
-      await assertTrainingRoomAvailable(tx, { ...course, start_time: course.start_time, end_time: course.end_time }, room, date, existing.map((row) => row.id));
-
-      const values = {
-        room_id: room.id, title, booked_by: employee.id, date,
-        start_time: timeDate(course.start_time), end_time: timeDate(course.end_time),
-        attendees_count: parsed.data.attendees_count ?? 1,
-        special_requirements: parsed.data.special_requirements ?? null, refreshments: parsed.data.refreshments ?? null,
-      };
-      let booking;
-      let created = false;
-      if (activeExisting) {
-        const sameSchedule = hasSameSchedule(activeExisting, room.id, date, course.start_time, course.end_time);
-        booking = await tx.room_bookings.update({ where: { id: activeExisting.id }, data: { ...values, status: sameSchedule ? activeExisting.status : 'pending', approved_by: sameSchedule ? activeExisting.approved_by : null, approved_at: sameSchedule ? activeExisting.approved_at : null } });
-        const duplicates = existing.filter((row) => row.id !== activeExisting.id);
-        if (duplicates.length) await tx.room_bookings.updateMany({ where: { id: { in: duplicates.map((row) => row.id) }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
-        await tx.audit_logs.create({ data: bookingAudit(req, booking.id, 'updated', 'Updated training room booking', room.branch_id || course.branch_id) });
-      } else {
-        booking = await tx.room_bookings.create({ data: { ...values, status: 'pending' } });
-        created = true;
-        await tx.audit_logs.create({ data: bookingAudit(req, booking.id, 'created', 'Requested training room booking', room.branch_id || course.branch_id) });
-      }
-      return { booking, created };
+      const existing = await tx.room_bookings.findMany({ where: courseBookingWhere(course), orderBy: { created_at: 'asc' } });
+      return syncCourseBooking(tx, req, access, { course, existing, roomId: parsed.data.room_id, details: parsed.data });
     }, { timeout: 10000 });
     return res.status(result.created ? 201 : 200).json({ success: true, data: result });
   } catch (error) { next(error); }
@@ -188,10 +111,9 @@ router.delete('/training/courses/:courseId/room-booking', async (req, res, next)
     const course = await trainingRoomDataService.findUnique('training_courses', { where: { id: req.params.courseId }, select: { id: true, title: true, branch_id: true } });
     if (!course) throw new NotFoundError('Training course not found');
     assertRecordAccess(access, { branchId: course.branch_id }, { allowOwn: false });
-    const title = bookingTitle(course.title);
     await trainingRoomDataService.transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM public.training_courses WHERE id = ${course.id}::uuid FOR UPDATE`;
-      const rows = await tx.room_bookings.findMany({ where: courseBookingWhere(title, course.branch_id), select: { id: true } });
+      const rows = await tx.room_bookings.findMany({ where: courseBookingWhere(course), select: { id: true } });
       if (!rows.length) return;
       const ids = rows.map((row) => row.id);
       await tx.room_bookings.updateMany({ where: { id: { in: ids }, deleted_at: null }, data: { deleted_at: new Date(), deleted_by: req.user?.email || req.user!.id } });
