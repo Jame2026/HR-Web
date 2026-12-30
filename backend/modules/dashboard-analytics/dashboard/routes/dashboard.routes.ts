@@ -8,5 +8,6 @@ router.use(authenticate);
 // Self-service home data is loaded through the API; identity comes from the authenticated token.
 router.get('/me', dashboardController.selfService);
 router.get('/company', dashboardController.company);
+router.get('/core-hr', dashboardController.coreHr);
 
 export const dashboardRoutes = router;

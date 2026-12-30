@@ -13,7 +13,7 @@ import type {
 function requestMeta(req: Request) {
   return {
     userAgent: req.headers['user-agent'],
-    ip: (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket?.remoteAddress,
+    ip: req.ip || req.socket?.remoteAddress,
   };
 }
 

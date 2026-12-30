@@ -7,7 +7,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
   res.on('finish', () => {
     const duration = Date.now() - start;
     const statusCode = res.statusCode;
-    const ip = req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress;
+    const ip = req.ip || req.socket.remoteAddress;
     const reqId = req.id ? `[req:${req.id.slice(0, 8)}]` : '';
 
     const logMessage = `${reqId} ${req.method} ${req.originalUrl || req.url} - ${statusCode} (${duration}ms) [${ip}]`;

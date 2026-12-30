@@ -91,9 +91,10 @@ router.get('/employee-types', referenceController.getEmployeeTypes);
 router.get('/employee-levels', referenceController.getEmployeeLevels);
 router.get('/contract-types', referenceController.getContractTypes);
 router.get('/job-statuses', referenceController.getJobStatuses);
-router.post('/job-statuses', referenceController.createJobStatus);
-router.put('/job-statuses/:id', referenceController.updateJobStatus);
-router.delete('/job-statuses/:id', referenceController.deleteJobStatus);
+// Job statuses are shared by every company.
+router.post('/job-statuses', requireGlobalAdmin, referenceController.createJobStatus);
+router.put('/job-statuses/:id', requireGlobalAdmin, referenceController.updateJobStatus);
+router.delete('/job-statuses/:id', requireGlobalAdmin, referenceController.deleteJobStatus);
 router.get('/divisions', cacheResponse({
   ttlSeconds: 43200,
   cdnTtlSeconds: 0,

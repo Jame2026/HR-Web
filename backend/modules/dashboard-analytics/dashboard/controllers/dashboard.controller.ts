@@ -1,4 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { getCambodiaDateStr } from '../../../../utils/time.js';
+import { ValidationError } from '../../../../utils/http-error.js';
+import { coreHrSummary } from '../services/core-hr-summary.service.js';
 import { BaseController } from '../../../../controllers/base.controller.js';
 import { assertRecordAccess, requireModuleAccess } from '../../../../middleware/guards/module-access.middleware.js';
 import { dashboardService, DashboardService } from '../services/dashboard.service.js';
@@ -11,6 +15,16 @@ export class DashboardController extends BaseController {
       const employeeId = req.user?.employeeId;
       if (!employeeId) return this.ok(res, { employee: null, leaveRequests: [], attendance: null, announcements: [] });
       return this.ok(res, await this.service.getSelfService(employeeId));
+    } catch (error) { next(error); }
+  };
+
+  coreHr = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const branchId = z.uuid().safeParse(req.query.branchId);
+      if (!branchId.success) throw new ValidationError('A valid branchId query parameter is required');
+      const access = await requireModuleAccess(req, 'analytics');
+      assertRecordAccess(access, { branchId: branchId.data }, { allowOwn: false });
+      return this.ok(res, await coreHrSummary(branchId.data, getCambodiaDateStr()));
     } catch (error) { next(error); }
   };
 

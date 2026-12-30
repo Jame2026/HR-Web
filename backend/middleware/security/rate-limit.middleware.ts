@@ -20,13 +20,8 @@ export function createRateLimiter(options: RateLimitOptions) {
     max,
     message = 'Too many requests, please try again later.',
     statusCode = 429,
-    keyGenerator = (req: Request) => {
-      const forwarded = req.headers['x-forwarded-for'];
-      if (forwarded) {
-        return String(forwarded).split(',')[0]?.trim() || req.ip || 'unknown';
-      }
-      return req.ip || req.socket.remoteAddress || 'unknown';
-    },
+    // req.ip honours `trust proxy`; reading X-Forwarded-For directly would let callers pick their own key.
+    keyGenerator = (req: Request) => req.ip || req.socket.remoteAddress || 'unknown',
     skip = () => false,
   } = options;
 
@@ -132,13 +127,7 @@ export const authLoginLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 60,
   message: 'Too many login requests from your network. Please wait a minute before trying again.',
-  keyGenerator: (req: Request) => {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (forwarded) {
-      return String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(',')[0]?.trim() || 'unknown';
-    }
-    return req.ip || req.socket.remoteAddress || 'unknown';
-  },
+  keyGenerator: (req: Request) => req.ip || req.socket.remoteAddress || 'unknown',
 });
 
 export const passwordResetLimiter = createRateLimiter({
@@ -146,7 +135,7 @@ export const passwordResetLimiter = createRateLimiter({
   max: 3,
   message: 'Too many password reset requests. Please wait 15 minutes before requesting again.',
   keyGenerator: (req: Request) => {
-    const ip = req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const email = req.body?.email ? String(req.body.email).toLowerCase().trim() : '';
     return `pwreset:${ip}:${email}`;
   },

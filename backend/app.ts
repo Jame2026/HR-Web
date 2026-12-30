@@ -18,6 +18,9 @@ import { webApp } from './middleware/web-app.middleware.js';
 export function createApp(): Express {
   const app = express();
 
+  // req.ip is taken from X-Forwarded-For only for this many trusted proxies in front of the API.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
+
   // 1. Request ID Tracking & Correlation
   app.use(requestIdMiddleware);
 
@@ -35,7 +38,11 @@ export function createApp(): Express {
   // so /shell/sync can return 304 without touching the DB.
   app.use(syncMutationMiddleware);
 
-  // 3. Body Parsing
+  // 3. Body Parsing. Routes open to signed-out callers get a small limit; the first parser to run wins.
+  app.use(['/api/auth', '/api/v1/auth', '/api/public', '/api/v1/public'],
+    express.json({ limit: '100kb' }),
+    express.urlencoded({ extended: true, limit: '100kb' }),
+    express.text({ type: ['text/plain', 'text/html'], limit: '100kb' }));
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
   app.use(express.text({ type: ['text/plain', 'text/html'], limit: '15mb' }));

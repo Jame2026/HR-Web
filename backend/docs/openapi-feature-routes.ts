@@ -4,6 +4,7 @@ import type { Method, Route } from './openapi-route-types.js';
 export const routes: Route[] = [
   ...assetRoutes,
   { method: 'get', path: '/dashboard/company', tag: 'Dashboard', summary: 'Get company dashboard data' },
+  { method: 'get', path: '/dashboard/core-hr', tag: 'Dashboard', summary: 'Get Core HR dashboard totals for one branch' },
   { method: 'get', path: '/analytics/report-filters', tag: 'Analytics', summary: 'Get branch-scoped report department filters' },
   { method: 'get', path: '/analytics/attendance-records', tag: 'Analytics', summary: 'List branch-scoped attendance records for reports, including optional recycle-bin records' },
   { method: 'get', path: '/analytics/report-expenses', tag: 'Analytics', summary: 'List branch-scoped expense report rows' },

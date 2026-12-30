@@ -140,13 +140,17 @@ export class ReferenceDataService {
   }
 
   async resolveUserIds(input: { employeeId?: string; email?: string; phone?: string; name?: string }) {
+    // Every signed-in user may call this to address notifications, so lookups must name one
+    // person: no partial names, short digit runs or wildcard characters.
+    const email = input.email?.includes('@') && !input.email.includes('%') ? input.email : undefined;
+    const phoneDigits = input.phone?.replace(/\D/g, '') ?? '';
+    const name = input.name && !/[%_\\]/.test(input.name) ? input.name.trim() : undefined;
     const rows = await prisma.user_role_assignments.findMany({ where: { deleted_at: null, OR: [
       ...(input.employeeId ? [{ users: { id: input.employeeId } }] : []),
-      ...(input.email ? [{ email: { equals: input.email, mode: 'insensitive' as const } }] : []),
-      // A phone with no digits would otherwise match every account.
-      ...(input.phone?.replace(/\D/g, '') ? [{ email: { contains: input.phone.replace(/\D/g, '') } }] : []),
-      ...(input.name ? [{ display_name: { contains: input.name, mode: 'insensitive' as const } }] : []),
-    ] }, select: { user_id: true } });
+      ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : []),
+      ...(phoneDigits.length >= 8 ? [{ email: { contains: phoneDigits } }] : []),
+      ...(name ? [{ display_name: { equals: name, mode: 'insensitive' as const } }] : []),
+    ] }, select: { user_id: true }, take: 20 });
     return rows.map((row) => row.user_id).filter(Boolean);
   }
 

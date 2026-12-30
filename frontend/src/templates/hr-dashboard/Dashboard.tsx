@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Analytics } from './Analytics'
 import { Icon } from './Icon'
 import { OverviewCards } from './OverviewCards'
+import { useCoreHrSummary } from './useCoreHrSummary'
 import './dashboard.css'
 import './analytics.css'
 
@@ -12,7 +13,7 @@ const shortcuts = [
   { icon: 'file-chart-column', label: 'Create Report' },
 ] as const
 
-function PageHeader() {
+function PageHeader({ canRefresh, onRefresh }: Readonly<{ canRefresh: boolean; onRefresh: () => void }>) {
   const [showActions, setShowActions] = useState(true)
   return (
     <>
@@ -24,7 +25,7 @@ function PageHeader() {
         <div className="chr-tools">
           <button disabled className="chr-pdf" aria-label="PDF preview"><Icon name="file-text" size={22} /></button>
           <button disabled className="chr-xlsx" aria-label="Spreadsheet preview"><Icon name="sheet" /></button>
-          <button disabled aria-label="Refresh"><Icon name="refresh-cw" size={16} /></button>
+          <button disabled={!canRefresh} onClick={onRefresh} aria-label="Refresh"><Icon name="refresh-cw" size={16} /></button>
           <button aria-label="Toggle quick actions" aria-controls="chr-quick-actions" aria-expanded={showActions}
             onClick={() => setShowActions(!showActions)}>
             <Icon name="chevron-down" size={20} />
@@ -43,12 +44,16 @@ function PageHeader() {
 }
 
 export default function CoreHrDashboard() {
+  const { data, hasBranch, loading, failed, refresh } = useCoreHrSummary()
   return (
     <div className="chr-hub">
-      <div className="chr-content">
-        <PageHeader />
-        <OverviewCards />
-        <Analytics />
+      <div className="chr-content" aria-busy={loading}>
+        <PageHeader canRefresh={hasBranch && !loading} onRefresh={refresh} />
+        {!hasBranch && <p role="status">Select a branch in the header to load dashboard data.</p>}
+        {loading && <p role="status">Loading dashboard data…</p>}
+        {failed && <p role="alert">Could not load dashboard data. <button onClick={refresh}>Retry</button></p>}
+        <OverviewCards data={data} />
+        <Analytics data={data} />
       </div>
     </div>
   )
