@@ -6,7 +6,9 @@ import { analyticsService } from '../services/analytics.service.js';
 import { ForbiddenError, ValidationError } from '../../../../utils/http-error.js';
 
 export class AnalyticsController {
-  private async reportRowFilters(req: Request) {
+  /** `requiredModule` matches `requires` in the frontend's reportCatalog.ts. */
+  private async reportRowFilters(req: Request, requiredModule?: 'payroll' | 'finance' | 'hire') {
+    if (requiredModule) await requireModuleAccess(req, requiredModule);
     const query = z.object({
       branchId: z.uuid().optional(), dateFrom: z.iso.date().optional(), dateTo: z.iso.date().optional(),
       recordStatus: z.enum(['all', 'active', 'deleted']).default('all'),
@@ -60,14 +62,14 @@ export class AnalyticsController {
 
   async getExpenseReportRows(req: Request, res: Response, next: NextFunction) {
     try {
-      const filters = await this.reportRowFilters(req);
+      const filters = await this.reportRowFilters(req, 'finance');
       return res.json({ success: true, data: await analyticsService.getExpenseReportRows(filters) });
     } catch (error) { next(error); }
   }
 
   async getCandidateReportRows(req: Request, res: Response, next: NextFunction) {
     try {
-      const filters = await this.reportRowFilters(req);
+      const filters = await this.reportRowFilters(req, 'hire');
       return res.json({ success: true, data: await analyticsService.getCandidateReportRows(filters) });
     } catch (error) { next(error); }
   }
@@ -81,7 +83,7 @@ export class AnalyticsController {
 
   async getPayrollReportRows(req: Request, res: Response, next: NextFunction) {
     try {
-      const filters = await this.reportRowFilters(req);
+      const filters = await this.reportRowFilters(req, 'payroll');
       return res.json({ success: true, data: await analyticsService.getPayrollReportRows(filters) });
     } catch (error) { next(error); }
   }

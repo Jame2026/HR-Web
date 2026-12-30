@@ -64,7 +64,7 @@ export async function inviteUser(callerUserId: string, callerEmail: string | und
     const base = resolveRedirectBase();
     const token = await issueOneTimeToken(userId, 'invite', INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
     const webLink = `${base}?token=${token}`;
-    const mobileBridgeUrl = `http://${MOBILE_BRIDGE_HOST}/open-app?token=${token}`;
+    const mobileBridgeUrl = MOBILE_BRIDGE_HOST ? `http://${MOBILE_BRIDGE_HOST}/open-app?token=${token}` : undefined;
 
     const resolvedName = input.displayName || (existingAccount?.raw_user_meta_data as any)?.display_name || email.split('@')[0];
 

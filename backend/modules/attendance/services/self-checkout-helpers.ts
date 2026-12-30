@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ValidationError } from '../../../utils/http-error.js';
+import { stampOut } from './record-source.js';
 import type { OutsideCheckOutInput } from '../validators/attendance.validator.js';
 import { toMin, zonedParts, type DayContext } from './web-attendance-rules.js';
 import { day0 } from './self-attendance-context.js';
@@ -95,6 +96,7 @@ export function buildCheckoutFields(params: {
   reason: string;
 }) {
   const base = {
+    ...stampOut('self'),
     clock_out: params.checkoutTime,
     hours_worked: params.hours,
     early_leave_minutes: params.earlyMinutes,

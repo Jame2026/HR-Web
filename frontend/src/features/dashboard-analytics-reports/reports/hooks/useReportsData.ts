@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/shared/lib/apiClient";
 import { useBranchScope } from "@/context/BranchContext";
 import { MODULES, EMPLOYEE_SCOPED_MODULES } from "../constants";
+import { REPORTS } from "../reportCatalog";
 import type { ReportConfig, ReportRow } from "../types";
 
 export function useReportsData() {
@@ -84,7 +85,7 @@ export function useReportsData() {
 
   const isEmployeeScoped = EMPLOYEE_SCOPED_MODULES.has(activeModule);
   const isNameScoped = isEmployeeScoped && activeModule !== "headcount";
-  const isDateScoped = activeModule !== "headcount";
+  const isDateScoped = REPORTS.some((report) => report.key === activeModule && report.filters.includes("date"));
 
   const reportConfig: ReportConfig = useMemo(
     () => ({

@@ -15,7 +15,7 @@ const placeSelect = {
 
 export const day0 = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 
-async function loadTemplates(db: Prisma.TransactionClient): Promise<TemplateRow[]> {
+export async function loadTemplates(db: Prisma.TransactionClient): Promise<TemplateRow[]> {
   const setting = await db.system_settings.findUnique({ where: { key: 'schedule_templates' }, select: { value: true } });
   if (setting?.value) {
     try {

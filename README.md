@@ -450,6 +450,20 @@ docker compose build frontend
 docker compose up -d
 ```
 
+#### Proxy and terminal IP settings
+
+The API reads the client IP from `X-Forwarded-For`, so nginx must set it on every proxied location:
+
+```nginx
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```
+
+| Variable | Docker default | Meaning |
+| --- | --- | --- |
+| `TRUST_PROXY_HOPS` | `1` | Proxies in front of the API. Use `2` for a CDN plus nginx, `0` if the API is reached directly. |
+| `ICLOCK_TRUST_PROXY` | `true` | Take the biometric terminal's IP from the header nginx sets. |
+| `ICLOCK_ALLOWED_IPS` | unset | Comma-separated terminal IPs or CIDR ranges, set in `.env`. Unset accepts any source. |
+
 #### Container Security Hardening
 - **Least Privilege**: Runs as a non-privileged user with dropped Linux capabilities (`cap_drop: ALL`).
 - **Read-Only Root Filesystem**: `read_only: true` with temporary in-memory writable mounts for `/tmp` (`tmpfs: 64m`).

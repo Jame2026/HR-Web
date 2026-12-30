@@ -60,7 +60,14 @@ function contentDispositionHeader(disposition: 'inline' | 'attachment', fileName
   return `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodedName}`;
 }
 
-/** Response headers for presigned download URLs so PDFs preview inline and Office/archive docs download cleanly. */
+const INLINE_IMAGE_TYPES: Readonly<Record<string, string>> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+};
+
+/**
+ * Response headers for presigned download URLs. Only PDFs and raster images open in the browser, with a
+ * type taken from the file name; anything else downloads, so an uploaded page or script never runs.
+ */
 export function storageDownloadParams(key: string): { ResponseContentType?: string; ResponseContentDisposition?: string } {
   const segment = key.split('/').pop() || 'download';
   const cleanName = segment.replace(/^[0-9a-f]{32}_/i, '') || segment;
@@ -71,10 +78,7 @@ export function storageDownloadParams(key: string): { ResponseContentType?: stri
       ResponseContentDisposition: contentDispositionHeader('inline', cleanName),
     };
   }
-  if (DOWNLOAD_ONLY_EXTENSIONS.has(ext)) {
-    return {
-      ResponseContentDisposition: contentDispositionHeader('attachment', cleanName),
-    };
-  }
-  return {};
+  if (Object.hasOwn(INLINE_IMAGE_TYPES, ext)) return { ResponseContentType: INLINE_IMAGE_TYPES[ext] };
+  const attachment = { ResponseContentDisposition: contentDispositionHeader('attachment', cleanName) };
+  return DOWNLOAD_ONLY_EXTENSIONS.has(ext) ? attachment : { ...attachment, ResponseContentType: 'application/octet-stream' };
 }

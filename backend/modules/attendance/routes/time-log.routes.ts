@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validateBody } from '../../../middleware/validation.middleware.js';
 import { authorizeAttendanceEmployee } from '../../../middleware/guards/attendance-access.middleware.js';
 import { attendanceOperationsService } from '../services/attendance-operations.service.js';
+import { stampChanges } from '../services/record-source.js';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.post('/time-log', validateBody(timeLogSchema), async (req, res, next) => 
     const data: any = input.logType === 'in'
       ? { clock_in: time, clock_in_branch_id: input.branchId ?? null, work_location_id: input.workLocationId ?? null, status: input.status ?? 'ontime', late_minutes: input.lateMinutes ?? 0, notes: input.notes ?? null }
       : { clock_out: time, clock_out_branch_id: input.branchId ?? null, work_location_id: input.workLocationId ?? null, notes: input.notes ?? null };
+    Object.assign(data, stampChanges(existing as { clock_in: Date | null; clock_out: Date | null } | null, data, 'manual', req.user?.email ?? null));
     const record = existing
       ? await attendanceOperationsService.update('attendance_records', { where: { id: existing.id }, data })
       : await attendanceOperationsService.create('attendance_records', { data: { employee_id: input.employeeId, date, ...data } });

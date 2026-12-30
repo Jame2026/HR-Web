@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { UnauthorizedError } from '../../utils/http-error.js';
 import { prisma } from '../../config/database.js';
 import { tokenService } from '../../modules/auth/services/token.service.js';
+import { isAccessRemoved } from '../../modules/auth/services/removed-access.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -76,6 +77,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
     if (!sessionActive) {
       return next(new UnauthorizedError('Session has expired or been revoked'));
+    }
+    // A missing live assignment is the only case that needs the extra lookup.
+    if (!assignment && await isAccessRemoved(localClaims.sub, localClaims.email)) {
+      return next(new UnauthorizedError('Your access has been removed'));
     }
 
     req.user = {

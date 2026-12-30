@@ -27,6 +27,8 @@
     "make:resource": "tsx scripts/make-resource.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "tsx scripts/migrate-deploy.ts",
+    "prisma:status": "tsx scripts/migrate-deploy.ts status",
     "prisma:studio": "prisma studio",
     "check:migrations": "node scripts/check-migration-safety.mjs",
     "test:request-security": "node --import tsx --test scripts/test-request-access-policy.ts scripts/test-mission-access.ts scripts/test-mission-team-notices.ts scripts/test-time-request-access.ts scripts/test-approval-decision-security.ts scripts/test-request-security-routes.mjs",

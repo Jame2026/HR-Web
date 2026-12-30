@@ -5,7 +5,7 @@ import { env } from '../../../config/env.js';
 import { AppError, NotFoundError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
-import { PHONE_EMAIL_DOMAIN, INVITE_TOKEN_TTL_HOURS, normalizePhone, isPhoneSyntheticEmail, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase } from './admin-auth-helpers.js';
+import { PHONE_EMAIL_DOMAIN, INVITE_TOKEN_TTL_HOURS, normalizePhone, isPhoneSyntheticEmail, escapeHtml, callerRole, assertUserManager, createLocalAccount, issueOneTimeToken, resolveRedirectBase } from './admin-auth-helpers.js';
 import { assertCanManageAccount, loadGrantRole } from './account-access.js';
 import type { GrantRole } from '../policies/role-grant-policy.js';
 
@@ -170,7 +170,7 @@ async function sendSetupLinkToTelegram(displayName: string, phone: string, link:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: `📨 <b>Account Setup Link</b>\n\n👤 ${displayName}\n📱 ${phone}\n🔗 ${link}`,
+        text: `📨 <b>Account Setup Link</b>\n\n👤 ${escapeHtml(displayName)}\n📱 ${escapeHtml(phone)}\n🔗 ${link}`,
         parse_mode: 'HTML',
       }),
     });

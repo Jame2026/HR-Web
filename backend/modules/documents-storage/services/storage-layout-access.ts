@@ -15,6 +15,9 @@ import { canUseAssetFile, canUseCompanyFile, isOwnCompanyLogo } from './company-
 type Action = 'read' | 'write';
 const RASTER = /^image\/(?:jpeg|png|webp|gif|avif)$/i;
 const UPLOADER = 'uploaded-by';
+// Files a browser would execute when opened from storage.
+const ACTIVE_EXTENSION = /\.(?:html?|xhtml|svgz?|xml|m?js)$/i;
+const ACTIVE_TYPE = /^(?:text\/(?:html|xml|javascript)|application\/(?:xhtml\+xml|xml|javascript)|image\/svg\+xml)\b/i;
 const denied = () => new ForbiddenError('You do not have access to this file');
 
 const employeeSelect = { id: true, employee_code: true, branch_id: true } as const;
@@ -223,6 +226,9 @@ export async function prepareLayoutUpload(
   input: { purpose: UploadPurposeName; ownerId?: string | null; fileName: string; contentType?: string },
 ): Promise<PreparedUpload> {
   const rule: UploadPurpose = UPLOAD_PURPOSES[input.purpose];
+  if (ACTIVE_EXTENSION.test(input.fileName.trim()) || ACTIVE_TYPE.test(input.contentType?.trim() ?? '')) {
+    throw new ValidationError('HTML, SVG, XML and script files cannot be uploaded');
+  }
   if (rule.imageOnly && !RASTER.test(input.contentType ?? '')) throw new ValidationError('This upload must be a JPG, PNG, WebP, GIF or AVIF image');
   const owner = await resolveUploadOwner(req, input.purpose, input.ownerId);
   const folder = purposeFolder(input.purpose, owner);

@@ -149,6 +149,15 @@ export function resolveDailySchedule(input: {
   return resolveRegularSchedule(input);
 }
 
+/** What one cell of a weekly template means: a rest day, a named shift or an hour code. */
+export function templateDay(val: string, shifts: ShiftRow[]): { resolved: Resolved; shift?: ShiftRow } {
+  if (val.toUpperCase() === 'OFF') return { resolved: { ...OFF, source: 'template' } };
+  const lower = val.toLowerCase();
+  const shift = shifts.find((s) => s.id === val || s.code?.toLowerCase() === lower || s.name?.toLowerCase() === lower || shiftExtra(s).code?.toLowerCase() === lower);
+  if (shift) return { resolved: scheduleFromShift(shift, 'template'), shift };
+  return { resolved: fromCode(val) ?? { ...OFF, source: 'template' } };
+}
+
 function resolveRegularSchedule(input: Parameters<typeof resolveDailySchedule>[0]): Resolved {
   const { assignedShift, site } = input;
 
@@ -165,15 +174,7 @@ function resolveRegularSchedule(input: Parameters<typeof resolveDailySchedule>[0
   const dow = dayOfWeek(input.date);
   const rawDay = template?.days?.[DAY_KEYS[dow]];
   const val = typeof rawDay === 'string' ? rawDay.trim() : '';
-  if (template?.days && val) {
-    if (val.toUpperCase() === 'OFF') return { ...OFF, source: 'template' };
-    const lower = val.toLowerCase();
-    const shift = input.shifts.find((s) => s.id === val || s.code?.toLowerCase() === lower || s.name?.toLowerCase() === lower || shiftExtra(s).code?.toLowerCase() === lower);
-    if (shift) return scheduleFromShift(shift, 'template');
-    const coded = fromCode(val);
-    if (coded) return coded; // source already set to 'template' inside fromCode
-    return { ...OFF, source: 'template' };
-  }
+  if (template?.days && val) return templateDay(val, input.shifts).resolved;
 
   if (dow === 0) return OFF;
   if (dow === 6) {
@@ -232,8 +233,10 @@ export function clockInLateness(ctx: DayContext, clockInMin: number) {
 export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart: string, breakEnd: string) {
   const span = clockOutSec - clockInSec;
   if (span <= 0) return 0;
-  const bs = toMin(breakStart) * 60;
-  const be = toMin(breakEnd) * 60;
+  let bs = toMin(breakStart) * 60;
+  let be = toMin(breakEnd) * 60;
+  // A night shift passes a check-out beyond 24:00; its after-midnight break falls on the next day too.
+  if (clockOutSec > 86_400 && bs < clockInSec) { bs += 86_400; be += 86_400; }
   const brk = be > bs && clockInSec < bs && clockOutSec > be ? be - bs : 0;
   return Number.parseFloat(((span - brk) / 3600).toFixed(2));
 }

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { OutsideCheckOutSchema, type OutsideCheckOutInput } from '../validators/attendance.validator.js';
 import { prisma } from '../../../config/database.js';
+import { CLEARED_OUT, stampIn } from './record-source.js';
 import { ConflictError, ReasonRequiredError, ValidationError } from '../../../utils/http-error.js';
 import {
   dayTimes, hhmm, hoursWorked, type DayContext,
@@ -108,6 +109,7 @@ export async function checkIn(employeeId: string, input: ClockInput, now = new D
       notes: notes || null, work_location_id: defaultWorkLocationId,
       clock_in_latitude: input.latitude ?? null, clock_in_longitude: input.longitude ?? null,
       deleted_at: null, deleted_by: null,
+      ...stampIn('self'), ...CLEARED_OUT, edited_at: null,
     };
     // A removed record for today is replaced, as the browser's upsert did.
     const saved = await tx.attendance_records.upsert({

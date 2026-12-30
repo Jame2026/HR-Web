@@ -1,5 +1,7 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type React from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "@/components/Toast";
+import { reverseGeocode } from "@/features/organization/branches/utils/reverseGeocode";
 import type { ClockLocation } from "../types";
 import type { ClockLocationFormState } from "./clockLocationFormState";
 
@@ -10,7 +12,7 @@ interface ClockLocationFormProps {
   saving: boolean;
   onClose: () => void;
   onChange: (form: ClockLocationFormState) => void;
-  onSubmit: (event: React.FormEvent) => void;
+  onSubmit: (event: FormEvent) => void;
 }
 
 const inputClassName = "w-full px-3 py-2 border border-border rounded-lg bg-muted dark:text-white focus:outline-none";
@@ -18,6 +20,33 @@ const inputClassName = "w-full px-3 py-2 border border-border rounded-lg bg-mute
 export function ClockLocationForm({ branches, editingLocation, form, saving, onClose, onChange, onSubmit }: ClockLocationFormProps) {
   const $ui = useAppUiText();
   const updateField = (field: keyof ClockLocationFormState, value: string) => onChange({ ...form, [field]: value });
+  const [locating, setLocating] = useState(false);
+  // Finding the address takes a moment, so merge into whatever has been typed by then.
+  const latestForm = useRef(form);
+  latestForm.current = form;
+
+  function captureGps() {
+    if (!navigator.geolocation) {
+      toast.warning($ui("Geolocation not supported"));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        const latitude = coords.latitude.toFixed(6);
+        const longitude = coords.longitude.toFixed(6);
+        const found = await reverseGeocode(latitude, longitude);
+        const current = latestForm.current;
+        onChange({ ...current, latitude, longitude, address: found?.address || current.address, city: found?.city || current.city });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        toast.warning($ui("Could not get your location"));
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} className="p-5 space-y-3.5 text-xs">
@@ -33,6 +62,9 @@ export function ClockLocationForm({ branches, editingLocation, form, saving, onC
         <FormField label={$ui("Street Address")} className="sm:col-span-2"><input type="text" value={form.address} onChange={(event) => updateField("address", event.target.value)} placeholder={$ui("e.g. Russian Blvd, Sangkat Teuk Thla")} className={inputClassName} /></FormField>
         <FormField label={$ui("City / Province")}><input type="text" value={form.city} onChange={(event) => updateField("city", event.target.value)} placeholder={$ui("Phnom Penh")} className={inputClassName} /></FormField>
       </div>
+      <button type="button" onClick={captureGps} disabled={locating} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1976D2] hover:underline cursor-pointer disabled:opacity-50">
+        <i className="ri-map-pin-line" aria-hidden="true" />{locating ? $ui("Capturing...") : $ui("Capture GPS")}
+      </button>
       <GeofenceFields form={form} onChange={updateField} />
       <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
         <button type="button" onClick={onClose} className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-accent transition-colors cursor-pointer">{$ui("Cancel")}</button>
@@ -42,7 +74,7 @@ export function ClockLocationForm({ branches, editingLocation, form, saving, onC
   );
 }
 
-function FormField({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+function FormField({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   const $ui = useAppUiText();
   return <div className={className}><label className="block text-[11px] font-semibold text-foreground mb-1">{$ui(label)}</label>{children}</div>;
 }

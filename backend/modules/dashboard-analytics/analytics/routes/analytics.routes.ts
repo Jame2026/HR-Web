@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { authenticate } from '../../../../shared/middleware/auth.middleware.js';
 import { analyticsController } from '../controllers/analytics.controller.js';
+import { attendanceSummaryReport } from '../controllers/attendance-summary.controller.js';
+import { attendanceRecords } from '../controllers/attendance-records.controller.js';
+import { attendanceSchedules } from '../controllers/attendance-schedules.controller.js';
 
 const router = Router();
 router.use(authenticate);
@@ -14,6 +17,9 @@ router.get('/report-headcount', (req, res, next) => analyticsController.getHeadc
 router.get('/report-onboarding', (req, res, next) => analyticsController.getOnboardingReportRows(req, res, next));
 router.get('/report-onboarding-tasks', (req, res, next) => analyticsController.getOnboardingTaskReportRows(req, res, next));
 router.get('/report-work-logs', (req, res, next) => analyticsController.getWorkLogReportRows(req, res, next));
+router.get('/reports/attendance-summary', attendanceSummaryReport);
+router.get('/reports/attendance-records', attendanceRecords);
+router.get('/reports/attendance-schedules', attendanceSchedules);
 router.get('/branch', (req, res, next) => analyticsController.getBranchAnalytics(req, res, next));
 
 export const analyticsRoutes = router;

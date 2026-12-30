@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { api } from "@/shared/lib/apiClient";
 import { toast } from "@/components/Toast";
 import { logActivity } from "@/lib/audit";
+import { organizationMutation } from "../services/organizationApi";
 import type { Branch, BranchFormState } from "../types";
 
 interface UseBranchMutationsProps {
@@ -144,23 +145,19 @@ export function useBranchMutations({
         legal_email: form.legal_email?.trim() || null,
       };
 
-      if (editingBranchId) {
-        // Try updating full payload with company profile columns
-        try { await api.put(`/reference/branches/${encodeURIComponent(editingBranchId)}/profile`, { ...basePayload, company_name: buName, ...companyProfilePayload }); }
-        catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to update BU"), "error"); setSubmitting(false); return; }
-      } else {
-        // Try inserting full payload
-        try { const created = await api.post<{id:string}>("/reference/branches", { ...basePayload, company_name: buName, ...companyProfilePayload }); entityId = created.id; }
-        catch (error) { toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to create BU"), "error"); setSubmitting(false); return; }
-      }
-
-      // Sync company profile in system_settings for rock-solid persistence
-      if (entityId) {
-        try {
-          await api.put(`/reference/branches/${encodeURIComponent(entityId)}/profile`, companyProfilePayload);
-        } catch (_err) {
-          // ignore background sync errors
+      // One request saves the branch columns and its company profile.
+      const payload = { ...basePayload, ...companyProfilePayload, company_name: buName };
+      try {
+        if (editingBranchId) {
+          await organizationMutation("put", `/organization/branches/${encodeURIComponent(editingBranchId)}`, payload);
+        } else {
+          entityId = (await organizationMutation<{ id: string }>("post", "/organization/branches", payload)).id;
         }
+      } catch (error) {
+        const fallback = editingBranchId ? appUiText("Failed to update BU") : appUiText("Failed to create BU");
+        toast(appUiText("Error"), error instanceof Error ? error.message : fallback, "error");
+        setSubmitting(false);
+        return;
       }
 
       await logActivity({
@@ -211,7 +208,7 @@ export function useBranchMutations({
   const handleDeleteBranch = useCallback(
     async (branch: Branch) => {
       if (!await confirmAction(appUiText("Are you sure you want to move BU \"{{value0}}\" to Recycle Bin?", { value0: (branch.name) }))) return;
-      try { await api.delete(`/reference/branches/${encodeURIComponent(branch.id)}`); }
+      try { await organizationMutation("delete", `/organization/branches/${encodeURIComponent(branch.id)}`); }
       catch (error) {
         toast(appUiText("Error"), error instanceof Error ? error.message : appUiText("Failed to delete BU"), "error");
         return;

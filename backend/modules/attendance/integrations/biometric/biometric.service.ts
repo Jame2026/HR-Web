@@ -5,6 +5,7 @@ import { AttendanceService, attendanceService } from '../../services/attendance.
 import { UnitOfWork, unitOfWork } from '../../../../models/unit-of-work.js';
 import { RawPunchRecord } from '../../types/biometric.types.js';
 import { logger } from '../../../../config/logger.js';
+import { CLEARED_IN, CLEARED_OUT, stampIn, stampOut } from '../../services/record-source.js';
 import { prisma } from '../../../../config/database.js';
 import { ValidationError } from '../../../../utils/http-error.js';
 
@@ -140,6 +141,8 @@ export class BiometricService extends BiometricDirectory {
     const dateObj = new Date(`${dateStr}T00:00:00.000Z`);
     const savedRecord = await this.attendanceRepo.upsertAttendance(employee.id, dateObj, {
       ...updatePayload,
+      ...('clock_in' in updatePayload ? stampIn('device') : {}),
+      ...('clock_out' in updatePayload ? stampOut('device') : {}),
       work_location_id: employee.default_work_location_id || device?.work_location_id || null,
       clock_in_branch_id: employee.branch_id || device?.branch_id || null,
     } as any);
@@ -229,6 +232,8 @@ export class BiometricService extends BiometricDirectory {
         hours_worked: null,
         status: 'ontime',
         notes: 'Rebuilding from biometric raw logs',
+        ...CLEARED_IN,
+        ...CLEARED_OUT,
         deleted_at: null,
         deleted_by: null,
       },

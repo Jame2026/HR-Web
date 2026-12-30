@@ -1,5 +1,6 @@
 import type { Prisma, time_requests } from '@prisma/client';
 import { loadAttendanceDay } from '../../attendance/services/self-attendance-context.js';
+import { stampChanges } from '../../attendance/services/record-source.js';
 import { adjustmentSchedule, calculateAdjustedAttendance } from './time-request-calculation.js';
 
 function describeChangedPunches(changedIn: boolean, changedOut: boolean) {
@@ -27,6 +28,7 @@ export async function syncTimeRequestAttendance(tx: Prisma.TransactionClient, re
   const changedOut = punches.clock_out?.getTime() !== active?.clock_out?.getTime();
   const changedPunches = describeChangedPunches(changedIn, changedOut);
   const data = {
+    ...stampChanges(active, punches, 'time_request', approverName),
     ...punches, ...calculateAdjustedAttendance(punches, adjustmentSchedule(ctx, assignmentRules)),
     work_location_id: locationId || defaultWorkLocationId,
     clock_in_branch_id: request.branch_id || active?.clock_in_branch_id || null,

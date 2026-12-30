@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ConflictError, ValidationError } from '../../../utils/http-error.js';
+import { CLEARED_OUT, stampIn, stampOut } from './record-source.js';
 import { loadDay } from './self-attendance.service.js';
 import { clockInLateness, clockOutEarly, dayTimes, hoursWorked, zonedParts } from './web-attendance-rules.js';
 import { exemptLatenessStatus } from './attendance-reason-policy.js';
@@ -66,6 +67,7 @@ export async function syncSplitDayAttendance(
       notes, work_location_id: defaultWorkLocationId, current_status: 'outside_work',
       clock_in_latitude: input.latitude, clock_in_longitude: input.longitude, clock_in_accuracy_m: input.accuracy_m ?? null,
       deleted_at: null, deleted_by: null,
+      ...stampIn('self'), ...CLEARED_OUT, edited_at: null,
     };
     return tx.attendance_records.upsert({
       where: { employee_id_date: { employee_id: employeeId, date } },
@@ -83,6 +85,7 @@ export async function syncSplitDayAttendance(
     ? notes
     : appendLine(notes, CHECKOUT_OUTSIDE_MARKER);
   return tx.attendance_records.update({ where: { id: existing!.id }, data: {
+    ...stampOut('self'),
     clock_out: timeOfDay(clock.time), current_status: 'checked_out',
     hours_worked: hoursWorked(seconds(clockIn), seconds(clock.time), times.breakStart, times.breakEnd),
     early_leave_minutes: early.earlyMinutes, early_checkout_reason: reason,

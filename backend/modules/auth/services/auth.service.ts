@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../../../config/database.js';
 import { AuthRepository, authRepository } from '../repositories/auth.repository.js';
 import { tokenService } from './token.service.js';
+import { isAccessRemoved } from './removed-access.js';
 import { passwordResetService } from './password-reset.service.js';
 import { LoginDTO, ForgotPasswordDTO, ResetPasswordDTO } from '../validators/auth.validator.js';
 import { UnauthorizedError, TooManyRequestsError } from '../../../utils/http-error.js';
@@ -114,7 +115,8 @@ export class AuthService {
         ? await bcrypt.compare(dto.password, account.encrypted_password)
         : false;
 
-    if (!account || !passwordValid) rejectInvalidLogin(emailKey, now);
+    // Same response as a wrong password, so a removed account reveals nothing.
+    if (!account || !passwordValid || await isAccessRemoved(account.id, account.email)) rejectInvalidLogin(emailKey, now);
 
     loginLockoutStore.delete(emailKey);
 

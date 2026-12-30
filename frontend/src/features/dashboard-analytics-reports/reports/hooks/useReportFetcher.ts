@@ -1,8 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import type { ReportConfig, ReportRow } from "../types";
 import {
-  fetchAttendanceReport,
-  fetchAttendanceSummaryReport,
   fetchLeaveReport,
   fetchPayrollReport,
   fetchHeadcountReport,
@@ -49,12 +47,6 @@ export function useReportFetcher({ config, onDataReady }: UseReportFetcherProps)
           break;
         case "daily-logs":
           res = await fetchDailyLogsReport(config);
-          break;
-        case "attendance":
-          res = await fetchAttendanceReport(config);
-          break;
-        case "attendance-summary":
-          res = await fetchAttendanceSummaryReport(config);
           break;
         case "meeting-rooms":
           res = await fetchMeetingRoomsReport(config);

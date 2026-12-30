@@ -6,6 +6,7 @@ import { BiometricService, biometricService as defaultBiometricService } from '.
 import { AppError, ConflictError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { prisma } from '../../../config/database.js';
+import { CLEARED_IN, CLEARED_OUT, stampChanges } from '../services/record-source.js';
 
 export class AttendanceController extends BaseController {
   constructor(
@@ -56,6 +57,7 @@ export class AttendanceController extends BaseController {
 
       const record = await prisma.attendance_records.create({
         data: {
+          ...stampChanges(null, { clock_in: this.toTime(input.clock_in), clock_out: this.toTime(input.clock_out) }, 'manual', await this.actorName(req)),
           employee_id: input.employee_id,
           date,
           clock_in: this.toTime(input.clock_in),
@@ -85,6 +87,8 @@ export class AttendanceController extends BaseController {
       const record = await prisma.attendance_records.update({
         where: { id: existing.id },
         data: {
+          ...stampChanges(existing, { clock_in: this.toTime(input.clock_in), clock_out: this.toTime(input.clock_out) }, 'manual', await this.actorName(req)),
+          edited_at: new Date(),
           clock_in: this.toTime(input.clock_in),
           clock_out: this.toTime(input.clock_out),
           break_out: this.toTime(input.break_out),
@@ -126,6 +130,8 @@ export class AttendanceController extends BaseController {
           break_in: null,
           break_out: null,
           status: 'absent',
+          ...CLEARED_IN,
+          ...CLEARED_OUT,
         },
       });
       await this.recordAudit(req, { action: 'deleted', recordId: record.id, description: `Deleted attendance record ${existing.id} on ${existing.date.toISOString().slice(0, 10)} to allow employee re-check in/out` });

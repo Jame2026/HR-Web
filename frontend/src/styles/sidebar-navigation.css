@@ -78,10 +78,12 @@
   font: 700 14px/1.4 Inter, Roboto, sans-serif;
 }
 
-.sidebar-navigation h2 svg {
+.sidebar-navigation h2 .sidebar-section-icon {
   flex-shrink: 0;
   width: 18px;
-  height: 18px;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
 }
 
 .sidebar-navigation .sidebar-row {

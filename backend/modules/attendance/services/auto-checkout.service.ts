@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
+import { stampOut } from './record-source.js';
 import { loadDay, openOutsideWork } from './self-attendance.service.js';
 import { clockOutEarly, dayTimes, hhmm, hoursWorked, toMin } from './web-attendance-rules.js';
 import { advanceCheckout, AUTO_CHECKOUT_ALERT_DISTANCES_KEY, checkoutBand, resolveCheckoutDistances, type CheckoutState, type PositionInput } from './geofence-flow.js';
@@ -87,6 +88,7 @@ export class AutoCheckoutService {
         const inSeconds = seconds(record.clock_in.toISOString().slice(11, 19));
         if (seconds(clock.time) <= inSeconds) return result;
         const updated = await tx.attendance_records.updateMany({ where: { id: record.id, employee_id: employeeId, clock_out: null, deleted_at: null }, data: {
+          ...stampOut('auto'),
           clock_out: new Date(`1970-01-01T${clock.time}Z`),
           hours_worked: hoursWorked(inSeconds, seconds(clock.time), times.breakStart, times.breakEnd),
           early_leave_minutes: clockOutEarly(dailyCtx, clock.minutesOfDay).earlyMinutes,

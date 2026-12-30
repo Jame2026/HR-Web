@@ -1,6 +1,8 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
 import { MODULES } from "../../constants";
+import { usePermissions } from "@/features/auth";
+import { openableReport } from "../../reportCatalog";
 
 interface ModuleSelectorCardProps {
   activeModule: string;
@@ -13,6 +15,7 @@ export const ModuleSelectorCard = memo(function ModuleSelectorCard({
 }: ModuleSelectorCardProps) {
   const $ui = useAppUiText();
   const [isOpen, setIsOpen] = useState(false);
+  const { can } = usePermissions();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selected = MODULES.find((m) => m.id === activeModule) || MODULES[0];
@@ -62,7 +65,7 @@ export const ModuleSelectorCard = memo(function ModuleSelectorCard({
       {/* Dropdown Popover Menu */}
       {isOpen && (
         <div className="absolute left-4 right-4 top-full mt-1.5 z-50 bg-white border border-border rounded-xl shadow-xl p-1.5 max-h-80 overflow-y-auto space-y-1 animate-in fade-in zoom-in-95 duration-150">
-          {MODULES.map((m) => {
+          {MODULES.filter((m) => openableReport(m.id, can)).map((m) => {
             const isSelected = activeModule === m.id;
             return (
               <button

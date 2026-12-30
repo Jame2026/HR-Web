@@ -765,6 +765,13 @@ model attendance_records {
   is_early_checkout                                        Boolean              @default(false)
   early_minutes                                            Int                  @default(0)
   shift_id                                                  String?              @db.Uuid
+  clock_in_source                                           String?
+  clock_in_recorded_by                                      String?
+  clock_in_recorded_at                                      DateTime?            @db.Timestamptz(6)
+  clock_out_source                                          String?
+  clock_out_recorded_by                                     String?
+  clock_out_recorded_at                                     DateTime?            @db.Timestamptz(6)
+  edited_at                                                 DateTime?            @db.Timestamptz(6)
   branches_attendance_records_clock_in_branch_idTobranches  branches?            @relation("attendance_records_clock_in_branch_idTobranches", fields: [clock_in_branch_id], references: [id], onUpdate: NoAction)
   branches_attendance_records_clock_out_branch_idTobranches branches?            @relation("attendance_records_clock_out_branch_idTobranches", fields: [clock_out_branch_id], references: [id], onUpdate: NoAction)
   employees                                                 employees            @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
