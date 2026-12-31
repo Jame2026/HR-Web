@@ -57,6 +57,7 @@ export async function inviteUser(callerUserId: string, callerEmail: string | und
       role as unknown as GrantRole,
       { email, userId: existing?.user_id },
       roleId == null ? null : await loadGrantRole(roleId),
+      { userId: callerUserId, email: callerEmail },
     );
 
     const userId = await ensureInviteAccount(email, input, roleId, existing, existingAccount);

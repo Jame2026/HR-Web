@@ -24,7 +24,8 @@ export const ALL_MODULES: ModuleConfig[] = [
   { key: "complaints", label: "Complaints & Suggestions", icon: "ri-feedback-line", group: "Workforce", description: "Confidential employee grievances and feedback." },
   { key: "org-chart", label: "Org Chart", icon: "ri-organization-chart", group: "Workforce", description: "Visual corporate hierarchy and reporting structures." },
   { key: "performance", label: "Performance", icon: "ri-star-line", group: "Workforce", description: "KPI evaluations, 360 appraisals, and goals." },
-  { key: "attendance", label: "Time & Attendance", icon: "ri-fingerprint-line", group: "Workforce", description: "Clock in/out records, biometric logs, and overtime." },
+  { key: "attendance", label: "Time & Attendance", icon: "ri-fingerprint-line", group: "Workforce", description: "Clock in/out records and biometric logs." },
+  { key: "overtime", label: "Overtime", icon: "ri-timer-line", group: "Workforce", description: "Overtime requests, records, and approvals." },
   { key: "time-requests", label: "Time Request", icon: "ri-time-line", group: "Workforce", description: "Time adjustment requests, reviews, and approvals." },
   { key: "terminal", label: "Terminal (All)", icon: "ri-calculator-line", group: "Workforce", description: "Biometric attendance machines, clock locations, employee sync, and device migration." },
   { key: "terminal-devices", label: "Terminal: Devices", icon: "ri-device-line", group: "Workforce", description: "View and manage physical biometric attendance devices and commands." },
@@ -90,6 +91,7 @@ export const MODULE_PERMISSION_ACTIONS: Record<string, string[]> = {
   "meeting-rooms": ["View Rooms", "Book Rooms", "Approve Requests"],
   missions: ["View Missions", "Create Requests", "Approve Missions"],
   "working-outside": ["View Requests", "Approve Requests"],
+  overtime: ["View Overtime", "Create Requests", "Approve Overtime"],
 
   payroll: ["View Payroll", "Manage Payroll", "Export Payroll"],
   "payroll-approval": ["View Runs", "Approve Runs"],

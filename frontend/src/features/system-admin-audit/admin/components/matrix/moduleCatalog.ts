@@ -2,7 +2,7 @@ import {
   ArrowLeftRight, Bell, Briefcase, Building2, Calculator, Calendar, CalendarClock, CalendarDays, ChartColumn,
   CircleDollarSign, Clock, DoorOpen, FileChartColumn, FileCheck, Fingerprint, Folder, GraduationCap, HeartPulse,
   Landmark, Layers, LayoutDashboard, LayoutGrid, ListChecks, LogOut, MapPin, MapPinned, Megaphone, MessageSquare,
-  Monitor, MonitorSmartphone, Network, PlaneTakeoff, Route, Settings, ShieldCheck, Star, TriangleAlert, UserCheck,
+  Monitor, MonitorSmartphone, Network, PlaneTakeoff, Route, Settings, ShieldCheck, Star, Timer, TriangleAlert, UserCheck,
   UserMinus, UserPlus, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { ALL_MODULES, MODULE_GROUPS, getModulePermissionActions } from "../../modulesConfig";
@@ -16,7 +16,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   "terminal-devices": MonitorSmartphone, "terminal-clock-locations": MapPin,
   "terminal-employee-on-devices": UserCheck, "terminal-device-migration": ArrowLeftRight, training: GraduationCap,
   disciplinary: TriangleAlert, shifts: CalendarClock, "meeting-rooms": DoorOpen, missions: PlaneTakeoff,
-  "working-outside": MapPinned, payroll: CircleDollarSign, "payroll-approval": FileCheck, finance: Landmark,
+  "working-outside": MapPinned, overtime: Timer, payroll: CircleDollarSign, "payroll-approval": FileCheck, finance: Landmark,
   "it-management": Monitor, benefits: HeartPulse, tools: Wrench, announcements: Megaphone, documents: Folder,
   reports: FileChartColumn, "audit-log": ShieldCheck, branches: Building2, notifications: Bell,
   "unity-apps": LayoutGrid, settings: Settings,

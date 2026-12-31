@@ -3,7 +3,7 @@ import { AppError } from '../../../utils/http-error.js';
 import { logger } from '../../../config/logger.js';
 
 import { callerRole, assertUserManager } from './admin-auth-helpers.js';
-import { assertCanManageAccount, loadCompanyMembership, loadGrantRole, managedCompanyId } from './account-access.js';
+import { assertCanManageAccount, loadCompanyMembership, loadGrantRole, managedCompanyId, type AccountRef } from './account-access.js';
 import type { GrantRole } from '../policies/role-grant-policy.js';
 
 type ManageRoleInput = {
@@ -19,6 +19,7 @@ type ManageRoleContext = {
   assignmentId: number | null;
   actor: string; // callerEmail || callerUserId
   caller: GrantRole | null;
+  self: AccountRef;
 };
 
 const SUCCESS = { success: true } as const;
@@ -56,10 +57,10 @@ function findAssignmentByEmail(email: string) {
   });
 }
 
-async function assertCanManageAssignment(caller: GrantRole | null, assignmentId: number, nextRole?: GrantRole) {
+async function assertCanManageAssignment(caller: GrantRole | null, assignmentId: number, nextRole?: GrantRole, self?: AccountRef) {
   const assignment = await prisma.user_role_assignments.findUnique({ where: { id: assignmentId } });
   if (!assignment) throw new AppError('Assignment not found', 404);
-  await assertCanManageAccount(caller, { email: assignment.email, userId: assignment.user_id }, nextRole);
+  await assertCanManageAccount(caller, { email: assignment.email, userId: assignment.user_id }, nextRole, self);
   return assignment;
 }
 
@@ -102,16 +103,16 @@ async function grantRoleByEmail(email: string, roleId: number, displayName: stri
   });
 }
 
-async function updateRole({ input, assignmentId, caller }: ManageRoleContext) {
+async function updateRole({ input, assignmentId, caller, self }: ManageRoleContext) {
   const roleId = parseRequiredRoleId(input.roleId);
   const nextRole = await loadGrantRole(roleId);
   if (assignmentId) {
-    await assertCanManageAssignment(caller, assignmentId, nextRole);
+    await assertCanManageAssignment(caller, assignmentId, nextRole, self);
     await updateRoleById(assignmentId, roleId);
     return SUCCESS;
   }
   const email = requireEmail(input);
-  await assertCanManageAccount(caller, { email }, nextRole);
+  await assertCanManageAccount(caller, { email }, nextRole, self);
   await grantRoleByEmail(email, roleId, input.displayName);
   return SUCCESS;
 }
@@ -197,5 +198,6 @@ export async function manageRole(callerUserId: string, callerEmail: string | und
     assignmentId: parseAssignmentId(input.assignmentId),
     actor: callerEmail || callerUserId,
     caller: caller as unknown as GrantRole,
+    self: { userId: callerUserId, email: callerEmail },
   });
 }

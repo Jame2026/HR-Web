@@ -22,7 +22,7 @@ const db = {
     findMany: async () => [{ id: manager, display_name: 'Team Manager' }],
   },
   user_role_assignments: {
-    findFirst: async () => ({ app_roles: { branch_id: branch, allowed_modules: ['attendance'] } }),
+    findFirst: async () => ({ app_roles: { branch_id: branch, allowed_modules: ['attendance', 'overtime'] } }),
     findMany: async () => [employee, manager].map(user_id => ({ user_id })),
   },
   approval_flow_assignments: {

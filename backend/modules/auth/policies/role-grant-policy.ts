@@ -1,10 +1,52 @@
+import { isEmployeeCategoryRole, SELF_SERVICE_MODULES } from '../../../services/module-access-policy.js';
 
-export interface GrantRole {
+/** Sign-off powers. The admin flag does not imply them; the granting role must hold each one. */
+const APPROVAL_FLAGS = [
+  'leave_approve', 'leave_manager_endorse', 'leave_bu_admin_endorse', 'meeting_rooms_approve',
+  'hiring_requests_branch_approve', 'hiring_requests_hr_review', 'hiring_requests_hr_admin_approve', 'hiring_requests_chairman_approve',
+  'candidate_approval_ceo_sign', 'candidate_approval_hr_sign', 'candidate_approval_director_sign', 'candidate_approval_chairwoman_sign',
+] as const;
+
+/** Data access inside a company, which a company role with the admin flag already has. */
+const ACCESS_FLAGS = [
+  'self_service_all_employees', 'leave_view_all_employees', 'payroll_view_all_employees', 'attendance_view_all_employees',
+  'performance_view_all_employees', 'disciplinary_view_all_employees', 'task_view_all_employees',
+  'leave_view_own_branch', 'attendance_view_own_branch', 'performance_view_own_branch', 'disciplinary_view_own_branch', 'task_view_own_branch',
+  'employees_manage', 'exit_manage_settings', 'employee_manage_settings', 'disciplinary_manage_settings', 'attendance_notify',
+] as const;
+
+type GrantFlag = (typeof APPROVAL_FLAGS)[number] | (typeof ACCESS_FLAGS)[number];
+
+export interface GrantRole extends Partial<Record<GrantFlag, boolean | null>> {
   id?: number | bigint;
   name?: string | null;
+  category?: string | null;
   branch_id: string | null;
   is_admin: boolean | null;
   allowed_modules: string[];
+}
+
+function holdsModule(caller: GrantRole, entry: string): boolean {
+  if (caller.is_admin || caller.allowed_modules.includes('*')) return true;
+  const module = entry.split(':')[0];
+  return caller.allowed_modules.includes(entry) || caller.allowed_modules.includes(module)
+    || (module.startsWith('terminal-') && caller.allowed_modules.includes('terminal'));
+}
+
+/** Viewing every employee already covers viewing one's own branch. */
+function holdsFlag(caller: GrantRole, flag: GrantFlag): boolean {
+  return Boolean(caller[flag] || caller[flag.replace('_view_own_branch', '_view_all_employees') as GrantFlag]);
+}
+
+/** True when the target role gives nothing the caller's own role lacks. */
+function isWithinCallerPermissions(caller: GrantRole, target: GrantRole): boolean {
+  // An employee-category role gets only self-service from these modules (see resolveModuleAccess).
+  const selfServiceOnly = isEmployeeCategoryRole({ ...target, is_admin: Boolean(target.is_admin) });
+  const modulesHeld = target.allowed_modules.every((entry) =>
+    (selfServiceOnly && SELF_SERVICE_MODULES.has(entry)) || holdsModule(caller, entry));
+  const approvalsHeld = APPROVAL_FLAGS.every((flag) => !target[flag] || holdsFlag(caller, flag));
+  const accessHeld = Boolean(caller.is_admin) || ACCESS_FLAGS.every((flag) => !target[flag] || holdsFlag(caller, flag));
+  return modulesHeld && approvalsHeld && accessHeld;
 }
 
 export function isBranchAdminName(name?: string | null): boolean {
@@ -34,8 +76,9 @@ export function canGrantRole(caller: GrantRole | null | undefined, target: Grant
   if (!caller || !target) return false;
   if (isGlobalAdmin(caller)) return true;
   if (!isBranchAdmin(caller)) return false;
-  const targetIsAdmin = Boolean(target.is_admin) || target.allowed_modules.includes('*');
-  return !targetIsAdmin && target.branch_id === caller.branch_id;
+  const targetIsAdmin = Boolean(target.is_admin) || target.allowed_modules.includes('*')
+    || target.category === 'super_admin' || target.name === 'Super Admin';
+  return !targetIsAdmin && target.branch_id === caller.branch_id && isWithinCallerPermissions(caller, target);
 }
 
 export interface TargetAccount {

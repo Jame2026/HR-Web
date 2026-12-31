@@ -69,7 +69,7 @@ export const MovementsTableView: React.FC<MovementsTableViewProps> = ({
 }) => {
   const $ui = useAppUiText();
   const { columns } = useContext(StatusPreferences);
-  const heading = (name: ColumnName, fallback = name) => (
+  const heading = (name: ColumnName, fallback: string = name) => (
     <span style={columnStyle(columns?.[name])}>{columns?.[name]?.label?.trim() || $ui(fallback)}</span>
   );
 

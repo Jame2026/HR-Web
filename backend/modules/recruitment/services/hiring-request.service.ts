@@ -3,6 +3,9 @@ import { prisma } from '../../../config/database.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { actorDisplayName } from '../../../services/actor-name.js';
 import { assertNotPriorSigner } from '../policies/recruitment-policy.js';
+import { createHiringJobPosting } from './hiring-approval.js';
+import { assertHiringFlowEditable, startHiringFlow } from './hiring-flow.js';
+import { decideRecruitmentFlow, findRecruitmentFlow, withFlowAccess } from './recruitment-flow.js';
 
 const EDITABLE_STATUSES = ['pending', 'pending_branch_review'];
 
@@ -75,11 +78,12 @@ export class HiringRequestService {
     const context = await this.context(req);
     if (branchId) this.assertBranch(context, branchId);
     const requestedBranch = branchId ? { branch_id: branchId } : {};
-    return prisma.hiring_requests.findMany({
+    const rows = await prisma.hiring_requests.findMany({
       where: { deleted_at: null, ...(context.allBranches ? requestedBranch : { branch_id: context.branchId }) },
       include: { branches: { select: { id: true, name: true } } },
       orderBy: [{ created_at: 'desc' }], take: 1000,
     });
+    return withFlowAccess('hiring_request', req, rows);
   }
 
   async get(req: Request, id: string) {
@@ -122,6 +126,7 @@ export class HiringRequestService {
         stage_entered_at: new Date(),
       };
       const created = await tx.hiring_requests.create({ data, include: { branches: { select: { id: true, name: true } } } });
+      await startHiringFlow(tx, req, created);
       await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'hiring_request', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created hiring requisition ${requisition_id}`, metadata: { actor_id: req.user!.id, signed: true } } });
       return created;
     });
@@ -138,6 +143,7 @@ export class HiringRequestService {
     input = await this.validateEmployeeReferences(context, nextBranch, input);
     const allowed = { ...input, ...(input.target_joining_date !== undefined ? { target_joining_date: input.target_joining_date ? new Date(`${input.target_joining_date}T00:00:00.000Z`) : null } : {}) };
     return prisma.$transaction(async (tx) => {
+      await assertHiringFlowEditable(tx, id, nextBranch !== existing.branch_id);
       const changed = await tx.hiring_requests.updateMany({ where: { id, status: existing.status, deleted_at: null }, data: allowed });
       if (changed.count !== 1) throw new ConflictError('The requisition changed; reload and try again');
       if (existing.job_posting_id) {
@@ -173,6 +179,12 @@ export class HiringRequestService {
   async decide(req: Request, id: string, action: 'approve' | 'reject', reason?: string) {
     const context = await this.context(req);
     const existing = await this.get(req, id);
+    if (await findRecruitmentFlow('hiring_request', id)) {
+      await decideRecruitmentFlow('hiring_request', req, id, action, reason?.trim() || '', await actorDisplayName(req));
+      const request = await this.get(req, id);
+      const job = request.job_posting_id ? await prisma.job_postings.findUnique({ where: { id: request.job_posting_id } }) : null;
+      return { request, job };
+    }
     const stage: Record<string, { permission: StagePermission; next: string }> = {
       pending: { permission: 'hiring_requests_branch_approve', next: 'pending_hr_review' },
       pending_branch_review: { permission: 'hiring_requests_branch_approve', next: 'pending_hr_review' },
@@ -205,13 +217,7 @@ export class HiringRequestService {
 
       let job = null;
       if (action === 'approve' && existing.status === 'pending_chairman_review') {
-        job = await tx.job_postings.create({ data: {
-          title: existing.title, department: existing.department, branch_id: existing.branch_id,
-          type: existing.employment_type || 'full-time', salary_min: existing.salary_min,
-          salary_max: existing.salary_max,
-          description: existing.justification ? `Approved Requisition: ${existing.justification}` : null,
-          status: 'active',
-        } });
+        job = await createHiringJobPosting(tx, existing);
         await tx.hiring_requests.update({ where: { id }, data: { job_posting_id: job.id } });
       }
       const finalRow = await tx.hiring_requests.findUniqueOrThrow({ where: { id }, include: { branches: { select: { id: true, name: true } } } });

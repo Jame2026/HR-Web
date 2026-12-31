@@ -210,6 +210,7 @@ export async function createPhoneUser(callerUserId: string, callerEmail: string 
     caller as unknown as GrantRole,
     { email: syntheticEmail, employeeId: input.employeeId },
     roleId == null ? null : await loadGrantRole(roleId),
+    { userId: callerUserId, email: callerEmail },
   );
 
   // Validate before any writes so a duplicate phone doesn't leave a half-created user behind.

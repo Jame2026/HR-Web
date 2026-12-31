@@ -61,6 +61,11 @@ export interface CompanyMember {
 
 const normalizeEmail = (email?: string | null) => email?.trim().toLowerCase() || '';
 
+function isSameAccount(actor: AccountRef, ref: AccountRef) {
+  return Boolean((actor.userId && actor.userId === ref.userId)
+    || (actor.email && normalizeEmail(actor.email) === normalizeEmail(ref.email)));
+}
+
 /** Who belongs to a company: its employees, plus anyone holding one of its roles. */
 export async function loadCompanyMembership(branchId: string) {
   const [employees, assignments] = await Promise.all([
@@ -86,8 +91,9 @@ export function managedCompanyId(caller: GrantRole | null): string | null {
   return caller.branch_id;
 }
 
-export async function assertCanManageAccount(caller: GrantRole | null, ref: AccountRef, nextRole?: GrantRole | null) {
+export async function assertCanManageAccount(caller: GrantRole | null, ref: AccountRef, nextRole?: GrantRole | null, actor?: AccountRef) {
   if (isGlobalAdmin(caller)) return;
+  if (nextRole && actor && isSameAccount(actor, ref)) throw new ForbiddenError('You cannot change your own role');
   if (!canManageAccount(caller, await loadTargetAccount(ref), nextRole)) {
     throw new ForbiddenError('You can only manage accounts and roles within your own business unit');
   }

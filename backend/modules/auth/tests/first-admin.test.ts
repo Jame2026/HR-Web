@@ -21,6 +21,7 @@ test('an empty installation gets one group-wide admin with a hashed password', a
   const { db, created } = fakeDb(0);
   assert.equal((await createFirstAdmin(db, input)).email, 'owner@abc.test');
   assert.equal(created.app_roles.is_admin, true);
+  assert.equal(created.app_roles.category, 'super_admin');
   assert.equal(created.user_role_assignments.user_id, created.users.id);
   assert.notEqual(created.users.encrypted_password, input.password);
 });

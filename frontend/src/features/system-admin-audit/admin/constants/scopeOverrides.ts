@@ -27,7 +27,6 @@ export const ACTION_OVERRIDES = [
   { group: "action" as const, key: "candidate_approval_hr_sign", label: "Candidate Approval Step 2: Can sign as HR Manager at HR Division (or delegate)", hint: SCOPE_HINTS.candidate_approval_hr_sign },
   { group: "action" as const, key: "candidate_approval_director_sign", label: "Candidate Approval Step 3: Can sign as HR Admin Director (or delegate)", hint: SCOPE_HINTS.candidate_approval_director_sign },
   { group: "action" as const, key: "candidate_approval_chairwoman_sign", label: "Candidate Approval Step 4: Final sign-off as Chairwoman", hint: SCOPE_HINTS.candidate_approval_chairwoman_sign },
-  { group: "action" as const, key: "candidates_manage", label: "Can register & add candidates to Talent Pipeline (HR / Recruiter)", hint: SCOPE_HINTS.candidates_manage },
   { group: "action" as const, key: "employees_manage", label: "Can edit employee records (role, department, status, manager)", hint: SCOPE_HINTS.employees_manage },
   { group: "action" as const, key: "exit_manage_settings", label: "Can manage Exit Settings (Exit Types & Reason Types)", hint: SCOPE_HINTS.exit_manage_settings },
   { group: "action" as const, key: "attendance_notify", label: "Receives attendance check-in / check-out notifications", hint: SCOPE_HINTS.attendance_notify },
@@ -36,7 +35,6 @@ export const ACTION_OVERRIDES = [
 ] as const;
 
 export const VISIBILITY_OVERRIDES = [
-  { group: "visibility" as const, key: "self_service_all_employees", label: "Can view/switch other employees in Self-Service", hint: SCOPE_HINTS.self_service_all_employees },
   { group: "visibility" as const, key: "leave_view_all_employees", label: "Can view other employees' leave requests (All Branches)", hint: SCOPE_HINTS.leave_view_all_employees },
   { group: "visibility" as const, key: "leave_view_own_branch", label: "Can view other employees' leave requests (Own Branch Scope)", hint: SCOPE_HINTS.leave_view_own_branch },
   { group: "visibility" as const, key: "payroll_view_all_employees", label: "Can view all employees' payroll", hint: SCOPE_HINTS.payroll_view_all_employees },
@@ -44,8 +42,6 @@ export const VISIBILITY_OVERRIDES = [
   { group: "visibility" as const, key: "attendance_view_own_branch", label: "Can view their own branch's attendance records", hint: SCOPE_HINTS.attendance_view_own_branch },
   { group: "visibility" as const, key: "performance_view_all_employees", label: "Can view/manage all employees' performance reviews", hint: SCOPE_HINTS.performance_view_all_employees },
   { group: "visibility" as const, key: "performance_view_own_branch", label: "Can view/manage their own branch's performance reviews", hint: SCOPE_HINTS.performance_view_own_branch },
-  { group: "visibility" as const, key: "disciplinary_view_all_employees", label: "Can view all employees' disciplinary records", hint: SCOPE_HINTS.disciplinary_view_all_employees },
-  { group: "visibility" as const, key: "disciplinary_view_own_branch", label: "Can view their own branch's disciplinary records", hint: SCOPE_HINTS.disciplinary_view_own_branch },
 ] as const;
 
 export const SCOPE_OVERRIDES = [...ACTION_OVERRIDES, ...VISIBILITY_OVERRIDES] as const;

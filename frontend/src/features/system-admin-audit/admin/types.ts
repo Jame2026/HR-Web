@@ -139,6 +139,8 @@ export interface RoleFormState {
   candidates_manage?: boolean;
   hiring_requests_chairman_approve?: boolean;
   hiring_requests_branch_approve?: boolean;
+  hiring_requests_hr_review?: boolean;
+  hiring_requests_hr_admin_approve?: boolean;
 }
 
 export interface NewUserState {

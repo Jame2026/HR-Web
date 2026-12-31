@@ -3,6 +3,7 @@ import { assertRecordAccess, getModuleAccess } from '../../../middleware/guards/
 import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { ForbiddenError, ValidationError } from '../../../utils/http-error.js';
 import { PAYROLL_FIELDS } from './employee-update-policy.js';
+import { assertCanEditEmployeeRecords } from './employee-manage-access.js';
 
 const hasValue = (value: unknown) =>
   value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
@@ -17,6 +18,7 @@ export function createBranchOf(row: Record<string, unknown>): string | null {
 }
 
 export async function assertCanCreateEmployees(req: Request, rows: Record<string, unknown>[]) {
+  await assertCanEditEmployeeRecords(req);
   const [employees, payroll] = await Promise.all([getModuleAccess(req, 'employees'), getModuleAccess(req, 'payroll')]);
   rows.forEach((row, index) => {
     const branchId = createBranchOf(row);

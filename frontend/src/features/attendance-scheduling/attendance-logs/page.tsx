@@ -133,7 +133,7 @@ export default function AttendancePage() {
       module={recordModule}
       enabled={Boolean(recordModule) || activeSubView === "records"}>
     <div className="attendance-hub min-h-screen bg-background p-3 sm:p-4 lg:p-5 font-sans">
-      {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && (
+      {activeMainTab === "attendance" && !isTimeRequestForm && !isTimeRequestDetailOpen && filters.activeTab !== "summary" && (
         <AttendanceHeader
           activeMainTab={activeMainTab}
           activeSubView={activeSubView}

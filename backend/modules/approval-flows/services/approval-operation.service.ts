@@ -15,7 +15,8 @@ import { applyApprovalDecisionToModule } from './approval-module-actions.js';
 import type { PreviewQuery, DecisionInput } from '../validators/approval-flow.validator.js';
 
 const previewModuleAccess = {
-  overtime: 'attendance', leave: 'leave', time_request: 'attendance', mission: 'missions', asset_purchase: 'it-management', asset_repair: 'it-management',
+  overtime: 'overtime', leave: 'leave', time_request: 'attendance', mission: 'missions', asset_purchase: 'it-management', asset_repair: 'it-management',
+  hiring_request: 'hire', offer_letter: 'hire',
 } as const;
 
 function loadPreviewEmployee(id: string) {

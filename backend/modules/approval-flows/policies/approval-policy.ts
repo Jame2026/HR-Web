@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const moduleSchema = z.enum(['overtime', 'time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair']);
-export const requestStartModules: ReadonlySet<string> = new Set(['overtime', 'time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave']);
+export const moduleSchema = z.enum(['overtime', 'time_request', 'leave', 'mission', 'asset_purchase', 'asset_repair', 'hiring_request', 'offer_letter']);
+export const requestStartModules: ReadonlySet<string> = new Set(['overtime', 'time_request', 'asset_purchase', 'asset_repair', 'mission', 'leave', 'hiring_request', 'offer_letter']);
 export type ApprovalModule = z.infer<typeof moduleSchema>;
 export const moduleLabels: Record<ApprovalModule, string> = {
   overtime: 'Overtime',
@@ -10,6 +10,8 @@ export const moduleLabels: Record<ApprovalModule, string> = {
   mission: 'Mission',
   asset_purchase: 'Asset Purchase',
   asset_repair: 'Asset Repair',
+  hiring_request: 'Hiring Request',
+  offer_letter: 'Offer Letter',
 };
 
 const reviewerOptions = {

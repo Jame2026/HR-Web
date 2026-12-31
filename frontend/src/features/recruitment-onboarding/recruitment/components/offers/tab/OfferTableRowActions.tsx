@@ -3,6 +3,8 @@ import { memo } from "react";
 import type { OfferLetter } from "../../../types";
 import type { WorkflowModalType } from "../../../hooks/useOfferLetters";
 import { getOfferSignatories } from "../../../services/offerLetterService";
+import { isInApprovalFlow } from "../../../services/offers/offerFlow";
+import { OfferFlowActions } from "../OfferFlowActions";
 
 interface OfferTableRowActionsProps {
   offer: OfferLetter;
@@ -22,11 +24,16 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
   onDeleteOffer,
 }: OfferTableRowActionsProps) {
   const $ui = useAppUiText();
+  const inFlow = isInApprovalFlow(offer);
+  // The fixed approval steps are hidden while an approval flow handles the offer.
+  const fixedStep = inFlow ? "" : offer.status;
   return (
     <div className="flex items-center justify-end gap-1.5 flex-wrap">
+      {inFlow && <OfferFlowActions offer={offer} />}
+
       {/* Step 2: BU CEO Approval */}
-      {(offer.status === "pending_bu_ceo" ||
-        (offer.status === "salary_proposal" && getOfferSignatories(offer).bu_ceo.status !== "approved")) && (
+      {(fixedStep === "pending_bu_ceo" ||
+        (fixedStep === "salary_proposal" && getOfferSignatories(offer).bu_ceo.status !== "approved")) && (
         <button
           type="button"
           onClick={() => onOpenWorkflowModal(offer, "bu_ceo_approval")}
@@ -37,7 +44,7 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
       )}
 
       {/* Step 3: HR Manager Review */}
-      {(offer.status === "pending_hr_manager" || offer.status === "draft_letter" || offer.status === "hr_review") &&
+      {(fixedStep === "pending_hr_manager" || fixedStep === "draft_letter" || fixedStep === "hr_review") &&
         (isCurrentScopeHr ? (
           <button
             type="button"
@@ -54,7 +61,7 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
         ))}
 
       {/* Step 4: HR Admin Director Authorization */}
-      {offer.status === "pending_hr_director" &&
+      {fixedStep === "pending_hr_director" &&
         (isCurrentScopeHr ? (
           <button
             type="button"
@@ -71,7 +78,7 @@ export const OfferTableRowActions = memo(function OfferTableRowActions({
         ))}
 
       {/* Step 5: Chairwoman Supreme Authorization */}
-      {(offer.status === "pending_chairwoman" || offer.status === "management_approval") &&
+      {(fixedStep === "pending_chairwoman" || fixedStep === "management_approval") &&
         (isCurrentScopeHr ? (
           <button
             type="button"

@@ -2,6 +2,8 @@ import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
 import type { OfferLetter } from "../../types";
 import type { WorkflowModalType } from "../../hooks/useOfferLetters";
+import { isInApprovalFlow } from "../../services/offers/offerFlow";
+import { OfferFlowActions } from "../offers/OfferFlowActions";
 
 interface OfferWorkflowActionsProps {
   activeOffer: OfferLetter;
@@ -17,6 +19,9 @@ export const OfferWorkflowActions = memo(function OfferWorkflowActions({
   onExportPdf,
 }: OfferWorkflowActionsProps) {
   const $ui = useAppUiText();
+  const inFlow = isInApprovalFlow(activeOffer);
+  // The fixed approval steps are hidden while an approval flow handles the offer.
+  const fixedStep = inFlow ? "" : activeOffer.status;
   return (
     <div className="space-y-2 pt-1 border-t border-border">
       <div className="flex items-center justify-between text-[10px] text-muted-foreground font-bold uppercase">
@@ -24,9 +29,11 @@ export const OfferWorkflowActions = memo(function OfferWorkflowActions({
         <span className="font-mono text-primary">{activeOffer.offer_number}</span>
       </div>
 
+      {inFlow && <OfferFlowActions offer={activeOffer} />}
+
       {/* Step 2: BU CEO Approval (Actionable in BU) */}
-      {(activeOffer.status === "pending_bu_ceo" ||
-        (activeOffer.status === "salary_proposal" &&
+      {(fixedStep === "pending_bu_ceo" ||
+        (fixedStep === "salary_proposal" &&
           (!activeOffer.signatories || activeOffer.signatories.bu_ceo.status !== "approved"))) &&
         onOpenOfferWorkflow && (
           <button
@@ -39,9 +46,9 @@ export const OfferWorkflowActions = memo(function OfferWorkflowActions({
         )}
 
       {/* Step 3: HR Manager Review (Gated to HR Division) */}
-      {(activeOffer.status === "pending_hr_manager" ||
-        activeOffer.status === "draft_letter" ||
-        activeOffer.status === "hr_review") &&
+      {(fixedStep === "pending_hr_manager" ||
+        fixedStep === "draft_letter" ||
+        fixedStep === "hr_review") &&
         onOpenOfferWorkflow &&
         (isCurrentScopeHr ? (
           <button
@@ -58,7 +65,7 @@ export const OfferWorkflowActions = memo(function OfferWorkflowActions({
         ))}
 
       {/* Step 4: HR Admin Director Authorization */}
-      {activeOffer.status === "pending_hr_director" &&
+      {fixedStep === "pending_hr_director" &&
         onOpenOfferWorkflow &&
         (isCurrentScopeHr ? (
           <button
@@ -75,7 +82,7 @@ export const OfferWorkflowActions = memo(function OfferWorkflowActions({
         ))}
 
       {/* Step 5: Chairwoman Supreme Sign-Off */}
-      {(activeOffer.status === "pending_chairwoman" || activeOffer.status === "management_approval") &&
+      {(fixedStep === "pending_chairwoman" || fixedStep === "management_approval") &&
         onOpenOfferWorkflow &&
         (isCurrentScopeHr ? (
           <button

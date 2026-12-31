@@ -213,23 +213,9 @@ export function buildRolePayload(
     work_location_id: roleForm.work_location_id || null,
     allowed_modules: isSuperAdmin && roleForm.is_admin ? ["*"] : roleForm.allowed_modules,
     ...Object.fromEntries(SCOPE_OVERRIDES.map((o) => [o.key, roleForm[o.key]])),
-    updated_at: new Date().toISOString(),
   };
 
   return { payload, categoryKey, selectedBUs };
-}
-
-function stripUnsupportedColumns(payload: any) {
-  const fallback = { ...payload };
-  delete fallback.category;
-  delete fallback.candidate_approval_ceo_sign;
-  delete fallback.candidate_approval_hr_sign;
-  delete fallback.candidate_approval_director_sign;
-  delete fallback.candidate_approval_chairwoman_sign;
-  delete fallback.candidates_manage;
-  delete fallback.leave_manager_endorse;
-  delete fallback.leave_bu_admin_endorse;
-  return fallback;
 }
 
 export async function executeRoleSave(
@@ -239,20 +225,14 @@ export async function executeRoleSave(
   let error;
   let savedRoleId = editingRoleId;
 
-  // Role definitions are written through the server (global administrators only). A 400 means the payload had a
-  // column the schema does not know; retry once without the optional columns.
+  // Role definitions are written through the server (global administrators only). A rejected save is reported,
+  // never retried with fewer fields, so no permission is dropped silently.
   const save = async (body: Record<string, any>) =>
     editingRoleId
       ? api.put<{ id: number }>(`/auth/admin/app-roles/${editingRoleId}`, body)
       : api.post<{ id: number }>("/auth/admin/app-roles", body);
   try {
-    let saved: { id: number };
-    try {
-      saved = await save(payload);
-    } catch (err: any) {
-      if (err?.statusCode !== 400) throw err;
-      saved = await save(stripUnsupportedColumns(payload));
-    }
+    const saved = await save(payload);
     savedRoleId = editingRoleId || saved?.id;
   } catch (err: any) {
     error = { message: err?.message || "Failed to save role" };

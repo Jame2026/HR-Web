@@ -10,5 +10,7 @@ export function approvalRequestPath(module: ApprovalModule, requestId: string) {
     mission: `/missions/view/${id}`,
     asset_purchase: `/assets?tab=requests&detail=request:${id}`,
     asset_repair: `/assets?tab=requests&detail=request:${id}`,
+    hiring_request: `/hire?tab=requisitions&highlight=${id}`,
+    offer_letter: `/hire?tab=offers&highlight=${id}`,
   }[module];
 }

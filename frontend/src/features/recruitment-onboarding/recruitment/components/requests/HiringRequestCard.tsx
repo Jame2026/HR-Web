@@ -61,10 +61,12 @@ export const HiringRequestCard = memo(function HiringRequestCard({
   const isStage3HrAdmin = r.status === "pending_hr_admin_review";
   const isStage4Chairman = r.status === "pending_chairman_review";
 
-  const canActStage1 = isStage1Branch && canBranchApprove && (!isOwner || isSuperAdmin) && (isSuperAdmin || !r.branch_id || r.branch_id === userBranchId);
-  const canActStage2 = isStage2HrReview && (canHrReview || isSuperAdmin) && (!isOwner || isSuperAdmin);
-  const canActStage3 = isStage3HrAdmin && (canHrAdminApprove || isSuperAdmin) && (!isOwner || isSuperAdmin);
-  const canActStage4 = isStage4Chairman && (canChairmanApprove || isSuperAdmin);
+  // With an approval flow the server decides who may act; otherwise the role switches do.
+  const canAct = (byRole: boolean) => r.flow_can_decide ?? byRole;
+  const canActStage1 = isStage1Branch && canAct(canBranchApprove && (!isOwner || isSuperAdmin) && (isSuperAdmin || !r.branch_id || r.branch_id === userBranchId));
+  const canActStage2 = isStage2HrReview && canAct((canHrReview || isSuperAdmin) && (!isOwner || isSuperAdmin));
+  const canActStage3 = isStage3HrAdmin && canAct((canHrAdminApprove || isSuperAdmin) && (!isOwner || isSuperAdmin));
+  const canActStage4 = isStage4Chairman && canAct(canChairmanApprove || isSuperAdmin);
 
   const recruiterName = r.assigned_recruiter_name || r.hr_assigned_to_name;
 

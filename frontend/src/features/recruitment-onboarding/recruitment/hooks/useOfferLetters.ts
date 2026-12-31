@@ -6,6 +6,7 @@ import {
   createSalaryProposal,
   type CreateProposalPayload,
 } from "../services/offerLetterService";
+import { OFFER_DECIDED_EVENT } from "../services/offers/offerFlow";
 import { toast } from "@/components/Toast";
 import { useBranchScope } from "@/context/BranchContext";
 import { isHrDivisionScope } from "@/services/formLogoService";
@@ -54,6 +55,15 @@ export function useOfferLetters(currentUserName = "HR Operations", onCandidateSt
   useEffect(() => {
     loadOffers();
   }, [loadOffers]);
+
+  useEffect(() => {
+    const reload = () => {
+      loadOffers();
+      onCandidateStageUpdated?.();
+    };
+    window.addEventListener(OFFER_DECIDED_EVENT, reload);
+    return () => window.removeEventListener(OFFER_DECIDED_EVENT, reload);
+  }, [loadOffers, onCandidateStageUpdated]);
 
   const openWorkflowModal = useCallback((offer: OfferLetter, type: WorkflowModalType) => {
     setActiveOffer(offer);

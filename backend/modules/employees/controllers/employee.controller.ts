@@ -10,6 +10,7 @@ import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { projectDirectoryEmployee, projectEmployee } from '../mappers/employee-projection.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
 import { assertCanCreateEmployees } from '../policies/employee-create-access.js';
+import { assertCanEditEmployeeRecords } from '../policies/employee-manage-access.js';
 
 const EMPLOYEE_STATUSES = ['active', 'onboarding', 'probation', 'inactive', 'suspended', 'exited'] as const;
 const CARD_FIELDS = new Set(['id', 'first_name', 'last_name', 'display_name', 'full_name', 'kh_name', 'foreign_name', 'title', 'position', 'department', 'division', 'branch_id', 'branches', 'avatar_url', 'status']);
@@ -70,6 +71,7 @@ export class EmployeeController extends BaseController {
       if (!id.success) throw new ValidationError('Invalid employee ID');
       if (!body.success) throw new ValidationError('Invalid employee status');
       const access = await requireModuleAccess(req, 'employees');
+      await assertCanEditEmployeeRecords(req);
       await this.service.updateStatus(id.data, body.data.status, access, { name: req.user?.email || req.user!.id, role: req.user?.role || 'Staff' });
       return this.ok(res, { id: id.data, status: body.data.status });
     } catch (error) { next(error); }

@@ -44,7 +44,7 @@ export function RecordVisibilityFields({ draft, change, module }: Readonly<{
 }>) {
   const controls = filterFields[module ?? "attendance"].map(field => field.name)
     .filter(name => name !== "Filters" && name !== "Time Sheet" && name !== "Roster");
-  const items = (names: readonly ControlName[]) => names.map(id => ({ id, label: id }));
+  const items = <T extends ControlName>(names: readonly T[]) => names.map(id => ({ id, label: id }));
   if (module) {
     return (
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">

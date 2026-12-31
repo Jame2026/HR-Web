@@ -253,6 +253,8 @@ export interface OfferSignatories {
 
 export interface OfferLetter {
   id: string;
+  /** Present only for offers that follow an approval flow. */
+  flow_can_decide?: boolean;
   offer_number: string;
   candidate_id: string;
   candidate_name: string;
@@ -365,6 +367,8 @@ export interface HiringRequest {
   justification?: string | null;
   urgency: "low" | "medium" | "high" | "urgent";
   status: "pending" | "pending_branch_review" | "pending_hr_review" | "pending_hr_admin_review" | "pending_chairman_review" | "approved" | "rejected" | "fulfilled";
+  /** Present only for requisitions that follow an approval flow. */
+  flow_can_decide?: boolean;
   branch_approved_by?: string | null;
   branch_approved_at?: string | null;
   hr_reviewed_by?: string | null;

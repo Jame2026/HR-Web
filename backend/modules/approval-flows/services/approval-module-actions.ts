@@ -4,6 +4,8 @@ import { syncTimeRequestAttendance } from '../../time-requests/services/time-req
 import { applyLeaveApproval } from '../../leave/services/leave-global-approval.js';
 import { applyAssetApproval } from '../../it-management/assets/services/asset-global-approval.js';
 import { applyMissionApproval } from '../../missions/missions/services/mission-global-approval.js';
+import { applyHiringApproval } from '../../recruitment/services/hiring-approval.js';
+import { applyOfferApproval } from '../../recruitment/services/offer-approval.js';
 import { moduleSchema } from '../policies/approval-policy.js';
 import { recordApprovalDecision, type AdministratorOverride, type ApprovalResult } from './approval-decision.js';
 import type { Actor, Tx } from '../types/approval-flow.types.js';
@@ -23,6 +25,14 @@ export async function applyApprovalDecisionToModule(
   }
   if (module === 'leave') {
     await applyLeaveApproval(tx, instance, result, actor, remark, actorName);
+    return result;
+  }
+  if (module === 'hiring_request') {
+    await applyHiringApproval(tx, instance, result, actor, remark, actorName);
+    return result;
+  }
+  if (module === 'offer_letter') {
+    await applyOfferApproval(tx, instance, result, actor, remark, actorName);
     return result;
   }
   if (module === 'mission') {

@@ -1,5 +1,5 @@
 /** Shared types for Approval Flows: modules, flows and their steps, assignments, settings and reviews. */
-export type ApprovalModule = "overtime" | "time_request" | "leave" | "mission" | "asset_purchase" | "asset_repair";
+export type ApprovalModule = "overtime" | "time_request" | "leave" | "mission" | "asset_purchase" | "asset_repair" | "hiring_request" | "offer_letter";
 export type ApprovalModuleEntry = { code: string; name: string; connected: boolean; needsDatabaseUpdate?: boolean };
 export type ReviewerType = "supervisor" | "department_head" | "employee" | "role";
 export type ApprovalReviewer = { type: ReviewerType; target?: string; title?: string; minimumLeaveDays?: number; displayInPrint?: boolean };

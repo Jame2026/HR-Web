@@ -12,6 +12,7 @@ import { findRequestApproval, prepareRequestApproval, startRequestApproval } fro
 import { attendanceOperationsService } from '../../attendance/services/attendance-operations.service.js';
 import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import { isLineSupervisor, voidOvertime } from './overtime-void.js';
+import { hasOvertimeModule } from './overtime-access.js';
 import type { OvertimeCreateInput, OvertimeStatusInput, OvertimeVoidInput } from '../validators/overtime.validator.js';
 
 function overtimeEmployeeScope(scope: Awaited<ReturnType<typeof getAttendanceScope>>) {
@@ -58,7 +59,9 @@ export async function listOvertime(req: Request, input: { branchId?: string; emp
     throw new ForbiddenError('Overtime access to another branch is not permitted');
   }
   if (!extended && input.employeeId) await authorizeAttendanceEmployee(req, input.employeeId, false);
-  const employeeScope = extended ? {} : overtimeEmployeeScope(scope);
+  // Without the Overtime module, attendance visibility does not reach other people's overtime.
+  const ownOnly = !extended && !(await hasOvertimeModule(req));
+  const employeeScope = extended ? {} : ownOnly ? { id: scope.employeeId || '00000000-0000-0000-0000-000000000000' } : overtimeEmployeeScope(scope);
   const rows = await prisma.overtime_records.findMany({
     where: {
       deleted_at: null,
@@ -81,7 +84,7 @@ export async function listOvertime(req: Request, input: { branchId?: string; emp
     },
   });
   if (!rows.length) return [];
-  const access = await getModuleAccess(req, 'attendance');
+  const access = await getModuleAccess(req, 'overtime');
   const approvals = await loadApprovalListFields(prisma, 'overtime', rows.map(row => row.id), {
     userId: req.user!.id, employeeId: access.employeeId, canReadRequests: extended, isSuperAdmin: Boolean(access.isSuperAdmin),
   });
@@ -125,7 +128,8 @@ export async function listOvertime(req: Request, input: { branchId?: string; emp
 }
 
 export async function createOvertime(req: Request, input: OvertimeCreateInput) {
-  const access = await getModuleAccess(req, 'attendance');
+  if (!(await hasOvertimeModule(req))) throw new ForbiddenError('Access to overtime is not permitted');
+  const access = await getModuleAccess(req, 'overtime');
   const isOwn = input.employee_id === access.employeeId;
   const target = await attendanceOperationsService.findFirst('employees', {
     where: { id: input.employee_id, deleted_at: null },
@@ -204,7 +208,7 @@ export async function voidOvertimeRequest(req: Request, id: string, input: Overt
 
 export async function updateOvertimeStatus(req: Request, id: string, input: OvertimeStatusInput) {
   const record = await loadOvertime(id);
-  const access = await getModuleAccess(req, 'attendance');
+  const access = await getModuleAccess(req, 'overtime');
   assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
   if (record.employee_id === access.employeeId) throw new ForbiddenError('Self-approval is not allowed');
   if (record.status !== 'pending') throw new ConflictError(`Overtime request is already ${record.status}`);
@@ -225,7 +229,7 @@ export async function updateOvertimeStatus(req: Request, id: string, input: Over
 
 export async function deleteOvertime(req: Request, id: string) {
   const record = await loadOvertime(id);
-  const access = await getModuleAccess(req, 'attendance');
+  const access = await getModuleAccess(req, 'overtime');
   const ownPending = record.employee_id === access.employeeId && record.status === 'pending';
   if (!ownPending) assertRecordAccess(access, { employeeId: record.employee_id, branchId: record.branchId }, { allowOwn: false });
   if (record.status === 'pending' && await findRequestApproval(prisma, 'overtime', record.id)) {

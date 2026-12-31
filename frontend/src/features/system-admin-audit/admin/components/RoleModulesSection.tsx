@@ -1,7 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { TriangleAlert } from "lucide-react";
 import type { RoleFormState } from "../types";
 import { ALL_MODULES, MODULE_GROUPS } from "../constants";
+import { linkButtonClass } from "./roleFormStyles";
+
+const SENSITIVE_MODULES = new Set(["payroll", "payroll-approval", "finance", "settings", "audit-log"]);
 
 interface RoleModulesSectionProps {
   roleForm: RoleFormState;
@@ -35,64 +39,65 @@ export const RoleModulesSection = memo(function RoleModulesSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-2">
-        <span className="text-xs font-semibold text-foreground">{$ui("Module Access Permissions (")}{roleForm.allowed_modules.length}/{ALL_MODULES.length})
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 dark:border-border">
+        <span className="text-base font-semibold text-[#0F172A] dark:text-foreground">{$ui("Module Access Permissions (")}{roleForm.allowed_modules.length}/{ALL_MODULES.length})
         </span>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setRoleForm((p) => ({ ...p, allowed_modules: ALL_MODULES.map((m) => m.key) }))}
-            className="text-primary dark:text-sky-400 font-medium cursor-pointer hover:underline text-[11px]"
+            className={linkButtonClass}
           >{$ui("Select All")}</button>
-          <span className="text-gray-300 dark:text-foreground">·</span>
           <button
             type="button"
             onClick={() => setRoleForm((p) => ({ ...p, allowed_modules: [] }))}
-            className="text-muted-foreground font-medium cursor-pointer hover:underline text-[11px]"
+            className={linkButtonClass}
           >{$ui("Clear")}</button>
         </div>
       </div>
 
-      <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="space-y-5">
         {MODULE_GROUPS.map((group) => {
           const groupModules = ALL_MODULES.filter((m) => m.group === group);
           const allSelected = groupModules.every((m) => roleForm.allowed_modules.includes(m.key));
           return (
             <div key={group} className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                <span className="text-[13px] font-semibold text-[#334155] dark:text-foreground">
                   {group}
                 </span>
                 <button
                   type="button"
                   onClick={() => toggleAllInGroup(group)}
-                  className="text-[10px] text-muted-foreground hover:text-foreground dark:hover:text-slate-200 cursor-pointer"
+                  className={linkButtonClass}
                 >
                   {allSelected ? $ui("Deselect group") : $ui("Select group")}
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                 {groupModules.map((mod) => {
                   const selected = roleForm.allowed_modules.includes(mod.key);
                   return (
                     <label
                       key={mod.key}
-                      onClick={() => toggleModule(mod.key)}
-                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer select-none ${
+                      className={`flex min-h-11 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors cursor-pointer select-none ${
                         selected
-                          ? "bg-muted border-primary/40 dark:border-sky-500 text-foreground"
-                          : "bg-white border-border text-foreground hover:border-input"
+                          ? "bg-primary/5 border-primary/50 text-[#0F172A] dark:bg-primary/15 dark:text-foreground"
+                          : "bg-white border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1] dark:border-border dark:bg-slate-900 dark:text-foreground"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={selected}
-                        onChange={() => {}}
-                        className="rounded border-input text-primary focus:ring-0 cursor-pointer"
+                        onChange={() => toggleModule(mod.key)}
+                        className="h-4 w-4 shrink-0 cursor-pointer rounded accent-primary"
                       />
-                      <i className={`${mod.icon} text-sm text-muted-foreground shrink-0`} />
+                      <i className={`${mod.icon} text-lg text-[#64748B] shrink-0`} />
                       <span className="truncate">{$ui(mod.label)}</span>
+                      {SENSITIVE_MODULES.has(mod.key) && (
+                        <TriangleAlert className="ml-auto h-4 w-4 shrink-0 text-amber-600" aria-label={$ui("Sensitive")} />
+                      )}
                     </label>
                   );
                 })}

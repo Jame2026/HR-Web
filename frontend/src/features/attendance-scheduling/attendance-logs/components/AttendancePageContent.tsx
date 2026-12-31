@@ -1,6 +1,7 @@
 import { CreateTimeRequestForView } from "./time-requests/CreateTimeRequestForView";
 import { TimeRequestsTableView } from "./time-requests/TimeRequestsTableView";
 import { AttendanceTabsRouter } from "./AttendanceTabsRouter";
+import { AttendanceDashboard } from "../dashboard/AttendanceDashboard";
 import { getTimeRequestCreationRole, type useAttendanceTimeRequests } from "../hooks/useAttendanceTimeRequests";
 import type { useAttendance } from "../hooks/useAttendance";
 import type { useAttendancePageNavigation } from "../hooks/useAttendancePageNavigation";
@@ -91,6 +92,28 @@ export function AttendancePageContent({
         employeeTypes={data.employeeTypes}
         employeeLevels={data.employeeLevels}
         onDetailViewChange={setIsTimeRequestDetailOpen}
+      />
+    );
+  }
+
+  if (activeMainTab === "attendance" && filters.activeTab === "summary") {
+    // Opening the log from the dashboard shows the chosen day, or the whole list.
+    const viewLog = (date?: string) => {
+      filters.setActiveTab("records");
+      if (!date) return;
+      filters.setFilterDatePreset("single_date");
+      filters.setSingleDate(date);
+      filters.setFromDate(date);
+      filters.setToDate(date);
+      filters.setPage(1);
+    };
+    return (
+      <AttendanceDashboard
+        records={data.records}
+        employees={data.employees}
+        targetBranch={data.targetBranch}
+        onRefresh={() => { void data.fetchData({ force: true }); }}
+        onViewLog={viewLog}
       />
     );
   }

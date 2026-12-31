@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { loadDay } from './self-attendance.service.js';
+import { checkInBlockReason, shiftWindowFor } from './shift-window.js';
 import { outsideMediaEntry } from './outside-checkout-rules.js';
 import { syncSplitDayAttendance } from './split-day-attendance.service.js';
 import type { Prisma } from '@prisma/client';
@@ -232,6 +233,8 @@ export class WorkingOutsideService {
       if (active) throw new ValidationError('You are already checked in. Check out before starting another session.');
       if (record.work_status && record.work_status !== 'pending') throw new ValidationError('This outside-work record can no longer be checked in');
       assertRecordAccess(access, owner);
+      const blocked = checkInBlockReason(shiftWindowFor((await loadDay(owner.employeeId, new Date())).ctx));
+      if (blocked) throw new ForbiddenError(blocked);
       const reason = dto.reason?.trim() || null;
       const mediaUrls = outsideMediaUrls(dto.attachment, dto.media_urls);
       const result = await tx.working_outside.updateMany({

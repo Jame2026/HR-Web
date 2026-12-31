@@ -25,7 +25,7 @@ export async function createFirstAdmin(db: PrismaClient, input: FirstAdminInput)
     if (await tx.users.count()) throw new Error('This installation already has accounts. Ask an administrator to invite you.');
 
     const role = await tx.app_roles.findFirst({ where: { is_admin: true, branch_id: null } })
-      ?? await tx.app_roles.create({ data: { name: 'Super Admin', is_admin: true, allowed_modules: ['*'] } });
+      ?? await tx.app_roles.create({ data: { name: 'Super Admin', category: 'super_admin', is_admin: true, allowed_modules: ['*'] } });
     const now = new Date();
     const user = await tx.users.create({
       data: {

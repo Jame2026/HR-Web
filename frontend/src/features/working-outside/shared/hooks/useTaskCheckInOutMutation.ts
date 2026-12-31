@@ -53,8 +53,9 @@ export function useTaskCheckInOutMutation({
         showToast("success", isCheckIn ? "Checked in — have a productive day!" : "Checked out — great work!");
         onDone();
         onClose();
-      } catch {
-        showToast("error", isCheckIn ? "Couldn't check in. Please try again." : "Couldn't check out. Please try again.");
+      } catch (error) {
+        const fallback = isCheckIn ? "Couldn't check in. Please try again." : "Couldn't check out. Please try again.";
+        showToast("error", (error instanceof Error && error.message) || fallback);
       } finally {
         setSaving(false);
         setUploadProgress(null);

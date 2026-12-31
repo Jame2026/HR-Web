@@ -35,7 +35,7 @@ async function loadModuleRole(user: AuthenticatedUser, db: Pick<Prisma.Transacti
         ...(user.email ? [{ email: { equals: user.email, mode: 'insensitive' as const } }] : []),
       ],
     },
-    select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true, category: true, name: true } } },
+    select: { app_roles: { select: { branch_id: true, is_admin: true, allowed_modules: true, category: true, name: true, payroll_view_all_employees: true } } },
     orderBy: { updated_at: 'desc' },
   });
   return assignment?.app_roles;

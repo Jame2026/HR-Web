@@ -29,6 +29,16 @@ function toMinutes(value: string | null | undefined): number | null {
   return Number.isFinite(minutes) ? minutes : null;
 }
 
+/**
+ * Why the employee may not check in today, or null when they may. Only an assigned shift counts:
+ * branch or location working hours are not the employee's own shift.
+ */
+export function checkInBlockReason(window: Pick<ShiftWindow, 'hasShift' | 'isOff' | 'source'>): string | null {
+  if (window.isOff) return 'Today is your day off. Use Overtime or a Time Request for extra work.';
+  if (!window.hasShift || window.source === 'site') return 'No shift is assigned to you today. Please contact HR.';
+  return null;
+}
+
 export function shiftWindowFor(ctx: DayContext): ShiftWindow {
   const resolved = resolveDailySchedule(ctx);
 

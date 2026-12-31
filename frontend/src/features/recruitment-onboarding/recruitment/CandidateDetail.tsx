@@ -37,6 +37,7 @@ import {
   issueOffer,
   recordCandidateDecision,
 } from "./services/offerLetterService";
+import { OFFER_DECIDED_EVENT, isInApprovalFlow } from "./services/offers/offerFlow";
 import { exportOfferLetterPdf } from "./exports/exportOfferLetterPdf";
 import { exportOfferLetterWord } from "./exports/exportOfferLetterWord";
 import { useCandidateDetail } from "./hooks/useCandidateDetail";
@@ -208,7 +209,8 @@ export default function CandidateDetail() {
   // Auto-open actionable workflow modal when routed from notification
   useEffect(() => {
     if (isOfferRequested && candidate && !autoOpenedOfferRef.current) {
-      if (activeOffer) {
+      // An offer in an approval flow is decided from its own panel, not these fixed-step windows.
+      if (activeOffer && !isInApprovalFlow(activeOffer)) {
         autoOpenedOfferRef.current = true;
         if (
           activeOffer.status === "pending_bu_ceo" ||
@@ -247,6 +249,11 @@ export default function CandidateDetail() {
       // Ignore
     }
   }, [candidate?.id]);
+
+  useEffect(() => {
+    window.addEventListener(OFFER_DECIDED_EVENT, loadCandidateOffer);
+    return () => window.removeEventListener(OFFER_DECIDED_EVENT, loadCandidateOffer);
+  }, [loadCandidateOffer]);
 
   useEffect(() => {
     loadCandidateOffer();

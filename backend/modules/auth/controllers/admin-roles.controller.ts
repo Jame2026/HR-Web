@@ -6,6 +6,7 @@ import type { RbacActor } from '../services/rbac-rls.js';
 import { parseModelData } from '../../../services/model-fields.js';
 import { isBranchAdmin, isGlobalAdmin, type GrantRole } from '../policies/role-grant-policy.js';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../utils/http-error.js';
+import { ROLE_CATEGORIES } from '../../../services/module-access-policy.js';
 
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? Number(item) : item));
 const ROLE_PROTECTED = ['id', 'created_at', 'updated_at'];
@@ -14,6 +15,15 @@ const permissionDiffSchema = z.object({
   grants: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
   revokes: z.array(z.string().trim().min(1).max(200)).max(5000).optional(),
 }).strict();
+
+/** A role may omit its category (kept on update, defaulted on create) but never clear or invent one. */
+function assertKnownCategory(body: { category?: unknown } | undefined) {
+  const category = body?.category;
+  if (category === undefined) return;
+  if (typeof category !== 'string' || !ROLE_CATEGORIES.has(category)) {
+    throw new ValidationError(`Role category must be one of: ${[...ROLE_CATEGORIES].join(', ')}`);
+  }
+}
 
 export class AdminRolesController extends BaseController {
   constructor(private readonly service: AdminRolesService = adminRolesService) { super(); }
@@ -49,6 +59,7 @@ export class AdminRolesController extends BaseController {
   createRole = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.requireGlobal(req);
+      assertKnownCategory(req.body);
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'create', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role', { errors });
       return this.created(res, plain(await this.service.createRole(data, this.actor(req))));
@@ -58,6 +69,7 @@ export class AdminRolesController extends BaseController {
     try {
       await this.requireGlobal(req);
       const id = this.roleId((req.params.id as string));
+      assertKnownCategory(req.body);
       const { data, errors } = parseModelData('app_roles', req.body, { mode: 'update', protected: ROLE_PROTECTED });
       if (errors.length) throw new ValidationError('Invalid role update', { errors });
       return this.ok(res, plain(await this.service.updateRole(id, data, this.actor(req))));

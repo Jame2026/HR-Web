@@ -180,7 +180,7 @@ const routes: RouteObject[] = [
       { path: "missions/settings", element: mod(["missions", "settings"], <MissionSettingsPage />) },
       { path: "working-outside", element: mod("working-outside", <WorkingOutside />) },
       { path: "attendance", element: mod(["attendance", "shifts", "time-requests"], <Attendance />, <AttendanceLoadingSkeleton />) },
-      { path: "overtime", element: mod("attendance", <Overtime />) },
+      { path: "overtime", element: mod("overtime", <Overtime />) },
       { path: "terminal", element: <Navigate to="/terminal/devices" replace /> },
       { path: "terminal/:tab", element: mod(["terminal", "terminal-devices", "terminal-clock-locations", "terminal-employee-on-devices", "terminal-device-identifications", "terminal-device-migration"], <TerminalPage />) },
       { path: "training", element: mod("training", <Training />) },

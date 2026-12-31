@@ -74,7 +74,7 @@ export const ROLE_CATEGORIES: RoleCategoryDefinition[] = [
   },
   {
     key: "chairperson",
-    name: "Chairwoman and Chairman",
+    name: "Chairperson",
     order: 3,
     badge: "All Functions (Except Edit)",
     badgeColor:

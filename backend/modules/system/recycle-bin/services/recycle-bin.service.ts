@@ -31,7 +31,7 @@ export class RecycleBinService {
   async findCallerRole(userId: string, email?: string) {
     const assignment = await prisma.user_role_assignments.findFirst({
       where: { deleted_at: null, OR: [{ user_id: userId }, ...(email ? [{ email: { equals: email, mode: 'insensitive' as const } }] : [])] },
-      select: { app_roles: { select: { name: true, branch_id: true, is_admin: true, allowed_modules: true } } },
+      select: { app_roles: { select: { name: true, branch_id: true, is_admin: true, allowed_modules: true, payroll_view_all_employees: true } } },
       orderBy: { updated_at: 'desc' },
     });
     return (assignment?.app_roles ?? null) as CallerRole | null;

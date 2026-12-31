@@ -19,7 +19,6 @@ export default function Sidebar() {
     superAdmin: isSuperAdmin,
     recycleBin: isAdmin || isBranchAdmin || isBootstrapAdminEmail(user?.email),
     manageEmployees: canEdit && !isReadOnly && !isPartnerBranchBlocked && (isAdmin || isBranchAdmin || !!role?.employees_manage),
-    syncAttendance: !loading && !!role && !isEmployee && (isSuperAdmin || isAdmin || isLineManager),
     salary: canViewSalary,
     employee: isEmployee,
     manageAssets: !loading && !isEmployee && !isChairperson,

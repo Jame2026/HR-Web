@@ -1,8 +1,11 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo } from "react";
+import { ChevronDown, Info, Layers, Shield } from "lucide-react";
 import type { RoleFormState } from "../types";
-import { COLORS, ROLE_CATEGORIES, CATEGORY_PRESETS } from "../constants";
+import { BLANK_ROLE, COLORS, ROLE_CATEGORIES, CATEGORY_PRESETS } from "../constants";
+import { ROLE_TEMPLATES, applyRoleTemplate } from "../constants/roleTemplates";
 import { RoleBuScopeSelector } from "./RoleBuScopeSelector";
+import { fieldClass, fieldIconClass, helperClass, labelClass, linkButtonClass } from "./roleFormStyles";
 
 interface BranchOption {
   id: string;
@@ -15,20 +18,29 @@ interface Props {
   roleForm: RoleFormState;
   setRoleForm: React.Dispatch<React.SetStateAction<RoleFormState>>;
   isDefaultRole: boolean;
+  isNewRole: boolean;
   isSuperAdmin: boolean;
   pureBranches: BranchOption[];
   availableSites: BranchOption[];
   userBranchName?: string | null;
+  showScope: boolean;
+  showTitleError: boolean;
 }
+
+const selectClass = `${fieldClass} appearance-none pl-12 pr-10`;
+const chevronClass = "pointer-events-none absolute right-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#64748B]";
 
 export const RoleGeneralDetailsTab = memo(function RoleGeneralDetailsTab({
   roleForm,
   setRoleForm,
   isDefaultRole,
+  isNewRole,
   isSuperAdmin,
   pureBranches,
   availableSites,
   userBranchName,
+  showScope,
+  showTitleError,
 }: Props) {
   const $ui = useAppUiText();
   const currentCategory = ROLE_CATEGORIES.find((c) => c.key === roleForm.category) || ROLE_CATEGORIES[3];
@@ -60,96 +72,130 @@ export const RoleGeneralDetailsTab = memo(function RoleGeneralDetailsTab({
     }));
   };
 
+  const handleTemplateSelect = (templateName: string) => {
+    const template = ROLE_TEMPLATES.find((t) => t.name === templateName);
+    if (!template) return;
+    setRoleForm((prev) => applyRoleTemplate(prev, template, BLANK_ROLE));
+  };
+
   return (
-    <div className="space-y-4">
-      {/* 1. Role Category Selector */}
-      <div>
-        <label className="text-xs font-semibold text-foreground mb-1.5 block">{$ui("Base Role Category Archetype")}<span className="text-red-500">*</span>
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
-          {ROLE_CATEGORIES.map((cat) => {
-            const isSelected = roleForm.category === cat.key;
-            const displayName = cat.key === "chairwoman_and_chairman" ? "Chairwoman & Chair" : cat.name;
-            return (
-              <button
-                key={cat.key}
-                type="button"
-                disabled={isDefaultRole}
-                onClick={() => handleCategorySelect(cat.key)}
-                className={`px-3 py-2 rounded-lg border text-center transition-all cursor-pointer disabled:cursor-not-allowed ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-white text-foreground border-border hover:bg-accent"
-                }`}
-              >
-                <div className="text-xs font-semibold truncate">{displayName}</div>
-              </button>
-            );
-          })}
+    <div className="space-y-5">
+      {isNewRole && (
+        <div>
+          <label htmlFor="role-template" className={labelClass}>{$ui("Template")}</label>
+          <div className="relative">
+            <Layers className={fieldIconClass} />
+            <select id="role-template" defaultValue="" onChange={(e) => handleTemplateSelect(e.target.value)} className={selectClass}>
+              <option value="" disabled>{$ui("Choose a template")}</option>
+              {ROLE_TEMPLATES.map((template) => (
+                <option key={template.name} value={template.name}>{$ui(template.name)}</option>
+              ))}
+            </select>
+            <ChevronDown className={chevronClass} />
+          </div>
+          <p className={helperClass}>{$ui("Start from a template to prefill role details, permissions, and access.")}</p>
         </div>
-        <div className="flex items-center justify-between mt-1.5 text-[11px] text-muted-foreground">
-          <span>{$ui("Baseline:")}<strong className="text-foreground">{currentCategory.name}</strong> ({currentCategory.badge})
+      )}
+
+      <div>
+        <div className="mb-2 flex items-center gap-1.5">
+          <label htmlFor="role-category" className={`${labelClass} !mb-0`}>{$ui("Base Role")}</label>
+          <span className="group relative inline-flex">
+            <button type="button" aria-describedby="role-category-tip" aria-label={$ui("About base role")} className="cursor-help rounded-full text-[#64748B] focus-visible:outline-2 focus-visible:outline-primary">
+              <Info className="h-[18px] w-[18px]" />
+            </button>
+            <span
+              id="role-category-tip"
+              role="tooltip"
+              className="pointer-events-none invisible absolute bottom-full left-0 z-10 mb-2 w-64 rounded-[10px] bg-[#0F172A] px-3 py-2 text-[13px] text-white shadow-lg group-focus-within:visible group-hover:visible"
+            >
+              {$ui("The base role sets the role's category and fills in its default permissions.")}
+            </span>
           </span>
+        </div>
+        <div className="relative">
+          <Shield className={fieldIconClass} />
+          <select
+            id="role-category"
+            value={roleForm.category}
+            disabled={isDefaultRole}
+            onChange={(e) => handleCategorySelect(e.target.value)}
+            className={selectClass}
+          >
+            {ROLE_CATEGORIES.map((cat) => (
+              <option key={cat.key} value={cat.key}>{$ui(cat.name)}</option>
+            ))}
+          </select>
+          <ChevronDown className={chevronClass} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className={helperClass}>
+            {$ui("Baseline:")} {$ui(currentCategory.name)} ({currentCategory.badge.replace(/[()]/g, "")})
+          </p>
           {!isDefaultRole && (
-            <button
-              type="button"
-              onClick={handleApplyCategoryDefaults}
-              className="text-primary dark:text-sky-400 hover:underline cursor-pointer"
-            >{$ui("Reset Defaults")}</button>
+            <button type="button" onClick={handleApplyCategoryDefaults} className={`mt-1.5 ${linkButtonClass}`}>{$ui("Reset Defaults")}</button>
           )}
         </div>
       </div>
 
-      {/* 2. Role Title and Badge Color */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-        <div className="sm:col-span-2">
-          <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Role Title")}<span className="text-red-500">*</span>
-          </label>
-          <input
-            value={roleForm.name}
-            onChange={(e) => setRoleForm((p) => ({ ...p, name: e.target.value }))}
-            placeholder={$ui("e.g. Warehouse Supervisor, HR Executive")}
-            className="w-full px-3 py-2 border border-border dark:bg-slate-800 dark:text-slate-100 rounded-lg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
+      <div>
+        <label htmlFor="role-title" className={labelClass}>
+          {$ui("Role Title")} <span className="text-[#DC2626]">*</span>
+        </label>
+        <input
+          id="role-title"
+          required
+          aria-invalid={showTitleError}
+          aria-describedby={showTitleError ? "role-title-error" : undefined}
+          value={roleForm.name}
+          onChange={(e) => setRoleForm((p) => ({ ...p, name: e.target.value }))}
+          placeholder={$ui("e.g. Warehouse Supervisor, HR Executive")}
+          className={`${fieldClass} ${showTitleError ? "!border-[#DC2626]" : ""}`}
+        />
+        {showTitleError && (
+          <p id="role-title-error" role="alert" className="mt-1.5 text-[13px] text-[#DC2626]">{$ui("Role title is required.")}</p>
+        )}
+      </div>
 
-        <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Role Color")}</label>
-          <div className="flex items-center gap-1.5 h-[34px] px-2 border border-border rounded-lg bg-white">
-            {COLORS.map((c) => (
+      <div>
+        <span id="role-color-label" className={labelClass}>{$ui("Role Color")}</span>
+        <div role="group" aria-labelledby="role-color-label" className="flex flex-wrap gap-4 p-1.5">
+          {COLORS.map((color, index) => {
+            const selected = roleForm.color === color;
+            return (
               <button
-                key={c}
+                key={color}
                 type="button"
-                onClick={() => setRoleForm((p) => ({ ...p, color: c }))}
-                className={`w-4 h-4 rounded-full cursor-pointer transition-transform ${
-                  roleForm.color === c ? "ring-2 ring-offset-1 ring-gray-600 scale-115" : "opacity-80 hover:opacity-100"
-                }`}
-                style={{ backgroundColor: c }}
+                aria-label={`${$ui("Role Color")} ${index + 1}`}
+                aria-pressed={selected}
+                onClick={() => setRoleForm((p) => ({ ...p, color }))}
+                className="h-8 w-8 cursor-pointer rounded-full transition-all duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-[7px] focus-visible:outline-primary"
+                style={{ backgroundColor: color, boxShadow: selected ? `0 0 0 3px #fff, 0 0 0 5px ${color}` : "none" }}
               />
-            ))}
-          </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* 3. BU & Site Assignment (Supports Global, 1 BU, or 2-3+ Multi-BUs) */}
-      <RoleBuScopeSelector
-        isSuperAdmin={isSuperAdmin}
-        pureBranches={pureBranches}
-        availableSites={availableSites}
-        userBranchName={userBranchName}
-        roleForm={roleForm}
-        setRoleForm={setRoleForm}
-      />
+      {showScope && (
+        <RoleBuScopeSelector
+          isSuperAdmin={isSuperAdmin}
+          pureBranches={pureBranches}
+          availableSites={availableSites}
+          userBranchName={userBranchName}
+          roleForm={roleForm}
+          setRoleForm={setRoleForm}
+        />
+      )}
 
-      {/* 4. Description */}
       <div>
-        <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("Description")}</label>
+        <label htmlFor="role-description" className={labelClass}>{$ui("Description")}</label>
         <textarea
-          rows={2}
+          id="role-description"
           value={roleForm.description}
           onChange={(e) => setRoleForm((p) => ({ ...p, description: e.target.value }))}
           placeholder={$ui("Brief description of responsibilities and scope...")}
-          className="w-full px-3 py-2 border border-border dark:bg-slate-800 dark:text-slate-100 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+          className={`${fieldClass} !h-auto min-h-[90px] resize-y py-2.5`}
         />
       </div>
     </div>

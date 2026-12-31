@@ -1,7 +1,9 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
 import { memo, useState, useRef, useEffect } from "react";
+import { Building2, ChevronDown, MapPin, Search, X } from "lucide-react";
 import type { RoleFormState } from "../types";
 import { getShortBuName } from "../constants";
+import { fieldClass, fieldIconClass, labelClass, linkButtonClass } from "./roleFormStyles";
 
 interface BranchOption {
   id: string;
@@ -41,8 +43,15 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
         setDropdownOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDropdownOpen(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape, true);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape, true);
+    };
   }, []);
 
   const handleToggleGlobal = () => {
@@ -86,35 +95,40 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
   );
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" ref={containerRef}>
+    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2" ref={containerRef}>
       {/* 1. Business Unit Assignment */}
       <div className="relative">
-        <label className="text-xs font-semibold text-foreground mb-1 flex items-center justify-between">
-          <span>{$ui("Business Unit Scope")}{" "}<span className="text-red-500">*</span></span>
-          {isSuperAdmin && (
-            <span className="text-[10px] text-muted-foreground font-normal">
-              {isGlobal ? $ui("All BUs") : $ui("{{value0}} BU{{value1}} selected", { value0: (selectedBranchIds.length), value1: (selectedBranchIds.length > 1 ? "s" : "") })}
-            </span>
-          )}
-        </label>
+        <span id="role-bu-label" className={labelClass}>
+          {$ui("Business unit")}
+        </span>
 
         {!isSuperAdmin ? (
-          <div className="px-3 py-2 bg-muted border border-border rounded-lg text-xs font-medium text-foreground">
-            {userBranchName || $ui("Your Business Unit")}
+          <div className="relative">
+            <Building2 className={fieldIconClass} />
+            <div className={`${fieldClass} flex items-center bg-slate-50 pl-12`}>
+              {userBranchName || $ui("Your Business Unit")}
+            </div>
           </div>
         ) : (
           <div>
             {/* Scope Trigger Box */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={dropdownOpen}
+              aria-labelledby="role-bu-label"
               onClick={() => setDropdownOpen((p) => !p)}
-              className="w-full min-h-[36px] px-2.5 py-1.5 bg-white border border-border rounded-lg text-xs flex items-center justify-between cursor-pointer hover:border-blue-500 transition-colors gap-1.5 shadow-2xs"
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                setDropdownOpen((p) => !p);
+              }}
+              className={`${fieldClass} relative flex !h-auto min-h-11 cursor-pointer items-center justify-between gap-2 py-1.5 pl-12`}
             >
+              <Building2 className={fieldIconClass} />
               <div className="flex flex-wrap items-center gap-1 min-w-0 max-h-16 overflow-y-auto">
                 {isGlobal ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-semibold text-[11px]">
-                    <i className="ri-global-line text-xs" />
-                    <span>{$ui("Global (All Business Units)")}</span>
-                  </span>
+                  <span>{$ui("All business units")}</span>
                 ) : (
                   selectedBranchIds.map((bId) => {
                     const bObj = pureBranches.find((b) => b.id === bId);
@@ -122,51 +136,44 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
                     return (
                       <span
                         key={bId}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-muted text-foreground font-medium text-[10px]"
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[13px] font-medium text-primary"
                       >
                         <span className="truncate max-w-[120px]">{shortName}</span>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleToggleBranch(bId); }}
+                          aria-label={`${$ui("Remove")} ${shortName}`}
                           className="hover:text-rose-600 cursor-pointer"
                         >
-                          <i className="ri-close-line" />
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </span>
                     );
                   })
                 )}
               </div>
-              <i className={`ri-arrow-down-s-line text-muted-foreground text-xs shrink-0 transition-transform ${dropdownOpen ? "rotate-180 text-blue-600" : ""}`} />
+              <ChevronDown className={`h-[18px] w-[18px] shrink-0 text-[#64748B] transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
             </div>
 
             {/* Dropdown Menu */}
             {dropdownOpen && (
-              <div className="absolute z-50 left-0 mt-1 w-full sm:w-[320px] bg-white border border-border rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+              <div data-role-dropdown-open className="absolute z-50 left-0 mt-1 w-full bg-white border border-border rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 dark:bg-slate-800">
                 {/* Search and Quick Action Header */}
                 <div className="p-2 border-b border-border bg-muted space-y-1.5">
                   <div className="relative">
-                    <i className="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs" />
+                    <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="text"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder={$ui("Search business units...")}
-                      className="w-full pl-7 pr-2.5 py-1 bg-white border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500"
+                      aria-label={$ui("Search business units...")}
+                      className="w-full pl-9 pr-2.5 py-2 bg-white border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary dark:bg-slate-900"
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground px-0.5">
-                    <button
-                      type="button"
-                      onClick={handleToggleGlobal}
-                      className={`font-semibold cursor-pointer ${isGlobal ? "text-blue-600" : "hover:text-foreground dark:hover:text-slate-200"}`}
-                    >
-                      <i className="ri-global-line mr-1" />{$ui("Global (All)")}</button>
-                    <div className="flex items-center gap-2">
-                      <button type="button" onClick={handleSelectAllBUs} className="text-blue-600 hover:underline cursor-pointer">{$ui("Select All")}</button>
-                      <span className="text-slate-300">|</span>
-                      <button type="button" onClick={handleToggleGlobal} className="text-muted-foreground hover:underline cursor-pointer">{$ui("Clear")}</button>
-                    </div>
+                  <div className="flex items-center justify-between px-0.5">
+                    <button type="button" onClick={handleToggleGlobal} className={linkButtonClass}>{$ui("All business units")}</button>
+                    <button type="button" onClick={handleSelectAllBUs} className={linkButtonClass}>{$ui("Select All")}</button>
                   </div>
                 </div>
 
@@ -178,15 +185,15 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
                       <label
                         key={b.id}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-accent cursor-pointer text-xs select-none transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 hover:bg-accent cursor-pointer text-sm select-none transition-colors"
                       >
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleToggleBranch(b.id)}
-                          className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-0 cursor-pointer"
+                          className="h-4 w-4 cursor-pointer rounded accent-primary"
                         />
-                        <span className={`truncate text-xs ${isChecked ? "font-semibold text-blue-700 dark:text-blue-400" : "text-foreground"}`}>
+                        <span className={`truncate ${isChecked ? "font-semibold text-primary" : "text-foreground"}`}>
                           {b.name}
                         </span>
                       </label>
@@ -201,20 +208,17 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
 
       {/* 2. BU Site (Sub-scope) */}
       <div>
-        <label className="text-xs font-semibold text-foreground mb-1 block">{$ui("BU Site (Sub-scope)")}</label>
+        <label htmlFor="role-site" className={labelClass}>{$ui("Site")}</label>
+        <div className="relative">
+        <MapPin className={fieldIconClass} />
         <select
+          id="role-site"
           value={roleForm.work_location_id || ""}
           onChange={(e) => setRoleForm((p) => ({ ...p, work_location_id: e.target.value || null }))}
           disabled={selectedBranchIds.length !== 1}
-          className="w-full px-3 py-2 border border-border dark:bg-slate-800 dark:text-slate-100 rounded-lg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+          className={`${fieldClass} cursor-pointer appearance-none pl-12 pr-10`}
         >
-          <option value="">
-            {selectedBranchIds.length === 1
-              ? $ui("All Sites in this BU")
-              : selectedBranchIds.length > 1
-              ? $ui("All Sites in selected BUs")
-              : $ui("Global (All Sites across BUs)")}
-          </option>
+          <option value="">{$ui("All sites")}</option>
           {selectedBranchIds.length === 1 &&
             availableSites.map((s) => {
               const cleanId = s.id.replace("site:", "");
@@ -225,6 +229,8 @@ export const RoleBuScopeSelector = memo(function RoleBuScopeSelector({
               );
             })}
         </select>
+        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#64748B]" />
+        </div>
       </div>
     </div>
   );

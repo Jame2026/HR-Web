@@ -4,6 +4,7 @@ import { BaseController } from '../../../controllers/base.controller.js';
 import { assertRecordAccess, getModuleAccess, type ModuleAccess } from '../../../middleware/guards/module-access.middleware.js';
 import { canAccessRecord } from '../../../services/module-access-policy.js';
 import { classifyFields, parseEmployeePatch } from '../policies/employee-update-policy.js';
+import { assertCanEditEmployeeRecords } from '../policies/employee-manage-access.js';
 import { projectEmployee } from '../mappers/employee-projection.js';
 import { cacheService } from '../../../services/cache.service.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../utils/http-error.js';
@@ -47,7 +48,10 @@ async function assertEmployeeScope(req: Request, data: PatchData, target: Employ
   const access = await getModuleAccess(req, 'employees');
   const record = { employeeId: target.id, branchId: target.branch_id };
   const editingSelf = selfOnly && target.id === access.employeeId;
-  if (!editingSelf) assertRecordAccess(access, record, { allowOwn: false });
+  if (!editingSelf) {
+    assertRecordAccess(access, record, { allowOwn: false });
+    await assertCanEditEmployeeRecords(req);
+  }
   if (payroll) await assertPayrollAccess(req, record);
   if ('branch_id' in data && data.branch_id !== target.branch_id) {
     assertRecordAccess(access, { branchId: data.branch_id as string | null }, { allowOwn: false });

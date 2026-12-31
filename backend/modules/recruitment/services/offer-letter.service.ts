@@ -7,6 +7,9 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { actorDisplayName } from '../../../services/actor-name.js';
 import { assertStorageUrl } from '../../documents-storage/services/storage-url-policy.js';
 import type { z } from 'zod';
+import { isAwaitingOfferApproval } from './offer-approval.js';
+import { restartOfferFlow, startOfferFlow } from './offer-flow.js';
+import { decideRecruitmentFlow, findRecruitmentFlow, lockRecruitmentFlow, withFlowAccess } from './recruitment-flow.js';
 import type { CreateOfferSchema, OfferDecisionSchema, UpdateOfferSchema } from '../validators/offer-letter.validator.js';
 
 type CreateOffer = z.infer<typeof CreateOfferSchema>;
@@ -83,12 +86,13 @@ export class OfferLetterService {
       ...(!access.global && access.branchId ? { OR: [{ branch_id: access.branchId }, { branch_id: null, candidates: { job_postings: { branch_id: access.branchId } } }] } : {}),
     };
     const rows = await prisma.offer_letters.findMany({ where, orderBy: { created_at: 'desc' }, take: 1000 });
-    return rows.map((row) => serializeModelRow('offer_letters', row));
+    return withFlowAccess('offer_letter', req, rows.map((row) => serializeModelRow('offer_letters', row)));
   }
 
   async get(req: Request, id: string) {
     const { offer } = await this.scopedOffer(req, id);
-    return serializeModelRow('offer_letters', offer);
+    const [row] = await withFlowAccess('offer_letter', req, [serializeModelRow('offer_letters', offer)]);
+    return row;
   }
 
   async create(req: Request, input: CreateOffer) {
@@ -142,6 +146,7 @@ export class OfferLetterService {
         status: 'pending_bu_ceo', proposed_by_id: req.user?.employeeId ?? null, proposed_by_name: actorName,
         proposed_at: new Date(), proposal_notes: input.proposal_notes ?? null, signatories,
       } });
+      await startOfferFlow(tx, req, created);
       await tx.audit_logs.create({ data: { module: 'hire', action: 'created', entity_type: 'offer_letter', entity_id: created.id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: `Created salary proposal ${offer_number} for ${candidate.full_name}`, metadata: { actor_id: req.user!.id } } });
       return serializeModelRow('offer_letters', created);
     });
@@ -157,22 +162,24 @@ export class OfferLetterService {
     const { salary_approval_notes: _salaryNotes, hr_review_notes: _hrNotes, management_approval_notes: _managementNotes, ...fields } = input;
     const current: Record<string, unknown> = { ...offer, base_salary: Number(offer.base_salary), probation_salary: offer.probation_salary == null ? null : Number(offer.probation_salary), target_start_date: offer.target_start_date.toISOString().slice(0, 10) };
     const payChanged = PAY_FIELDS.some((field) => fields[field] !== undefined && JSON.stringify(fields[field]) !== JSON.stringify(current[field] ?? null));
-    const reset = payChanged && SIGNED_STATUSES.includes(offer.status);
-    const data = {
-      ...fields,
-      ...(fields.target_start_date ? { target_start_date: new Date(`${fields.target_start_date}T00:00:00.000Z`) } : {}),
-      ...(reset ? {
-        status: 'pending_bu_ceo', signatories: resetSignatories(offer.signatories),
-        salary_approved_by: null, salary_approved_at: null, salary_approval_notes: null,
-        hr_reviewed_by: null, hr_reviewed_at: null, hr_review_notes: null,
-        management_approved_by: null, management_approved_at: null, management_approval_notes: null,
-      } : {}),
-      updated_at: new Date(),
-    } as unknown as Prisma.offer_lettersUpdateManyMutationInput;
     const actorName = await actorDisplayName(req);
     await prisma.$transaction(async (tx) => {
+      const flow = await lockRecruitmentFlow(tx, 'offer_letter', id);
+      const reset = payChanged && (flow ? flow.decided : SIGNED_STATUSES.includes(offer.status));
+      const data = {
+        ...fields,
+        ...(fields.target_start_date ? { target_start_date: new Date(`${fields.target_start_date}T00:00:00.000Z`) } : {}),
+        ...(reset ? {
+          status: 'pending_bu_ceo', signatories: resetSignatories(offer.signatories),
+          salary_approved_by: null, salary_approved_at: null, salary_approval_notes: null,
+          hr_reviewed_by: null, hr_reviewed_at: null, hr_review_notes: null,
+          management_approved_by: null, management_approved_at: null, management_approval_notes: null,
+        } : {}),
+        updated_at: new Date(),
+      } as unknown as Prisma.offer_lettersUpdateManyMutationInput;
       const changed = await tx.offer_letters.updateMany({ where: { id, status: offer.status, deleted_at: null }, data });
       if (changed.count !== 1) throw new ConflictError('The offer changed; reload and try again');
+      if (flow && reset) await restartOfferFlow(tx, flow.id, branchId);
       await tx.audit_logs.create({ data: { module: 'hire', action: 'updated', entity_type: 'offer_letter', entity_id: id, branch_id: branchId, actor_name: actorName, actor_role: req.user?.role || 'Staff', description: reset ? `Changed pay terms of offer ${offer.offer_number}; approvals restarted` : `Updated offer ${offer.offer_number}` } });
     });
     return this.get(req, id);
@@ -241,6 +248,13 @@ export class OfferLetterService {
   async decide(req: Request, id: string, input: Decision) {
     const { offer, branchId, access } = await this.scopedOffer(req, id);
     assertStorageUrl(req, 'signedDoc.url', input.signedDoc?.url);
+    // While awaiting approval, an offer in a flow is decided by the flow's reviewers only.
+    const inApproval = input.action === 'approve' || (input.action === 'reject' && isAwaitingOfferApproval(offer.status));
+    if (inApproval && await findRecruitmentFlow('offer_letter', id)) {
+      const remark = input.action === 'reject' ? input.rejectionReason : input.notes;
+      await decideRecruitmentFlow('offer_letter', req, id, input.action as 'approve' | 'reject', remark?.trim() || '', await actorDisplayName(req));
+      return this.get(req, id);
+    }
     const roles = await this.actorRole(req);
     if (!roles) throw new ForbiddenError('A recruitment role is required');
     const { update, nextStatus, actorName, now } = await this.prepareDecision(req, input, offer, access, roles);

@@ -19,8 +19,8 @@ begin
 
   select id into admin_role from public.app_roles where is_admin and branch_id is null order by id limit 1;
   if admin_role is null then
-    insert into public.app_roles (name, is_admin, allowed_modules)
-    values ('Super Admin', true, array['*']) returning id into admin_role;
+    insert into public.app_roles (name, category, is_admin, allowed_modules)
+    values ('Super Admin', 'super_admin', true, array['*']) returning id into admin_role;
   end if;
 
   insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data,

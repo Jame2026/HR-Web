@@ -2,12 +2,12 @@ import type { Prisma } from '@prisma/client';
 import { OutsideCheckOutSchema, type OutsideCheckOutInput } from '../validators/attendance.validator.js';
 import { prisma } from '../../../config/database.js';
 import { CLEARED_OUT, stampIn } from './record-source.js';
-import { ConflictError, ReasonRequiredError, ValidationError } from '../../../utils/http-error.js';
+import { ConflictError, ForbiddenError, ReasonRequiredError, ValidationError } from '../../../utils/http-error.js';
 import {
   dayTimes, hhmm, hoursWorked, type DayContext,
 } from './web-attendance-rules.js';
 import {
-  earlyCheckOut, earlyReasonMessage, lateCheckIn, lateReasonMessage, shiftWindowFor,
+  checkInBlockReason, earlyCheckOut, earlyReasonMessage, lateCheckIn, lateReasonMessage, shiftWindowFor,
   type EarlyCheckOut, type LateCheckIn,
 } from './shift-window.js';
 import { earlyReasonRequired as policyEarlyRequired, exemptLateness, lateReasonRequired as policyLateRequired } from './attendance-reason-policy.js';
@@ -32,7 +32,8 @@ export async function myShiftToday(employeeId: string, now = new Date(), actor?:
   const early = earlyCheckOut(window, clock.minutesOfDay);
   // The role controls whether the reason is demanded; the shift still decides what is late or early.
   const policy = await reasonPolicyForActor(actor);
-  const lateNeeded = policyLateRequired(policy, late);
+  // Never ask for a late reason when the check-in is going to be refused.
+  const lateNeeded = !checkInBlockReason(window) && policyLateRequired(policy, late);
   const earlyNeeded = policyEarlyRequired(policy, early);
   const record = await prisma.attendance_records.findFirst({
     where: { employee_id: employeeId, date: day0(ctx.date), deleted_at: null },
@@ -83,10 +84,12 @@ function earlyReasonRequired(info: EarlyCheckOut): never {
 export async function checkIn(employeeId: string, input: ClockInput, now = new Date(), actor?: ReasonPolicyActor) {
   const { ctx, clock, defaultWorkLocationId, lateExempt } = await loadDay(employeeId, now);
   const times = dayTimes(ctx);
-  // Attendance may be recorded every day; calendars determine schedules, not scan eligibility.
   if (await openOutsideWork(employeeId, ctx.date)) throw new ConflictError('You have Working Outside today. Please check in through Working Outside.');
 
+  // Employees work by their shift. Device punches are stored elsewhere and are not refused.
   const window = shiftWindowFor(ctx);
+  const blocked = checkInBlockReason(window);
+  if (blocked) throw new ForbiddenError(blocked);
   const lateness = exemptLateness(lateCheckIn(window, clock.minutesOfDay), lateExempt);
   const policy = await reasonPolicyForActor(actor);
   const lateReason = (input.lateReason ?? '').trim();

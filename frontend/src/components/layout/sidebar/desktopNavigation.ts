@@ -10,7 +10,6 @@ interface Access {
   superAdmin: boolean;
   recycleBin: boolean;
   manageEmployees: boolean;
-  syncAttendance: boolean;
   salary: boolean;
   employee: boolean;
   manageAssets: boolean;
@@ -35,8 +34,6 @@ Object.entries({
   "My Attendance": "ri-user-follow-line",
   "Attendance Log": "ri-file-list-2-line",
   "Team Attendance View": "ri-grid-line",
-  "Mark Attendance": "ri-checkbox-circle-line",
-  "Bulk Import": "ri-upload-2-line",
   "Shift & Schedule": "ri-calendar-schedule-line",
   "Punch": "ri-fingerprint-line",
   "Live": "ri-broadcast-line",
@@ -81,13 +78,12 @@ export function desktopSections(access: Access): MenuSection[] {
       ...link("My Attendance", "/self-service?tab=attendance"),
       ...link("Attendance Log", "/attendance"),
       ...link("Team Attendance View", "/attendance?subTab=matrix"),
-      ...link("Mark Attendance", "/attendance?action=new-log"),
-      ...link("Bulk Import", "/attendance?action=import", "attendance", access.syncAttendance),
+      ...link("Time Request", "/attendance?view=time-requests", "time-requests"),
+      ...link("Overtime", "/overtime", "overtime"),
       ...link("Reports", "/reports?group=attendance"),
       ...branch("Shift & Schedule", schedule),
       ...branch("Punch", [
         ...link("Live", "/attendance?subTab=live"),
-        ...link("Time Request", "/attendance?view=time-requests", "time-requests"),
         ...link("Working Outside", "/working-outside"),
       ]),
     ] },
@@ -97,7 +93,7 @@ export function desktopSections(access: Access): MenuSection[] {
 
 const moved = new Set([
   "/dashboard", "/core-hr/dashboard", "/employees", "/change-statuses", "/org-chart", "/working-outside",
-  "/documents", "/notifications", ...childrenOf("/settings").map(child => child.path),
+  "/documents", "/notifications", "/overtime", ...childrenOf("/settings").map(child => child.path),
   ...childrenOf("/attendance").filter(child => child.module === "shifts" || child.module === "time-requests" ||
     child.path === "/attendance").map(child => child.path),
 ]);

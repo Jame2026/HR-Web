@@ -27,7 +27,7 @@ export interface UpcomingRequestOption {
   title: string;
   subtitle: string;
   icon: HeroIcon;
-  module?: "it-management";
+  module?: "it-management" | "overtime";
 }
 
 export const ACTIVE_REQUESTS: ActiveRequestOption[] = [
@@ -70,6 +70,7 @@ export const UPCOMING_REQUESTS: UpcomingRequestOption[] = [
     title: "Overtime",
     subtitle: "Request overtime approval",
     icon: ClockIcon,
+    module: "overtime",
   },
 ];
 

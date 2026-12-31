@@ -5,10 +5,11 @@ export interface ModuleRole {
   allowed_modules: string[];
   category?: string | null;
   name?: string | null;
+  payroll_view_all_employees?: boolean | null;
 }
 
-const SELF_SERVICE_MODULES = new Set(['working-outside', 'training', 'attendance', 'time-requests', 'payroll', 'missions', 'announcements', 'notifications', 'self-service', 'change-statuses']);
-const ROLE_CATEGORIES = new Set(['super_admin', 'admin', 'chairperson', 'line_manager', 'employee']);
+export const SELF_SERVICE_MODULES = new Set(['working-outside', 'training', 'attendance', 'overtime', 'time-requests', 'payroll', 'missions', 'announcements', 'notifications', 'self-service', 'change-statuses']);
+export const ROLE_CATEGORIES = new Set(['super_admin', 'admin', 'chairperson', 'line_manager', 'employee']);
 
 export function isEmployeeCategoryRole(role: Pick<ModuleRole, 'category' | 'name' | 'is_admin'> | null | undefined): boolean {
   if (!role || role.is_admin) return false;
@@ -16,6 +17,11 @@ export function isEmployeeCategoryRole(role: Pick<ModuleRole, 'category' | 'name
   if (ROLE_CATEGORIES.has(category)) return category === 'employee';
   const name = role.name || '';
   return /employee|staff/i.test(name) && !/admin|manager/i.test(name);
+}
+
+/** The payroll module alone shows only one's own pay; other people's needs the switch or full access. */
+function canSeeOthersPay(role: ModuleRole | null | undefined): boolean {
+  return Boolean(role && (role.is_admin || role.allowed_modules.includes('*') || role.payroll_view_all_employees));
 }
 
 export interface ModuleAccess {
@@ -40,7 +46,8 @@ export function resolveModuleAccess(role: ModuleRole | null | undefined, module:
     grantsModule(module) ||
     (module === 'terminal' && allowed.some((m) => m === 'terminal' || m.startsWith('terminal-'))) ||
     (module.startsWith('terminal-') && grantsModule('terminal'))
-  )) && !(!global && SELF_SERVICE_MODULES.has(module) && isEmployeeCategoryRole(role));
+  )) && !(!global && SELF_SERVICE_MODULES.has(module) && isEmployeeCategoryRole(role))
+    && !(!global && module === 'payroll' && !canSeeOthersPay(role));
   return {
     global,
     ...(isSuperAdmin ? { isSuperAdmin } : {}),
