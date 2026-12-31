@@ -88,7 +88,8 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
 }: AttendanceTableRowProps) {
   const $ui = useAppUiText();
   const preferences = useStatusPreferences();
-  const { columns } = preferences;
+  const { columns, hiddenColumns } = preferences;
+  const show = (name: NonNullable<typeof hiddenColumns>[number]) => !hiddenColumns?.includes(name);
   const emp = r.employees;
   const { dmy, day } = formatDMY(r.date);
   const {
@@ -152,42 +153,42 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
       style={{ cursor: attendanceRowCursor }}
       data-leave={leave ? `${leave.typeCode}:${leave.status}:${leave.portion}` : undefined}
     >
-      <td style={columnStyle(columns?.["No."])} className="py-4 px-3 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-3 sm:font-bold">
+      {show("No.") && <td style={columnStyle(columns?.["No."])} className="py-4 px-3 text-center font-medium text-muted-foreground sm:py-2.5 sm:px-3 sm:font-bold">
         {index + 1}
-      </td>
+      </td>}
 
-      <td className="py-4 px-2 overflow-hidden sm:py-2.5 sm:px-2">
+      {show("Date") && <td className="py-4 px-2 overflow-hidden sm:py-2.5 sm:px-2">
         <p style={columnStyle(columns?.Date)} className="font-bold text-foreground text-xs truncate">{dmy}</p>
         <span className={`inline-block px-1.5 py-0.2 text-[10.5px] font-semibold rounded border ${
           isSunday ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" : "bg-muted text-foreground border-border"
         }`}>
           {day}
         </span>
-      </td>
+      </td>}
 
       <AttendanceRowEmployeeCell record={r} employee={emp} onSelectRecord={onSelectRecord} />
 
-      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+      {show("Position") && <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
         <p style={columnStyle(columns?.Position)} className="font-medium text-foreground text-xs truncate w-full" title={emp?.position || emp?.role || $ui("Staff Member")}>
           {emp?.position || emp?.role || $ui("Staff Member")}
         </p>
-      </td>
+      </td>}
 
-      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+      {show("Division") && <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
         <p style={columnStyle(columns?.Division)} className="font-medium text-foreground text-xs truncate w-full" title={emp?.division || "—"}>
           {emp?.division || "—"}
         </p>
-      </td>
+      </td>}
 
-      <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
+      {show("Department") && <td className="hidden py-2.5 px-2 overflow-hidden sm:table-cell">
         <p style={columnStyle(columns?.Department)} className="font-bold text-foreground uppercase tracking-tight text-xs truncate w-full" title={emp?.department || "—"}>{emp?.department || "—"}</p>
         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 text-[10.5px] font-medium text-foreground bg-muted rounded border border-border max-w-full truncate" title={locationName}>
           <i className="ri-building-line text-[10.5px] text-muted-foreground shrink-0" />
           <span className="truncate">{locationName}</span>
         </span>
-      </td>
+      </td>}
 
-      <td className="hidden py-2.5 pl-2 pr-0.5 overflow-hidden sm:table-cell">
+      {show("Schedules") && <td className="hidden py-2.5 pl-2 pr-0.5 overflow-hidden sm:table-cell">
         {onOpenScheduleMenu ? (
           <button
             type="button"
@@ -199,18 +200,18 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             {scheduleCellContent}
           </button>
         ) : scheduleCellContent}
-      </td>
+      </td>}
 
-      <AttendanceRowPunchCell
+      {show("Clock In-Out") && <AttendanceRowPunchCell
         record={r}
         isNonWorkingDay={isNonWorkingDay}
         hasClockIn={hasClockIn}
         hasClockOut={hasClockOut}
         canManage={canManage}
         onEditRecord={onEditRecord}
-      />
+      />}
 
-      <td className="hidden py-2.5 pl-0.5 pr-2 overflow-hidden sm:table-cell">
+      {show("Status") && <td className="hidden py-2.5 pl-0.5 pr-2 overflow-hidden sm:table-cell">
         <div className="flex flex-col items-start justify-center gap-1 min-w-0">
           {(!isNonWorkingDay || leave) && (
             <AttendanceStatusCell
@@ -224,7 +225,7 @@ export const AttendanceTableRow = memo(function AttendanceTableRow({
             />
           )}
         </div>
-      </td>
+      </td>}
 
       <AttendanceRowActions record={r} canManage={canManage} onSelectRecord={onSelectRecord} onEditRecord={onEditRecord} onDeleteRecord={onDeleteRecord} onLogTimeForEmployee={onLogTimeForEmployee} />
     </tr>

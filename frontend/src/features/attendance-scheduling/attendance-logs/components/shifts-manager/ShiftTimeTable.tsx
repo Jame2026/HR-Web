@@ -1,127 +1,104 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import type { Dispatch, SetStateAction } from "react";
-import type { ShiftTimeTableRow } from "./types";
+import { breakMinutes, formatDuration, overlapsAnother, windowMinutes, type ShiftFormValues, type ShiftWindow } from "./shiftRules";
+import { cardClass, checkboxClass, checkboxLabelClass, errorClass, focusRing, headingClass, inputClass, labelClass, mutedClass, outlineButtonClass } from "./shiftStyles";
 
 interface Props {
-  timeTable: ShiftTimeTableRow[];
-  setTimeTable: Dispatch<SetStateAction<ShiftTimeTableRow[]>>;
-  onAdd: () => void;
-  onRemove: (id: string) => void;
+  id: string;
+  values: ShiftFormValues;
+  overlap: boolean;
+  zeroHours: boolean;
+  breakTime: boolean;
+  onChange: (patch: Partial<ShiftFormValues>) => void;
 }
 
-export function ShiftTimeTable({ timeTable, setTimeTable, onAdd, onRemove }: Readonly<Props>) {
+export function ShiftTimeTable({ id, values, overlap, zeroHours, breakTime, onChange }: Readonly<Props>) {
   const $ui = useAppUiText();
+  const { windows } = values;
+  const setWindows = (next: ShiftWindow[]) => onChange({ windows: next });
+  const update = (rowId: string, patch: Partial<ShiftWindow>) =>
+    setWindows(windows.map((row) => (row.id === rowId ? { ...row, ...patch } : row)));
+  const addWindow = () =>
+    setWindows([...windows, { id: String(Date.now()), time_in: "09:00", time_out: "18:00" }]);
+
   return (
-        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-border shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-              <i className="ri-time-line text-base text-primary dark:text-sky-400" />
-              <span>{$ui("Time Table")}</span>
-            </h3>
-            <button
-              type="button"
-              onClick={onAdd}
-              className="text-xs font-bold text-primary dark:text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <i className="ri-add-circle-line" />
-              <span>{$ui("Add Shift Window")}</span>
-            </button>
-          </div>
+    <section className={`${cardClass} space-y-4`} aria-labelledby={`${id}-table`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={`${id}-table`} className={headingClass}>{$ui("Time table")}</h2>
+        <button type="button" onClick={addWindow} className={outlineButtonClass}>{$ui("+ Add shift window")}</button>
+      </div>
 
-          <div className="overflow-x-auto border border-border rounded-xl">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-muted text-muted-foreground font-bold border-b border-border">
-                  <th className="py-2.5 px-3 w-10 text-center">{$ui("No.")}</th>
-                  <th className="py-2.5 px-3">{$ui("Time In")}</th>
-                  <th className="py-2.5 px-3">{$ui("Time Out")}</th>
-                  <th className="py-2.5 px-3">{$ui("Allow Break Min")}</th>
-                  <th className="py-2.5 px-3">{$ui("Total Work Hours")}</th>
-                  <th className="py-2.5 px-3 w-12 text-center"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {timeTable.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-muted-foreground">{$ui("No records found")}</td>
-                  </tr>
-                ) : (
-                  timeTable.map((row, idx) => (
-                    <tr key={row.id}>
-                      <td className="py-2.5 px-3 text-center font-bold text-muted-foreground">
-                        {idx + 1}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="time"
-                          value={row.time_in}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setTimeTable((prev) =>
-                              prev.map((r) => (r.id === row.id ? { ...r, time_in: val } : r))
-                            );
-                          }}
-                          className="px-2 py-1 bg-muted border border-border rounded-lg text-xs font-semibold"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="time"
-                          value={row.time_out}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setTimeTable((prev) =>
-                              prev.map((r) => (r.id === row.id ? { ...r, time_out: val } : r))
-                            );
-                          }}
-                          className="px-2 py-1 bg-muted border border-border rounded-lg text-xs font-semibold"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          value={row.break_minutes}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setTimeTable((prev) =>
-                              prev.map((r) => (r.id === row.id ? { ...r, break_minutes: val } : r))
-                            );
-                          }}
-                          className="w-20 px-2 py-1 bg-muted border border-border rounded-lg text-xs font-semibold"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          step="0.5"
-                          value={row.total_work_hours}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setTimeTable((prev) =>
-                              prev.map((r) =>
-                                r.id === row.id ? { ...r, total_work_hours: val } : r
-                              )
-                            );
-                          }}
-                          className="w-20 px-2 py-1 bg-muted border border-border rounded-lg text-xs font-bold"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <button
-                          type="button"
-                          onClick={() => onRemove(row.id)}
-                          className="text-muted-foreground hover:text-rose-500 cursor-pointer"
-                        >
-                          <i className="ri-delete-bin-line text-sm" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      {windows.map((row, index) => (
+        <fieldset key={row.id} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_80px_44px]">
+          <legend className="sr-only">{$ui("Shift window {{value0}}", { value0: index + 1 })}</legend>
+          {(["time_in", "time_out"] as const).map((field) => (
+            <div key={field}>
+              <label htmlFor={`${id}-${row.id}-${field}`} className={labelClass}>{$ui(field === "time_in" ? "Time in" : "Time out")}</label>
+              <input
+                id={`${id}-${row.id}-${field}`}
+                type="time"
+                aria-invalid={windowMinutes(row) === 0 || overlapsAnother(row, windows)}
+                aria-describedby={overlap || zeroHours ? `${id}-time-errors` : undefined}
+                value={row[field]}
+                onChange={(e) => update(row.id, { [field]: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+          ))}
+          <div>
+            <span className={labelClass}>{$ui("Work hours")}</span>
+            <output className="flex h-12 items-center text-sm font-bold text-[#111827] dark:text-foreground">{formatDuration(Math.max(0, windowMinutes(row) - breakMinutes(values)))}</output>
           </div>
-        </div>
+          <button
+            type="button"
+            disabled={windows.length === 1}
+            aria-label={$ui("Delete shift window {{value0}}", { value0: index + 1 })}
+            onClick={() => setWindows(windows.filter((other) => other.id !== row.id))}
+            className={`mb-0.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-[12px] border border-[#D9DEE7] text-[#4B5563] hover:text-[#B4182F] disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:text-muted-foreground ${focusRing}`}
+          >
+            <i className="ri-delete-bin-line" aria-hidden="true" />
+          </button>
+        </fieldset>
+      ))}
 
+      {windows.length === 1 ? (
+        <fieldset className="space-y-3">
+          <legend className={labelClass}>{$ui("Break")}</legend>
+          <div className="flex flex-wrap gap-x-6">
+            {([["own", "Set break time"], ["company", "Company break"], ["none", "No break"]] as const).map(([mode, label]) => (
+              <label key={mode} className={checkboxLabelClass}>
+                <input type="radio" name={`${id}-break-mode`} className={checkboxClass} checked={values.breakMode === mode} onChange={() => onChange({ breakMode: mode })} />
+                {$ui(label)}
+              </label>
+            ))}
+          </div>
+          {values.breakMode === "own" && (
+            <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+              {([["breakFrom", "Break from"], ["breakTo", "Break to"]] as const).map(([field, label]) => (
+                <div key={field}>
+                  <label htmlFor={`${id}-${field}`} className={labelClass}>{$ui(label)}</label>
+                  <input
+                    id={`${id}-${field}`}
+                    type="time"
+                    aria-invalid={breakTime}
+                    aria-describedby={breakTime ? `${id}-time-errors` : undefined}
+                    value={values[field]}
+                    onChange={(e) => onChange({ [field]: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      ) : (
+        <p className={`text-sm ${mutedClass}`}>{$ui("The gap between shift windows is the unpaid break.")}</p>
+      )}
+
+      <div id={`${id}-time-errors`} role="alert">
+        {breakTime && <p className={errorClass}>{$ui("The break must be inside the shift hours.")}</p>}
+        {overlap && <p className={errorClass}>{$ui("These shift windows overlap. Change one of the times.")}</p>}
+        {zeroHours && <p className={errorClass}>{$ui("Work hours are zero. Check the times and break.")}</p>}
+      </div>
+    </section>
   );
 }

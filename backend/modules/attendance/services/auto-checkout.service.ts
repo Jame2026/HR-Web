@@ -28,14 +28,16 @@ export class AutoCheckoutService {
         { key: { startsWith: 'bu_auto_checkout_alert_distances_' } }, { key: { startsWith: 'site_auto_checkout_alert_distances_' } }] }, select: { key: true, value: true } }),
       prisma.overtime_records.findMany({ where: { employee_id: employeeId, status: 'approved', deleted_at: null,
         from_date: { lt: new Date(date.getTime() + 86400_000) }, to_date: { gte: date } }, select: { time_out: true } }),
-      prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: date, deleted_at: null } }, select: { shifts: { select: { is_overnight: true, start_time: true, end_time: true } } } }),
+      prisma.shift_assignments.findMany({ where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: date, deleted_at: null } }, select: { shifts: { select: { is_overnight: true, start_time: true, end_time: true, break_start: true, break_end: true, time_table: true, notes: true } } } }),
     ]);
-    const dailyShifts = ctx.override ? [] : assignments.map(({ shifts }) => ({ start: hhmm(shifts.start_time), end: hhmm(shifts.end_time), overnight: shifts.is_overnight }));
+    const dailyShifts = ctx.override ? [] : assignments.map(({ shifts }) => ({ start: hhmm(shifts.start_time), end: hhmm(shifts.end_time), overnight: shifts.is_overnight, break_start: shifts.break_start, break_end: shifts.break_end, time_table: shifts.time_table, notes: shifts.notes }));
     if (dailyShifts.some((shift) => shift.overnight || !shift.start || !shift.end || toMin(shift.end) <= toMin(shift.start))) return empty();
     // Attendance has one record per day: an afternoon assignment must prevent lunchtime checkout.
     const dailyCtx = dailyShifts.length ? { ...ctx, assignedShift: {
       start_time: dailyShifts.map((shift) => shift.start!).sort()[0],
       end_time: dailyShifts.map((shift) => shift.end!).sort().at(-1)!,
+      ...(dailyShifts.length === 1 ? { break_start: dailyShifts[0].break_start, break_end: dailyShifts[0].break_end,
+        time_table: dailyShifts[0].time_table, notes: dailyShifts[0].notes } : {}),
     } } : ctx;
     const times = dayTimes(dailyCtx);
     const shiftEnd = toMin(times.endTime);

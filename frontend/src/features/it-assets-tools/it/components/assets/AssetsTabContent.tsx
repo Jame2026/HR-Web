@@ -7,6 +7,7 @@ import type { AssetSort } from '../../inventoryFilters';
 import type { ITAsset } from '../../types';
 import { AssetCard } from './AssetCard';
 import { AssetsTableView } from './AssetsTableView';
+import { RecordPagination } from '@/shared/components/ui/RecordPagination';
 
 interface AssetsTabContentProps {
     assets: ITAsset[];
@@ -114,52 +115,8 @@ export const AssetsTabContent = memo(function AssetsTabContent({
                 </div>
             )}
             {assets.length > PAGE_SIZES[0] && (
-                <nav
-                    aria-label={$ui('Asset register pagination')}
-                    className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm"
-                >
-                    <p className="text-muted-foreground tabular-nums">
-                        {offset + 1}–{Math.min(offset + pageSize, assets.length)} / {assets.length}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <label htmlFor="asset-register-page-size" className="text-muted-foreground">
-                            {$ui('Rows per page')}
-                        </label>
-                        <select
-                            id="asset-register-page-size"
-                            value={pageSize}
-                            onChange={(event) => setPageSize(Number(event.target.value))}
-                            className="h-9 w-20 rounded-lg border border-input bg-white px-2 text-sm"
-                        >
-                            {PAGE_SIZES.map((size) => (
-                                <option key={size} value={size}>
-                                    {size}
-                                </option>
-                            ))}
-                        </select>
-                        <button
-                            type="button"
-                            aria-label={$ui('Previous')}
-                            disabled={currentPage === 1}
-                            onClick={() => setPage(currentPage - 1)}
-                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
-                        >
-                            <i className="ri-arrow-left-s-line" aria-hidden="true" />
-                        </button>
-                        <span className="tabular-nums">
-                            {currentPage} / {pageCount}
-                        </span>
-                        <button
-                            type="button"
-                            aria-label={$ui('Next')}
-                            disabled={currentPage === pageCount}
-                            onClick={() => setPage(currentPage + 1)}
-                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
-                        >
-                            <i className="ri-arrow-right-s-line" aria-hidden="true" />
-                        </button>
-                    </div>
-                </nav>
+                <RecordPagination total={assets.length} page={currentPage} totalPages={pageCount} pageSize={pageSize}
+                    onPage={setPage} onPageSize={setPageSize} sizes={PAGE_SIZES} />
             )}
         </div>
     );

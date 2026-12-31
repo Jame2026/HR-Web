@@ -11,6 +11,8 @@ const shiftSchema = z.object({
   start_time: clock, end_time: clock, shift_date: z.iso.date(), capacity: z.number().int().min(1).max(10000).nullable().optional(),
   color: z.string().trim().max(32).nullable().optional(), notes: z.string().max(20000).nullable().optional(), required_hours: z.number().min(0).max(24).nullable().optional(),
   late_grace_minutes: z.number().int().min(0).max(1440).nullable().optional(), early_leave_grace_minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  // Omitted keeps the stored break, null uses the site or company break, two equal times mean no break.
+  break_start: clock.nullable().optional(), break_end: clock.nullable().optional(),
 }).strict();
 type ShiftInput = z.infer<typeof shiftSchema>;
 const asTime = (value: string) => {
@@ -19,8 +21,23 @@ const asTime = (value: string) => {
 };
 const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const time = (value: Date | null) => value?.toISOString().slice(11, 19) ?? null;
+const minuteOfDay = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+const minutesAfter = (from: string, to: string) => (minuteOfDay(to) - minuteOfDay(from) + 1440) % 1440;
+
+function breakData({ break_start, break_end, start_time, end_time }: ShiftInput) {
+  if (break_start === undefined && break_end === undefined) return {};
+  if (break_start === undefined || break_end === undefined || (break_start === null) !== (break_end === null)) {
+    throw new ValidationError('A break needs both a start and an end time');
+  }
+  const length = break_start && break_end ? minutesAfter(break_start, break_end) : 0;
+  if (length && minutesAfter(start_time, break_start!) + length > minutesAfter(start_time, end_time)) {
+    throw new ValidationError('The break must be inside the shift hours');
+  }
+  return { break_start: break_start ? asTime(break_start) : null, break_end: break_end ? asTime(break_end) : null };
+}
 function toData(input: ShiftInput) {
   return {
+    ...breakData(input),
     name: input.name, branch_id: input.branch_id ?? null, department: input.department ?? null,
     start_time: asTime(input.start_time), end_time: asTime(input.end_time), shift_date: asDate(input.shift_date),
     capacity: input.capacity ?? 1, color: input.color ?? null, notes: input.notes ?? null,

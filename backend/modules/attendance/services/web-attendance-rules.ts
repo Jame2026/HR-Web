@@ -96,10 +96,28 @@ export interface Resolved {
   breakStart?: string; breakEnd?: string;
   source: ScheduleSource;
 }
+type RawWindow = { time_in?: string; time_out?: string };
+type BreakSource = Pick<ShiftRow, 'break_start' | 'break_end' | 'time_table' | 'notes'>;
+
+function shiftWindows(shift: BreakSource): RawWindow[] | null {
+  const extra = shiftExtra({ id: '', notes: shift.notes });
+  const own = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : null;
+  return (own || (Array.isArray(extra.time_table) && extra.time_table.length ? extra.time_table : null)) as RawWindow[] | null;
+}
+
+/** The shift's saved break, or else the unpaid gap between its first two windows. */
+function shiftBreak(shift: BreakSource) {
+  const windows = shiftWindows(shift);
+  const split = windows && windows.length > 1 ? windows : null;
+  return {
+    breakStart: hhmm(shift.break_start) || (split ? time12To24(formatWindowTime(split[0].time_out)) || undefined : undefined),
+    breakEnd: hhmm(shift.break_end) || (split ? time12To24(formatWindowTime(split[1].time_in)) || undefined : undefined),
+  };
+}
+
 export function scheduleFromShift(shift: ShiftRow, source: ScheduleSource = 'template'): Resolved {
   const extra = shiftExtra(shift);
-  const own = Array.isArray(shift.time_table) && shift.time_table.length ? shift.time_table : null;
-  const rawWindows = (own || (Array.isArray(extra.time_table) && extra.time_table.length ? extra.time_table : null)) as Array<{ time_in?: string; time_out?: string }> | null;
+  const rawWindows = shiftWindows(shift);
   let windows: Array<{ time_in: string; time_out: string }>;
   if (rawWindows?.length) windows = rawWindows.map((w) => ({ time_in: formatWindowTime(w.time_in), time_out: formatWindowTime(w.time_out) }));
   else windows = [{ time_in: hhmm(shift.start_time) || '08:00', time_out: hhmm(shift.end_time) || '17:00' }];
@@ -107,8 +125,7 @@ export function scheduleFromShift(shift: ShiftRow, source: ScheduleSource = 'tem
     startTime: time12To24(windows[0]?.time_in) || '08:00', endTime: time12To24(windows.at(-1)?.time_out) || '17:00', isOff: false,
     lateGraceMinutes: shift.late_grace_minutes ?? extra.late_grace_minutes ?? 15,
     earlyLeaveGraceMinutes: shift.early_leave_grace_minutes ?? extra.early_leave_grace_minutes ?? 0,
-    breakStart: hhmm(shift.break_start) || (rawWindows && rawWindows.length > 1 ? time12To24(rawWindows[0].time_out) || undefined : undefined),
-    breakEnd: hhmm(shift.break_end) || (rawWindows && rawWindows.length > 1 ? time12To24(rawWindows[1].time_in) || undefined : undefined),
+    ...shiftBreak(shift),
     lateCountMode: extra.late_count_mode ?? 'from_start',
     source,
   };
@@ -136,13 +153,17 @@ export function templatesForDate(templates: TemplateRow[], employeeId: string, d
   if (current) return [{ ...current.template, assigned_employee_ids: [employeeId] }];
   return active.filter((template) => template.assigned_employee_ids?.includes(employeeId) && !ownPeriods(template).length);
 }
+export interface AssignedShift {
+  start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null;
+  break_start?: ShiftTimeValue; break_end?: ShiftTimeValue; time_table?: unknown; notes?: unknown;
+}
 const OFF: Resolved = { startTime: '', endTime: '', isOff: true, lateGraceMinutes: 0, earlyLeaveGraceMinutes: 0, source: 'default' };
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export function resolveDailySchedule(input: {
   override?: Resolved;
   employeeId: string; date: string; site: SiteSchedule | null;
-  assignedShift?: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null;
+  assignedShift?: AssignedShift | null;
   shifts: ShiftRow[]; templates: TemplateRow[];
 }): Resolved {
   if (input.override) return input.override;
@@ -166,6 +187,7 @@ function resolveRegularSchedule(input: Parameters<typeof resolveDailySchedule>[0
       startTime: time12To24(assignedShift.start_time) || assignedShift.start_time.slice(0, 5),
       endTime: time12To24(assignedShift.end_time) || assignedShift.end_time.slice(0, 5), isOff: false,
       lateGraceMinutes: assignedShift.late_grace_minutes ?? 15, earlyLeaveGraceMinutes: assignedShift.early_leave_grace_minutes ?? 15,
+      ...shiftBreak(assignedShift),
       source: 'assignment',
     };
   }
@@ -190,7 +212,7 @@ function resolveRegularSchedule(input: Parameters<typeof resolveDailySchedule>[0
 export interface DayContext {
   override?: Resolved;
   employeeId: string; date: string; settings: WorkScheduleSettings; site: SiteSchedule | null;
-  assignedShift: { start_time: string; end_time: string; late_grace_minutes?: number | null; early_leave_grace_minutes?: number | null } | null; shifts: ShiftRow[]; templates: TemplateRow[];
+  assignedShift: AssignedShift | null; shifts: ShiftRow[]; templates: TemplateRow[];
 }
 
 export function dayTimes(ctx: DayContext) {
@@ -203,8 +225,9 @@ export function dayTimes(ctx: DayContext) {
     workingDay: ctx.override ? !ctx.override.isOff : Boolean(daySchedule),
     startTime, endTime,
     scheduleSource: dynamic.source,
-    breakStart: ctx.override?.breakStart || ctx.site?.break_start_time || ctx.settings.breakStartTime,
-    breakEnd: ctx.override?.breakEnd || ctx.site?.break_end_time || ctx.settings.breakEndTime,
+    // The shift's own break wins over the site or company break.
+    breakStart: ctx.override?.breakStart || dynamic.breakStart || ctx.site?.break_start_time || ctx.settings.breakStartTime,
+    breakEnd: ctx.override?.breakEnd || dynamic.breakEnd || ctx.site?.break_end_time || ctx.settings.breakEndTime,
     lateGrace: ctx.override?.lateGraceMinutes ?? ctx.site?.late_grace_minutes ?? ctx.settings.lateGraceMinutes ?? 15,
     earlyGrace: ctx.override?.earlyLeaveGraceMinutes ?? ctx.site?.early_leave_grace_minutes ?? ctx.settings.earlyLeaveGraceMinutes ?? 15,
   };
@@ -235,6 +258,7 @@ export function hoursWorked(clockInSec: number, clockOutSec: number, breakStart:
   if (span <= 0) return 0;
   let bs = toMin(breakStart) * 60;
   let be = toMin(breakEnd) * 60;
+  if (be < bs) be += 86_400; // The break runs past midnight; equal times still mean no break.
   // A night shift passes a check-out beyond 24:00; its after-midnight break falls on the next day too.
   if (clockOutSec > 86_400 && bs < clockInSec) { bs += 86_400; be += 86_400; }
   const brk = be > bs && clockInSec < bs && clockOutSec > be ? be - bs : 0;

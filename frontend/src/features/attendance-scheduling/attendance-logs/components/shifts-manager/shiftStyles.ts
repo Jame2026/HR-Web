@@ -1,0 +1,11 @@
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2952D9]";
+export const cardClass = "rounded-[20px] border border-[#E4E8EF] bg-white p-6 dark:border-border dark:bg-card";
+export const headingClass = "text-base font-bold text-[#111827] dark:text-foreground";
+export const labelClass = "mb-1.5 block text-sm font-semibold text-[#111827] dark:text-foreground";
+export const mutedClass = "text-[#4B5563] dark:text-muted-foreground";
+export const errorClass = "mt-1.5 text-sm font-medium text-[#B4182F] dark:text-rose-400";
+export const inputClass = `h-12 w-full min-w-0 rounded-[12px] border border-[#D9DEE7] bg-[#F4F6F9] px-3.5 text-sm text-[#111827] aria-[invalid=true]:border-[#B4182F] dark:border-border dark:bg-muted dark:text-foreground ${focusRing}`;
+export const checkboxLabelClass = "inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#111827] dark:text-foreground";
+export const checkboxClass = `size-5 cursor-pointer accent-[#2952D9] ${focusRing}`;
+export const outlineButtonClass = `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[12px] border border-[#D9DEE7] bg-white px-4 text-sm font-semibold text-[#111827] hover:bg-[#F4F6F9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground ${focusRing}`;
+export const primaryButtonClass = `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#2952D9] px-5 text-sm font-semibold text-white hover:bg-[#2246BD] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;

@@ -1,11 +1,13 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
-import { uiText as appUiText } from "@/i18n/ui-text";
-import { useId, useState, memo } from "react";
-import type { ManagedShift, ShiftTimeTableRow } from "./types";
+import { confirmAction } from "@/shared/components/ui/confirmation";
+import { memo, useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import type { ManagedShift } from "./types";
 import { ShiftInfoFields } from "./ShiftInfoFields";
 import { ShiftGraceFields } from "./ShiftGraceFields";
 import { ShiftTimeTable } from "./ShiftTimeTable";
-import { toast } from "@/components/Toast";
+import { ShiftPreview } from "./ShiftPreview";
+import { initialShiftValues, toManagedShift, validateShift, type ShiftFormValues } from "./shiftRules";
+import { cardClass, errorClass, focusRing, headingClass, inputClass, mutedClass, outlineButtonClass, primaryButtonClass } from "./shiftStyles";
 
 interface CreateShiftManagerFormProps {
   initialData?: ManagedShift | null;
@@ -17,160 +19,117 @@ export const CreateShiftManagerForm = memo(function CreateShiftManagerForm({
   initialData,
   onBack,
   onSave,
-}: CreateShiftManagerFormProps) {
+}: Readonly<CreateShiftManagerFormProps>) {
   const $ui = useAppUiText();
-  const isEditing = Boolean(initialData);
   const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const savingRef = useRef(false);
 
-  const [code, setCode] = useState(initialData?.code || "");
-  const [color, setColor] = useState(initialData?.color || "#2563EB");
-  const [name, setName] = useState(initialData?.name || "");
-  const [mustCheckIn, setMustCheckIn] = useState(initialData?.must_mark_check_in ?? true);
-  const [mustCheckOut, setMustCheckOut] = useState(initialData?.must_mark_check_out ?? true);
-  const [lateGrace, setLateGrace] = useState<number>(initialData?.late_grace_minutes ?? 15);
-  const [earlyGrace, setEarlyGrace] = useState<number>(initialData?.early_leave_grace_minutes ?? 0);
-  const [lateCountMode, setLateCountMode] = useState<"from_start" | "after_grace">(
-    initialData?.late_count_mode || "from_start"
-  );
-  const [deductLate, setDeductLate] = useState<boolean>(
-    initialData?.deduct_late_from_hours ?? false
-  );
-  const [deductEarly, setDeductEarly] = useState<boolean>(
-    initialData?.deduct_early_from_hours ?? false
-  );
+  const [initialValues] = useState(() => initialShiftValues(initialData));
+  const [values, setValues] = useState(initialValues);
+  const [submitted, setSubmitted] = useState(false);
+  const [rejectedAttempts, setRejectedAttempts] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
-  // Time table rows
-  const [timeTable, setTimeTable] = useState<ShiftTimeTableRow[]>(
-    initialData?.time_table || [
-      { id: "1", time_in: "09:00", time_out: "18:00", break_minutes: 60, total_work_hours: 8 },
-    ]
-  );
+  const errors = validateShift(values);
+  const dirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+  const update = (patch: Partial<ShiftFormValues>) => setValues((current) => ({ ...current, ...patch }));
+  const confirmLoss = async () => !dirty || confirmAction($ui("Discard unsaved changes?"));
 
-  const [remark, setRemark] = useState(initialData?.remark || "");
+  useEffect(() => {
+    if (rejectedAttempts) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [rejectedAttempts]);
 
-  // Helpers to add rows
-  const handleAddTimeTableRow = () => {
-    setTimeTable((prev) => [
-      ...prev,
-      {
-        id: String(Date.now()),
-        time_in: "09:00",
-        time_out: "18:00",
-        break_minutes: 0,
-        total_work_hours: 8,
-      },
-    ]);
-  };
-
-  const handleRemoveTimeTableRow = (id: string) => {
-    setTimeTable((prev) => prev.filter((r) => r.id !== id));
-  };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!code.trim() || !name.trim()) {
-      toast.warning(appUiText("Please provide both Shift Code and Shift Name."));
+  // With nothing to reset, Discard leaves the page so the click always has a visible result.
+  const handleDiscard = async () => {
+    if (!dirty) {
+      onBack();
       return;
     }
+    if (!await confirmLoss()) return;
+    setValues(initialValues);
+    setSubmitted(false);
+    setSaveError("");
+  };
 
-    const calculatedTotalHours = timeTable.reduce((acc, row) => acc + (row.total_work_hours || 0), 0);
+  const handleBack = async () => {
+    if (await confirmLoss()) onBack();
+  };
 
-    const shiftData: ManagedShift = {
-      id: initialData?.id || `shift-${Date.now()}`,
-      code: code.trim().toUpperCase(),
-      name: name.trim(),
-      color,
-      time_display: timeTable.map((t) => `${t.time_in} - ${t.time_out}`).join(" / ") || "Flexible",
-      total_work_hours: calculatedTotalHours || 8,
-      must_mark_check_in: mustCheckIn,
-      must_mark_check_out: mustCheckOut,
-      late_grace_minutes: Number(lateGrace) || 0,
-      early_leave_grace_minutes: Number(earlyGrace) || 0,
-      late_count_mode: lateCountMode,
-      deduct_late_from_hours: deductLate,
-      deduct_early_from_hours: deductEarly,
-      time_table: timeTable,
-      remark: remark.trim(),
-    };
-
-    setIsSubmitting(true);
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (savingRef.current) return;
+    setSubmitted(true);
+    setSaveError("");
+    if (Object.values(errors).some(Boolean)) {
+      setRejectedAttempts((count) => count + 1);
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
     try {
-      await onSave(shiftData);
+      await onSave(toManagedShift(values, initialData?.id || `shift-${Date.now()}`));
+    } catch (error) {
+      setSaveError(error instanceof Error && error.message ? error.message : $ui("Could not save the shift."));
     } finally {
-      setIsSubmitting(false);
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
   return (
-    <div className="attendance-hub min-h-screen bg-[#F8F9FB] dark:bg-slate-950 p-3 sm:p-4 lg:p-5 font-sans space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="attendance-hub min-h-screen space-y-6 bg-[#F7F9FC] p-3 font-sans sm:p-4 lg:p-5">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-            <span>{$ui("Workforce Operations")}</span>
-            <i className="ri-arrow-right-s-line text-xs" />
+          <nav className={`flex items-center gap-1.5 text-sm ${mutedClass}`}>
             <span>{$ui("Time & Attendance")}</span>
-            <i className="ri-arrow-right-s-line text-xs" />
-            <span className="text-primary dark:text-sky-400 font-bold">{$ui("Shifts")}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-            {isEditing ? $ui("Edit Shift") : $ui("Create Shift")}
+            <span aria-hidden="true">/</span>
+            <button type="button" disabled={saving} onClick={handleBack} className={`min-h-[44px] cursor-pointer hover:underline ${focusRing}`}>
+              {$ui("Shifts")}
+            </button>
+          </nav>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#111827] sm:text-3xl dark:text-foreground">
+            {initialData ? $ui("Edit Shift") : $ui("Create shift")}
           </h1>
         </div>
+        <div className="flex items-center gap-3">
+          <button type="button" disabled={saving} onClick={handleDiscard} className={outlineButtonClass}>{$ui("Discard")}</button>
+          <button type="submit" form={`${id}-form`} disabled={saving} className={primaryButtonClass}>
+            {saving && <i className="ri-loader-4-line animate-spin" aria-hidden="true" />}
+            {saving ? $ui("Saving...") : $ui("Save shift")}
+          </button>
+        </div>
+      </header>
 
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-accent border border-border text-foreground text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <i className="ri-arrow-left-line text-sm text-primary dark:text-sky-400" />
-          <span>{$ui("Back")}</span>
-        </button>
-      </div>
+      {saveError && <p role="alert" className={errorClass}>{saveError}</p>}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <ShiftInfoFields id={id} code={code} setCode={setCode} color={color} setColor={setColor} name={name} setName={setName} mustCheckIn={mustCheckIn} setMustCheckIn={setMustCheckIn} mustCheckOut={mustCheckOut} setMustCheckOut={setMustCheckOut} />
-
-        <ShiftGraceFields id={id} lateGrace={lateGrace} setLateGrace={setLateGrace} earlyGrace={earlyGrace} setEarlyGrace={setEarlyGrace} lateCountMode={lateCountMode} setLateCountMode={setLateCountMode} deductLate={deductLate} setDeductLate={setDeductLate} deductEarly={deductEarly} setDeductEarly={setDeductEarly} />
-
-        <ShiftTimeTable timeTable={timeTable} setTimeTable={setTimeTable} onAdd={handleAddTimeTableRow} onRemove={handleRemoveTimeTableRow} />
-
-        {/* Remark */}
-        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-border shadow-2xs space-y-2">
-          <label htmlFor={`${id}-remark`} className="block text-xs font-bold text-foreground">{$ui("Remark")}</label>
-          <textarea
-            id={`${id}-remark`}
-            rows={3}
-            value={remark}
-            onChange={(e) => setRemark(e.target.value)}
-            placeholder={$ui("Remark")}
-            className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-medium text-foreground focus:bg-white focus:outline-none focus:border-primary transition-all resize-y shadow-2xs"
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)]">
+        <form ref={formRef} id={`${id}-form`} noValidate onSubmit={handleSubmit} className="min-w-0">
+          <fieldset disabled={saving} className="min-w-0 space-y-6">
+          <ShiftInfoFields
+            id={id}
+            values={values}
+            invalid={{ code: submitted && errors.code, name: submitted && errors.name, color: submitted && errors.color }}
+            onChange={update}
           />
-        </div>
-
-        {/* Bottom Actions */}
-        <div className="pt-2 flex items-center gap-3 border-t border-border">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-4 py-2.5 bg-primary hover:bg-primary disabled:opacity-50 text-primary-foreground text-xs font-bold rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all"
-          >
-            <i className={isSubmitting ? "ri-loader-4-line animate-spin text-sm" : "ri-save-3-line text-sm"} />
-            <span>{isSubmitting ? $ui("Saving...") : $ui("Save Shift")}</span>
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onBack}
-            className="px-4 py-2.5 bg-muted hover:bg-accent disabled:opacity-50 text-foreground text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-          >
-            <i className="ri-close-line text-sm text-muted-foreground" />
-            <span>{$ui("Discard")}</span>
-          </button>
-        </div>
-      </form>
+          <ShiftTimeTable id={id} values={values} overlap={errors.overlap} zeroHours={errors.zeroHours} breakTime={errors.breakTime} onChange={update} />
+          <ShiftGraceFields id={id} values={values} onChange={update} />
+          <section className={`${cardClass} space-y-3`}>
+            <h2 className={headingClass}><label htmlFor={`${id}-remark`}>{$ui("Remark")}</label></h2>
+            <textarea
+              id={`${id}-remark`}
+              rows={3}
+              value={values.remark}
+              onChange={(e) => update({ remark: e.target.value })}
+              placeholder={$ui("Optional note for other admins")}
+              className={`${inputClass} !h-auto resize-y py-3`}
+            />
+          </section>
+          </fieldset>
+        </form>
+        <ShiftPreview values={values} />
+      </div>
     </div>
   );
 });

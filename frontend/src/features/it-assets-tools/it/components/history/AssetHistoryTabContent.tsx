@@ -1,5 +1,6 @@
 import { formatAssetDateTime, formatExportDate } from "../../assetDates";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { RecordPagination } from "@/shared/components/ui/RecordPagination";
 import { useAssetRowSelection } from "../../hooks/useAssetRowSelection";
 import { useAssetDetail } from "../../hooks/useAssetDetail";
 import { useUiText } from "@/hooks/useUiText";
@@ -235,50 +236,8 @@ export function AssetHistoryTabContent({ history, assets, categories, employees 
                         </tbody>
                     </table>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-                    <p className="text-muted-foreground">
-                        {filtered.length ? offset + 1 : 0}–{Math.min(offset + pageSize, filtered.length)} /{" "}
-                        {filtered.length}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <label htmlFor="asset-history-page-size" className="text-muted-foreground">
-                            {$ui("Rows per page")}
-                        </label>
-                        <select
-                            id="asset-history-page-size"
-                            value={pageSize}
-                            onChange={(event) => setPageSize(Number(event.target.value))}
-                            className="h-9 w-20 rounded-lg border border-input bg-white px-2 text-sm"
-                        >
-                            {[10, 25, 50, 100].map((size) => (
-                                <option key={size} value={size}>
-                                    {size}
-                                </option>
-                            ))}
-                        </select>
-                        <button
-                            type="button"
-                            aria-label={$ui("Previous")}
-                            disabled={currentPage === 1}
-                            onClick={() => setPage(currentPage - 1)}
-                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
-                        >
-                            <i className="ri-arrow-left-s-line" aria-hidden="true" />
-                        </button>
-                        <span className="tabular-nums">
-                            {currentPage} / {pageCount}
-                        </span>
-                        <button
-                            type="button"
-                            aria-label={$ui("Next")}
-                            disabled={currentPage === pageCount}
-                            onClick={() => setPage(currentPage + 1)}
-                            className="h-9 w-9 rounded-lg border border-input disabled:opacity-40"
-                        >
-                            <i className="ri-arrow-right-s-line" aria-hidden="true" />
-                        </button>
-                    </div>
-                </div>
+                <RecordPagination total={filtered.length} page={currentPage} totalPages={pageCount} pageSize={pageSize}
+                    onPage={setPage} onPageSize={setPageSize} sizes={[10, 25, 50, 100]} />
             </div>
         </div>
     );

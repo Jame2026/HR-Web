@@ -44,6 +44,10 @@ export function useShiftsManager(enabled: boolean = true) {
           code,
           name: row.name,
           time_display: timeDisplay,
+          start_time: row.start_time,
+          end_time: row.end_time,
+          break_start: row.break_start,
+          break_end: row.break_end,
           color: row.color || extra.color || "#2563EB",
           total_work_hours: extra.total_work_hours || row.required_hours || 8,
           is_overnight: extra.is_overnight ?? (row.start_time > row.end_time),
@@ -98,8 +102,8 @@ export function useShiftsManager(enabled: boolean = true) {
   }, [enabled, fetchShifts]);
 
   const handleSaveShift = useCallback(
+    // Errors propagate so the form stays open with its values and shows the message.
     async (shift: ManagedShift) => {
-      try {
         const isNew = !shift.id || shift.id.startsWith("shift-");
 
         const normalizeTime = (t?: string | null, fallback = "08:00:00") => {
@@ -136,6 +140,8 @@ export function useShiftsManager(enabled: boolean = true) {
           name: shift.name,
           start_time: startTime,
           end_time: endTime,
+          break_start: shift.break_start ?? null,
+          break_end: shift.break_end ?? null,
           color: shift.color || "#2563EB",
           required_hours: shift.total_work_hours || 8,
           late_grace_minutes: shift.late_grace_minutes ?? 15,
@@ -154,21 +160,6 @@ export function useShiftsManager(enabled: boolean = true) {
 
         await fetchShifts();
         setActiveFormShift(null);
-      } catch (err: any) {
-        console.error("Failed to save shift to database:", err);
-        toast.error("Saved locally. Notice: " + (err.message || "Failed to persist to database"));
-        // Optimistic local update as fallback
-        setShifts((prev) => {
-          const idx = prev.findIndex((s) => s.id === shift.id);
-          if (idx >= 0) {
-            const copy = [...prev];
-            copy[idx] = shift;
-            return copy;
-          }
-          return [shift, ...prev];
-        });
-        setActiveFormShift(null);
-      }
     },
     [fetchShifts]
   );
@@ -226,6 +217,8 @@ export function useShiftsManager(enabled: boolean = true) {
           name: dupName,
           start_time: startTime,
           end_time: endTime,
+          break_start: shift.break_start ?? null,
+          break_end: shift.break_end ?? null,
           color: shift.color || "#2563EB",
           required_hours: shift.total_work_hours || 8,
           notes: notesPayload,

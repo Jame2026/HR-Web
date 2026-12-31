@@ -13,7 +13,8 @@ export function AttendanceTableHeader({
   onSort,
 }: Readonly<AttendanceTableHeaderProps>) {
   const $ui = useAppUiText();
-  const { columns } = useStatusPreferences();
+  const { columns, hiddenColumns } = useStatusPreferences();
+  const show = (name: ColumnName) => !hiddenColumns?.includes(name);
   function heading(name: ColumnName) {
     const value = columns?.[name];
     return (
@@ -30,8 +31,8 @@ export function AttendanceTableHeader({
   return (
     <thead className="[&_th]:bg-muted">
       <tr className="border-b border-border bg-muted text-xs font-bold text-muted-foreground">
-        <th className="w-12 py-3 px-3 text-center font-bold text-foreground sm:w-[4.5%] sm:py-2.5 sm:px-3">{heading("No.")}</th>
-        <th
+        {show("No.") && <th className="w-12 py-3 px-3 text-center font-bold text-foreground sm:w-[4.5%] sm:py-2.5 sm:px-3">{heading("No.")}</th>}
+        {show("Date") && <th
           onClick={() => onSort?.("date")}
           className="w-[104px] py-3 px-2 text-left font-bold text-foreground whitespace-nowrap cursor-pointer select-none hover:text-primary dark:hover:text-sky-400 sm:w-[8.5%] sm:py-2.5 sm:px-2"
           title={$ui("Click to sort by date")}
@@ -42,7 +43,7 @@ export function AttendanceTableHeader({
               <i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
             )}
           </span>
-        </th>
+        </th>}
         <th
           onClick={() => onSort?.("employee")}
           className="min-w-0 py-3 px-2 text-left font-bold text-foreground whitespace-nowrap cursor-pointer select-none hover:text-primary dark:hover:text-sky-400 sm:w-[16%] sm:py-2.5 sm:px-2"
@@ -55,27 +56,27 @@ export function AttendanceTableHeader({
             )}
           </span>
         </th>
-        <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[10.5%]">
+        {show("Position") && <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[10.5%]">
           <span className="inline-flex max-w-full items-center gap-1">{heading("Position")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
           </span>
-        </th>
-        <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[8.5%]">
+        </th>}
+        {show("Division") && <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[8.5%]">
           <span className="inline-flex max-w-full items-center gap-1">{heading("Division")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
           </span>
-        </th>
-        <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[12.5%]">
+        </th>}
+        {show("Department") && <th className="hidden py-2.5 px-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[12.5%]">
           <span className="inline-flex max-w-full items-center gap-1">{heading("Department")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
           </span>
-        </th>
-        <th className="hidden py-2.5 pl-2 pr-0.5 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[13.5%]">
+        </th>}
+        {show("Schedules") && <th className="hidden py-2.5 pl-2 pr-0.5 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[13.5%]">
           <span className="inline-flex max-w-full items-center gap-1">{heading("Schedules")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
           </span>
-        </th>
-        <th className="hidden py-2.5 px-0.5 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[9%]">
+        </th>}
+        {show("Clock In-Out") && <th className="hidden py-2.5 px-0.5 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[9%]">
           <span className="inline-flex max-w-full items-center gap-1">{heading("Clock In-Out")}<i className="ri-arrow-up-down-line text-[10px] text-muted-foreground shrink-0" />
           </span>
-        </th>
-        <th className="hidden py-2.5 pl-0.5 pr-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[13.5%]">{heading("Status")}</th>
+        </th>}
+        {show("Status") && <th className="hidden py-2.5 pl-0.5 pr-2 text-left font-bold text-foreground whitespace-nowrap sm:table-cell sm:w-[13.5%]">{heading("Status")}</th>}
         <th className="w-[84px] py-3 px-1.5 text-center font-bold text-foreground sm:w-[4%] sm:py-2.5 sm:px-1">
           <span className="sr-only">{$ui("Check In")} / {$ui("Check Out")}</span>
         </th>

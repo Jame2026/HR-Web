@@ -9,6 +9,8 @@ interface PageHeaderProps {
   actionsClassName?: string;
   mobileActionsLabel?: string;
   breadcrumbs?: Array<{ label: string; href?: string }>;
+  /** The line under the header. */
+  divider?: boolean;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
@@ -18,10 +20,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   actionsClassName,
   mobileActionsLabel,
   breadcrumbs,
+  divider = true,
 }) => {
   const $ui = useAppUiText();
   return (
-    <div data-motion="panel" className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div data-motion="panel" className={`mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${divider ? "border-b border-border/70 pb-5" : ""}`}>
       <div>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav aria-label={$ui("Breadcrumb")} className="mb-1.5 flex items-center gap-1.5 text-nav-breadcrumb text-muted-foreground">

@@ -1,4 +1,4 @@
-import { filterFields, requestColumns, type RequestModule, type ControlName } from "./recordAppearance";
+import { columnNames, filterFields, requestColumns, type RequestModule, type ControlName } from "./recordAppearance";
 import { useUiText } from "@/hooks/useUiText";
 import type { Preferences } from "./attendanceStatusPreferences";
 import { filterCategories, scheduleActions } from "./recordVisibility";
@@ -67,6 +67,9 @@ export function RecordVisibilityFields({ draft, change, module }: Readonly<{
   }
   return (
     <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
+      {/* Employee stays visible: a row without a name cannot be read. */}
+      <VisibilityGroup title="Columns" items={items(columnNames.filter(name => name !== "Employee"))}
+        hidden={draft.hiddenColumns} change={hiddenColumns => change({ ...draft, hiddenColumns })} />
       <VisibilityGroup title="Filters" items={items(controls)} hidden={draft.hiddenControls}
         change={hiddenControls => change({ ...draft, hiddenControls })} />
       <VisibilityGroup title="Employee Filters" items={filterCategories} hidden={draft.hiddenFilters}

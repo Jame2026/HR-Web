@@ -39,6 +39,8 @@ export function useShiftScheduleActions({
           department: sh.department || null,
           start_time: sh.start_time,
           end_time: sh.end_time,
+          break_start: sh.break_start,
+          break_end: sh.break_end,
           shift_date: sh.shift_date,
           capacity: sh.capacity,
           color: sh.color,

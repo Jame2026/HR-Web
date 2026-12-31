@@ -124,7 +124,7 @@ async function loadScheduleData(employeeIds: string[], from: string, to: string)
     loadTemplates(prisma),
     prisma.shift_assignments.findMany({
       where: { employee_id: { in: employeeIds }, deleted_at: null, shifts: { shift_date: range, deleted_at: null } },
-      select: { employee_id: true, shifts: { select: { shift_date: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } } },
+      select: { employee_id: true, shifts: { select: { shift_date: true, start_time: true, end_time: true, break_start: true, break_end: true, time_table: true, notes: true, late_grace_minutes: true, early_leave_grace_minutes: true } } },
     }),
     prisma.attendance_schedule_overrides.findMany({ where: { employee_id: { in: employeeIds }, date: range }, select: { ...overrideSelect, employee_id: true } }),
     prisma.holidays.findMany({ where: { deleted_at: null, date: range }, select: { date: true, branch_id: true } }),
@@ -169,17 +169,13 @@ function scheduledDay(employee: Staff, date: string, data: ScheduleData) {
     employeeId: employee.id, date, settings: data.settings, override, shifts: data.shifts,
     site: siteSchedule(employee.branches, employee.default_work_location_id ? employee.work_locations : null),
     assignedShift: assigned
-      ? { start_time: hhmm(assigned.start_time)!, end_time: hhmm(assigned.end_time)!, late_grace_minutes: assigned.late_grace_minutes, early_leave_grace_minutes: assigned.early_leave_grace_minutes }
+      ? { start_time: hhmm(assigned.start_time)!, end_time: hhmm(assigned.end_time)!, late_grace_minutes: assigned.late_grace_minutes, early_leave_grace_minutes: assigned.early_leave_grace_minutes,
+        break_start: assigned.break_start, break_end: assigned.break_end, time_table: assigned.time_table, notes: assigned.notes }
       : null,
     templates: templatesForDate(data.templates, employee.id, date),
   };
   const times = dayTimes(ctx);
-  const resolved = resolveDailySchedule(ctx);
-  return {
-    window: shiftWindowFor(ctx),
-    breakStart: hhmm(assigned?.break_start ?? null) || resolved.breakStart || times.breakStart,
-    breakEnd: hhmm(assigned?.break_end ?? null) || resolved.breakEnd || times.breakEnd,
-  };
+  return { window: shiftWindowFor(ctx), breakStart: times.breakStart, breakEnd: times.breakEnd };
 }
 
 /** A night shift's check-out may have been saved on the next day as a record with no check-in. */

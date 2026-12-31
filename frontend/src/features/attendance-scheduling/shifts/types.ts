@@ -5,6 +5,8 @@ export interface Shift {
   department: string;
   start_time: string;
   end_time: string;
+  break_start?: string | null;
+  break_end?: string | null;
   shift_date: string;
   capacity: number;
   color: string;

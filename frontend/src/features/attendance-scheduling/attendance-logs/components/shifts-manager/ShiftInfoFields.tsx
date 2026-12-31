@@ -1,99 +1,93 @@
 import { useUiText as useAppUiText } from "@/hooks/useUiText";
+import { SHIFT_COLORS, type ShiftFormValues } from "./shiftRules";
+import { cardClass, checkboxClass, checkboxLabelClass, errorClass, focusRing, headingClass, inputClass, labelClass } from "./shiftStyles";
+
 interface Props {
-  id: string; code: string; setCode: (value: string) => void;
-  color: string; setColor: (value: string) => void; name: string; setName: (value: string) => void;
-  mustCheckIn: boolean; setMustCheckIn: (value: boolean) => void;
-  mustCheckOut: boolean; setMustCheckOut: (value: boolean) => void;
+  id: string;
+  values: ShiftFormValues;
+  invalid: { code: boolean; name: boolean; color: boolean };
+  onChange: (patch: Partial<ShiftFormValues>) => void;
 }
 
-export function ShiftInfoFields({ id, code, setCode, color, setColor, name, setName, mustCheckIn, setMustCheckIn, mustCheckOut, setMustCheckOut }: Readonly<Props>) {
+export function ShiftInfoFields({ id, values, invalid, onChange }: Readonly<Props>) {
   const $ui = useAppUiText();
+  const textFields = [
+    { key: "code", label: "Shift code", placeholder: "e.g. FAI1", error: "Enter a shift code." },
+    { key: "name", label: "Shift name", placeholder: "e.g. Office day shift", error: "Enter a shift name." },
+  ] as const;
+
   return (
-        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-border shadow-2xs space-y-4">
-          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider pb-3 border-b border-border flex items-center gap-2">
-            <i className="ri-information-line text-base text-primary dark:text-sky-400" />
-            <span>{$ui("Shift Info")}</span>
-          </h3>
+    <section className={`${cardClass} space-y-4`} aria-labelledby={`${id}-info`}>
+      <h2 id={`${id}-info`} className={headingClass}>{$ui("Shift info")}</h2>
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Shift Code */}
-              <div>
-                <label htmlFor={`${id}-code`} className="block text-xs font-bold text-foreground mb-1.5">{$ui("Shift Code")}<span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id={`${id}-code`}
-                  type="text"
-                  required
-                  placeholder={$ui("e.g. FAI1, 1704, 2005")}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
-                />
-              </div>
-
-              {/* Shift Color */}
-              <div>
-                <label htmlFor={`${id}-color`} className="block text-xs font-bold text-foreground mb-1.5">{$ui("Shift Color")}<span className="text-rose-500">*</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id={`${id}-color`}
-                    type="color"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="w-12 h-9 p-0.5 rounded-xl border border-border cursor-pointer bg-white"
-                  />
-                  <input
-                    aria-label={$ui("Shift color hex value")}
-                    type="text"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="flex-1 px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-mono font-bold text-foreground focus:bg-white focus:outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Shift Name */}
-            <div>
-              <label htmlFor={`${id}-name`} className="block text-xs font-bold text-foreground mb-1.5">{$ui("Shift Name")}<span className="text-rose-500">*</span>
-              </label>
-              <input
-                id={`${id}-name`}
-                type="text"
-                required
-                placeholder={$ui("e.g. 07:00AM - 11:00PM & 06:30PM - 10:30PM")}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-muted border border-border rounded-xl text-xs font-semibold text-foreground focus:bg-white focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            {/* Checkboxes: Must Mark Check In & Out */}
-            <div className="flex items-center gap-6 pt-1">
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={mustCheckIn}
-                  onChange={(e) => setMustCheckIn(e.target.checked)}
-                  className="rounded border-input text-primary focus:ring-primary cursor-pointer"
-                />
-                <span>{$ui("Must Mark Check In")}</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={mustCheckOut}
-                  onChange={(e) => setMustCheckOut(e.target.checked)}
-                  className="rounded border-input text-primary focus:ring-primary cursor-pointer"
-                />
-                <span>{$ui("Must Mark Check Out")}</span>
-              </label>
-            </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_3fr]">
+        {textFields.map(({ key, label, placeholder, error }) => (
+          <div key={key}>
+            <label htmlFor={`${id}-${key}`} className={labelClass}>
+              {$ui(label)} <span aria-hidden="true" className="text-[#B4182F]">*</span>
+            </label>
+            <input
+              id={`${id}-${key}`}
+              type="text"
+              required
+              aria-invalid={invalid[key]}
+              aria-describedby={invalid[key] ? `${id}-${key}-error` : undefined}
+              placeholder={$ui(placeholder)}
+              value={values[key]}
+              onChange={(e) => onChange({ [key]: e.target.value })}
+              className={inputClass}
+            />
+            {invalid[key] && <p id={`${id}-${key}-error`} className={errorClass}>{$ui(error)}</p>}
           </div>
-        </div>
+        ))}
+      </div>
 
+      <div>
+        <label htmlFor={`${id}-color`} className={labelClass}>
+          {$ui("Color")} <span aria-hidden="true" className="text-[#B4182F]">*</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {SHIFT_COLORS.map((swatch) => {
+            const selected = values.color.toUpperCase() === swatch;
+            return (
+              <button
+                key={swatch}
+                type="button"
+                aria-label={$ui("Use color {{value0}}", { value0: swatch })}
+                aria-pressed={selected}
+                onClick={() => onChange({ color: swatch })}
+                className={`size-11 cursor-pointer rounded-[12px] border-2 p-1 ${selected ? "border-[#111827] dark:border-white" : "border-transparent"} ${focusRing}`}
+              >
+                <span className="block size-full rounded-[7px]" style={{ backgroundColor: swatch }} />
+              </button>
+            );
+          })}
+          <input
+            id={`${id}-color`}
+            type="text"
+            maxLength={7}
+            spellCheck={false}
+            aria-label={$ui("Shift color hex value")}
+            aria-invalid={invalid.color}
+            aria-describedby={invalid.color ? `${id}-color-error` : undefined}
+            value={values.color}
+            onChange={(e) => onChange({ color: e.target.value.trim() })}
+            className={`${inputClass} !w-32 font-mono uppercase`}
+          />
+        </div>
+        {invalid.color && <p id={`${id}-color-error`} className={errorClass}>{$ui("Enter a 6-digit hex color, such as #2563EB.")}</p>}
+      </div>
+
+      <div className="flex flex-wrap gap-x-6">
+        <label className={checkboxLabelClass}>
+          <input type="checkbox" className={checkboxClass} checked={values.mustCheckIn} onChange={(e) => onChange({ mustCheckIn: e.target.checked })} />
+          {$ui("Must mark check in")}
+        </label>
+        <label className={checkboxLabelClass}>
+          <input type="checkbox" className={checkboxClass} checked={values.mustCheckOut} onChange={(e) => onChange({ mustCheckOut: e.target.checked })} />
+          {$ui("Must mark check out")}
+        </label>
+      </div>
+    </section>
   );
 }

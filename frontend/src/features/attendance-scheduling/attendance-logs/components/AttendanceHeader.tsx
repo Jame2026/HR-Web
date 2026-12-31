@@ -64,6 +64,7 @@ export const AttendanceHeader = memo(function AttendanceHeader({
 
   return (
     <PageHeader
+      divider={false}
       title={activeSubView === "time-requests" ? $ui("Time Request") : $ui("Time & Attendance Hub")}
       subtitle={activeSubView === "time-requests" ? $ui("Adjustment Requests") : undefined}
       actionsClassName="max-sm:flex-nowrap"

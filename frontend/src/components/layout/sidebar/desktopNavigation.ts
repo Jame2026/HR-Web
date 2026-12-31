@@ -104,7 +104,8 @@ function remainingSections({ can, employee, manageAssets }: Access): MenuSection
     items: group.items.flatMap<MenuItem>(item => {
       if (!item.children) return !moved.has(item.path) && can(item.module) ? [item] : [];
       const children = item.children.filter(child => !moved.has(child.path) && can(child.module ?? item.module));
-      if (children.length < 2) return children;
+      // Desktop has its own Attendance section, so what is left of that group is listed directly.
+      if (children.length < 2 || item.path === "/attendance") return children;
       return [{ label: item.label, children }];
     }),
   }));

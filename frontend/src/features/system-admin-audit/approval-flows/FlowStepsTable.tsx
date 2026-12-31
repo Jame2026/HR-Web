@@ -13,7 +13,7 @@ type Props = {
   onDeleteReviewer: (step: NumberedApprovalStep, reviewerIndex: number) => void;
 };
 
-export function FlowExplanation({ steps }: { steps: ApprovalFlow["steps"] }) {
+export function FlowExplanation({ steps }: Readonly<{ steps: ApprovalFlow["steps"] }>) {
   const $ui = useUiText();
   const approvers = flowDisplayRows(steps).filter(row => row.rule !== "CC");
   if (!approvers.length) return $ui("No approvers yet.");
@@ -40,7 +40,7 @@ const ruleColors = {
 };
 const actionClass = "size-[44px] rounded-[10px] text-lg hover:bg-[#eceef3] disabled:opacity-50";
 
-export function FlowStepsTable({ flow, settings, busy, onAddStep, onEditReviewer, onDeleteReviewer }: Props) {
+export function FlowStepsTable({ flow, settings, busy, onAddStep, onEditReviewer, onDeleteReviewer }: Readonly<Props>) {
   const $ui = useUiText();
   const addStepId = `add-flow-step-${flow.id}`;
   const rows = flowDisplayRows(flow.steps);

@@ -63,7 +63,7 @@ export async function loadAttendanceDay(employeeId: string, date: string, db: Pr
     where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: day0(date), deleted_at: null } },
     select: { shifts: { select: { start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true, time_table: true, notes: true } } },
   });
-  const assignedShift = assignment?.shifts ? { start_time: hhmm(assignment.shifts.start_time)!, end_time: hhmm(assignment.shifts.end_time)!, late_grace_minutes: assignment.shifts.late_grace_minutes, early_leave_grace_minutes: assignment.shifts.early_leave_grace_minutes } : null;
+  const assignedShift = assignment?.shifts ? { start_time: hhmm(assignment.shifts.start_time)!, end_time: hhmm(assignment.shifts.end_time)!, late_grace_minutes: assignment.shifts.late_grace_minutes, early_leave_grace_minutes: assignment.shifts.early_leave_grace_minutes, break_start: assignment.shifts.break_start, break_end: assignment.shifts.break_end, time_table: assignment.shifts.time_table, notes: assignment.shifts.notes } : null;
   // Same list as /reference/shifts, which the browser matched template codes against.
   const shifts = await db.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } });
   const ctx: DayContext = { employeeId, date, settings, site, override, assignedShift, shifts: shifts as ShiftRow[], templates: await loadTemplates(db) };
@@ -86,7 +86,7 @@ export async function loadAttendanceRange(employeeId: string, dates: string[]) {
     Promise.all(overrideChunks.map((chunk) => loadScheduleOverrides(prisma, employeeId, chunk[0], chunk[chunk.length - 1]))).then((chunks) => chunks.flat()),
     prisma.shift_assignments.findMany({
       where: { employee_id: employeeId, deleted_at: null, shifts: { shift_date: { gte: day0(first), lte: day0(last) }, deleted_at: null } },
-      select: { shifts: { select: { shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true } } },
+      select: { shifts: { select: { shift_date: true, start_time: true, end_time: true, late_grace_minutes: true, early_leave_grace_minutes: true, break_start: true, break_end: true, time_table: true, notes: true } } },
     }),
     prisma.shifts.findMany({ select: { id: true, name: true, code: true, notes: true, time_table: true, start_time: true, end_time: true, break_start: true, break_end: true, late_grace_minutes: true, early_leave_grace_minutes: true } }),
     loadTemplates(prisma),
@@ -98,7 +98,7 @@ export async function loadAttendanceRange(employeeId: string, dates: string[]) {
     const override = overrides.find((row) => row.date === date);
     const assigned = assignments.find((row) => row.shifts?.shift_date?.toISOString().slice(0, 10) === date)?.shifts ?? null;
     const assignedShift = assigned && !override
-      ? { start_time: hhmm(assigned.start_time)!, end_time: hhmm(assigned.end_time)!, late_grace_minutes: assigned.late_grace_minutes, early_leave_grace_minutes: assigned.early_leave_grace_minutes }
+      ? { start_time: hhmm(assigned.start_time)!, end_time: hhmm(assigned.end_time)!, late_grace_minutes: assigned.late_grace_minutes, early_leave_grace_minutes: assigned.early_leave_grace_minutes, break_start: assigned.break_start, break_end: assigned.break_end, time_table: assigned.time_table, notes: assigned.notes }
       : null;
     const ctx: DayContext = { employeeId, date, settings, site, override, assignedShift, shifts: shifts as ShiftRow[], templates: templatesForDate(templates, employeeId, date) };
     return { ctx, assigned };

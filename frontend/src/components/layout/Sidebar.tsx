@@ -13,7 +13,7 @@ export default function Sidebar() {
   const { collapsed } = useSidebar();
   const { user } = useAuth();
   const { isPartnerBranchBlocked } = useBranchScope();
-  const { can, role, canEdit, isReadOnly, canViewSalary, isAdmin, isBranchAdmin, isSuperAdmin, isChairperson, isEmployee, isLineManager, loading } = usePermissions();
+  const { can, role, canEdit, isReadOnly, canViewSalary, isAdmin, isBranchAdmin, isSuperAdmin, isChairperson, isEmployee, loading } = usePermissions();
   const sections = desktopSections({
     can,
     superAdmin: isSuperAdmin,

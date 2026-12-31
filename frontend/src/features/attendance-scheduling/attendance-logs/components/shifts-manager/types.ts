@@ -18,6 +18,12 @@ export interface ManagedShift {
   code: string;
   name: string;
   time_display: string;
+  /** Stored start and end; used when an older shift has no time table. */
+  start_time?: string;
+  end_time?: string;
+  /** Equal times mean no break; null means the site or company break. */
+  break_start?: string | null;
+  break_end?: string | null;
   color: string;
   total_work_hours: number;
   is_overnight?: boolean;
